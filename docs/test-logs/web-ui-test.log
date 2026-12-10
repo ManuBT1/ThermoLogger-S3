@@ -1,1 +1,1 @@
-web_ui_test: OK (syntax, IDs, rendering with mocked DOM/API, SD/LED/scan POST, 409 error, config serialization, no duplicate live tiles)
+web_ui_test: OK (third sensor IO4 adoption/name/enable/dashboard, primary names/off, dirty edits preserved, duplicate guard, RTC warning/test, SD/LED regression, general settings isolation)

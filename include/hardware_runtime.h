@@ -19,7 +19,7 @@ void serviceLED(const Config& c,uint32_t ms,time_t now){
   color=led_policy::testColor(uint32_t(ms-started));
  }else if(c.rgb){
   State s=getState();
-  if(!s.sd||!isfinite(s.w)||!isfinite(s.a)||(c.humidity&&!s.sht))color=(ms/500%2)?rgb.Color(255,0,0):0;
+  if(!s.sd||(c.waterEnabled&&!isfinite(s.w))||(c.airEnabled&&!isfinite(s.a))||(c.humidity&&!s.sht))color=(ms/500%2)?rgb.Color(255,0,0):0;
   else if(!validTime(now))color=(ms/500%2)?rgb.Color(255,150,0):0;
   else if(s.alarms[1]||s.alarms[3]||s.alarms[4])color=rgb.Color(255,0,0);
   else if(s.alarms[0]||s.alarms[2]||s.forecastAlarm)color=rgb.Color(255,150,0);

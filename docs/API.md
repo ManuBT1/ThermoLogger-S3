@@ -27,3 +27,18 @@ Zusätzliche Konfiguration über die bestehende GET/POST-API `/api/config`:
 - `extraSensors`: genau sechs Objekte `{enabled: bool, bus: 0|1, rom: string, name: string, offset: number}`. Aktivierte Kanäle benötigen Namen (max. 32 Zeichen) und gültige eindeutige ROM. Bus 0=IO4, Bus 1=IO5; Offset -5 bis +5 K.
 
 Fehlerhafte Konfiguration: `400`; SD-Hardwareeinstellungen während laufendem SD-Auftrag: `409`. Änderungen am SD-Backend werden ohne Neustart an den Logger übergeben. Neue Felder fehlen im V1.0.1-NVS: Sie erhalten automatisch die neuen Voreinstellungen; vorhandene gültige Einstellungen und Passwörter werden übernommen.
+
+
+## Ergänzungen V1.0.3
+
+`GET /api/status`: zusätzlich `waterName`, `airName`, `waterEnabled`, `airEnabled`. Namen beeinflussen die Dashboardanzeige; die bisherigen JSON-Schlüssel `water` und `air` bleiben bestehen.
+
+`GET /api/sensors`: zusätzlich `channels` mit acht Kanälen (`key`, `name`, `enabled`, `rom`, `bus`, `pin`, `detected`, `online`, `recorded`, `value`, `error`), `scannedMs`; jeder `found`-Eintrag zusätzlich `pin`, roher `value`, `online`, `readMs`. Die bisherige `extra`-Liste bleibt erhalten. Der Browser schlägt unbekannte gefundene Adressen für freie Zusatzkanäle vor, aktiviert sie aber erst mit ausdrücklichem Speichern. Suche automatisch etwa jede Minute.
+
+Konfiguration: zusätzliche Felder `waterName`, `airName` (nicht leer, maximal 32 UTF-8-Bytes), `waterEnabled`, `airEnabled` (bool). Bestehende Versionen ohne diese Felder bekommen die bisherigen Namen und beide Hauptkanäle aktiv. Sensorverwaltung speichert eine partielle Konfiguration mit diesen Feldern, `waterRom`, `airRom`, `offW`, `offA` und allen sechs `extraSensors`. Allgemeine Einstellungen senden kein `extraSensors` mehr.
+
+`GET /api/rtc`: `present`, `readable`, `valid`, `osf`, `eosc`, `ticking` (-1=noch nicht bestätigt, 0=steht, 1=läuft, 2=unerwarteter Sprung), `good`, `fresh`, `pending`, `jobId`, `epoch`, `checkedMs`, `message`, `sda`, `scl`, `address`, `deltaSeconds` (oder null), `battery` (Hinweis, keine Spannung). `good` erfordert erreichbare/lesbare gültige RTC ohne OSF/EOSC-Warnung, beobachteten Lauf und aktuellen Check. `st.rtc` bzw. das bisherige Statusfeld `rtc` bedeutet weiterhin lesbare RTC, nicht den vollständigen Gesundheitsnachweis.
+
+`POST /api/rtc/test`: `{}` oder leer, authentifiziert wie alle neuen Endpunkte. Antwort 202 mit jobId; 409 bei bereits ausstehender Anforderung. Die Probe wird im Logger abgearbeitet. `POST /api/time` stellt weiterhin Gerätezeit und, bei initialisierter Verbindung, die RTC; die Laufprüfung wird danach neu begonnen. Der Readback erfolgt bei der anschließenden RTC-Prüfung.
+
+Für Rohvorschauen werden auch noch nicht aktivierte gefundene DS18B20 gelesen. Deaktivierung unterbricht nicht ihre Versorgung. Die RTC-Prüfung misst keine Batteriespannung und verändert keine Alarm-/Kontrollregister; die vorhandene Zeitstellfunktion aktualisiert Zeitregister und löscht OSF entsprechend RTClib.

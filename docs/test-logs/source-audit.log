@@ -1,1 +1,1 @@
-OK: all original routes retained; original CSV header retained; thermal.h and original math test byte-identical; per-card cache reset; download generation guard; primary ROM assignment; version 1.0.2.
+OK: V1.0.2 routes retained; old CSV header retained; thermal/storage/LED policy unchanged; firmware VERSION 1.0.3; fresh web root; final image checksum/hash valid.

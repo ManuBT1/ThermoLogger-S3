@@ -1,12 +1,11 @@
-ThermoLogger S3 V1.0.2
+ThermoLogger S3 V1.0.3
 
-1. README.md lesen; docs/Anschlussplan.pdf enthält die korrigierten Pins.
-2. In PlatformIO den Projektordner öffnen und Profil s3_cam hochladen.
-3. System im Browser: SD Schreib-/Lesetest und LED-Farbtest starten.
-4. Die Funktionen sind kompiliert, aber auf dieser konkreten Platine noch nicht getestet.
-5. Felix: System -> DS18B20 suchen; Einstellungen -> Zusatzfühler.
-   Zusatzfühler zunächst nur live, noch keine zusätzliche CSV-Aufzeichnung.
+1. Profil s3_cam hochladen; beim Update kein erase_flash.
+2. Browser -> Sensoren -> Fühler suchen.
+3. Beim dritten Fühler Aktiv einschalten, eigenen Namen vergeben.
+4. Sensoren speichern. Danach erscheint die eigene Dashboard-Kachel.
+5. Die Zeile IO4/IO5 zeigt, an welcher Leitung der Fühler hängt.
+6. System -> RTC DS3231 prüfen zeigt Erreichbarkeit, Uhrzeit und Laufkontrolle.
 
-Quellen: docs/BOARD_RESEARCH.md
-Ausgeführte Tests und Hardwareabnahme: docs/TEST_REPORT.md
-Fertige Binärdateien: firmware/FLASHEN.txt
+Zusatzfühler bleiben zunächst Livewerte ohne zusätzliche CSV-Aufzeichnung.
+Die Hardwareabnahme auf dem echten Board steht noch aus.

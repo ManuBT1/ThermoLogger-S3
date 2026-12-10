@@ -1,63 +1,78 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "date": "2026-12-09",
-  "baseArchiveSHA256": "cb445d0001ab29365d014978c902f093e3223c710bf3ebe04dadec1361107a0c",
+  "baseArchiveSHA256": "42ad1cac05d08cf3b20223e69dce5884fa4019f463962df6649ba1db661832e4",
   "referenceEnvironment": "s3_cam",
   "hardwareTested": false,
+  "browserTestedWithSimulatedData": true,
   "extraSensors": {
     "maximumTotal": 8,
     "recorded": false
-  },
-  "dependencies": {
-    "Adafruit BusIO": "1.17.4",
-    "Adafruit NeoPixel": "1.12.3",
-    "Adafruit SHT31 Library": "2.2.2",
-    "ArduinoJson": "6.21.5",
-    "DallasTemperature": "3.11.0",
-    "OneWire": "2.3.8",
-    "PubSubClient": "2.8",
-    "RTClib": "2.1.4"
   },
   "files": {
     ".gitignore": {
       "bytes": 39,
       "sha256": "b7233da22aea78c2fed6fea371e73592ce7a9f3e3024ccb2b60f9e4ab2366eae"
     },
+    "docs/Anschlussplan-grafisch.pdf": {
+      "bytes": 59618,
+      "sha256": "78da922d8a35d106a3e9ab6f151c4ad7a9fc13c28320b811d059de729a84f305"
+    },
+    "docs/Anschlussplan-grafisch.png": {
+      "bytes": 242342,
+      "sha256": "2939aa4ee87cc9f3fbad004dcbc14dc25dfeac24c77d4a40bad2efd97875113e"
+    },
     "docs/Anschlussplan.pdf": {
       "bytes": 47249,
       "sha256": "10454b8f37b5ba465056eeb1f35e0a9de9ae70f355642560f34feb2160026e54"
     },
     "docs/API.md": {
-      "bytes": 3645,
-      "sha256": "af94b34f7901082381dc450f1887065cb15b5e953252f6de970b27be905e06b3"
+      "bytes": 6020,
+      "sha256": "b96912adc65c73d27a87abffe86d786630d2082c91356864dcbbabf89f4e0baa"
     },
     "docs/BOARD_RESEARCH.md": {
       "bytes": 5747,
       "sha256": "728d378ed16fa6128ca0844c41b5a3e701f3b81ca98b46406e8f60279bb6be34"
     },
+    "docs/test-logs/browser-mobile-test.log": {
+      "bytes": 270,
+      "sha256": "e1bcb42922eaf0ac8920230d7db5024b28256565f3cecbfd4f3d39c8915696b4"
+    },
+    "docs/test-logs/browser-rtc-test.log": {
+      "bytes": 272,
+      "sha256": "22c4b44b5ab2a992ff69a7a80103f99062c05cdb71569573295c3ba384e25a14"
+    },
+    "docs/test-logs/browser-test.log": {
+      "bytes": 231,
+      "sha256": "0cf6d919c9c04ed9fc4da11f10746d6fe5043ecaf5e6fa8047370201b365d9ea"
+    },
     "docs/test-logs/build-s3_cam-final.log": {
-      "bytes": 9809,
-      "sha256": "855da7e654b2a7cc52db140b54739cc3e1ffb2de19baabe59812e4c745d443b5"
+      "bytes": 2587,
+      "sha256": "7a6e5f5bfb627146591c556a05db565f3b5b1a0a1d9a245da3b1c71f68295356"
     },
     "docs/test-logs/firmware-image-info.log": {
       "bytes": 582,
-      "sha256": "c1824f73365c2d841007e5c6629adfbf1e9d88d495b764cc4e1f6c1f821355b1"
+      "sha256": "2857d1ca279a64f9ab10a1d6fa8a82b357f363096728514bf526ac88e64ac122"
     },
     "docs/test-logs/host-tests.log": {
-      "bytes": 286,
-      "sha256": "520bd8a91b43b5f29d4034026caca3b2a3dadcb6a0f54fd5a08984d6479b9e6c"
+      "bytes": 399,
+      "sha256": "801d21a844f906c8cb75fec45ed5f0b43277608210a8ba9ce076e88d2dea7286"
     },
     "docs/test-logs/source-audit.log": {
-      "bytes": 202,
-      "sha256": "6dbdb150f6cc5c95f2d83adfc7f7352557518b8b69b5c86d276290fa2b31e752"
+      "bytes": 165,
+      "sha256": "881d05413469ba9828791830502d0b765c48b40e33014768efc368f89c5c22e6"
     },
     "docs/test-logs/web-ui-test.log": {
-      "bytes": 137,
-      "sha256": "9de54c490b2bcc79ab04490ea45327af863d13c19a067b3290c6b27596e13a6d"
+      "bytes": 190,
+      "sha256": "d46a3ce5ff99f0aecff92d52bc25d84e15b9024d4a23bf32056ef80aa2e9911b"
     },
     "docs/TEST_REPORT.md": {
-      "bytes": 7243,
-      "sha256": "e2956339e4a20d1d3c82ca0ecf12be8d6e48570550c74c37d76e639931325506"
+      "bytes": 5097,
+      "sha256": "d1cb7aec0857ae3025284967074eeb2bd0ef71ab26f4ebf8947ad20a14c7e636"
+    },
+    "docs/Zusatzfuehler-grafisch.png": {
+      "bytes": 193455,
+      "sha256": "98316e60a0cbb6803e8c489b07417123f398e0dd4ad1ba8b503e7a1e3743fd5c"
     },
     "firmware/boot_app0.bin": {
       "bytes": 8192,
@@ -68,12 +83,12 @@
       "sha256": "1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343"
     },
     "firmware/firmware.bin": {
-      "bytes": 1046912,
-      "sha256": "ebef81f03c960fabf2ec050f3ea1b01cc16deee405df1338996cf2e924488d9b"
+      "bytes": 1063952,
+      "sha256": "f17153f90960e6108ae93f1d7fd8c8683dd8704b778545c0d612d3f9139706d4"
     },
     "firmware/FLASHEN.txt": {
       "bytes": 1402,
-      "sha256": "636f97d5c87a4483fb53ab982b4f9f7471db8a94a056214884d661e9d0668dfb"
+      "sha256": "9c4ac7d5e9456b9b4f81fff3a92aefcf597bbf0cafbf4c850383d7845c7ddb0f"
     },
     "firmware/partitions.bin": {
       "bytes": 3072,
@@ -84,28 +99,40 @@
       "sha256": "2dc9ba779503bd8709fe3a9c4c20d34eb6900038dd96d6f7dfbd1f37fdb50fed"
     },
     "include/config.h": {
-      "bytes": 5605,
-      "sha256": "fb109986b44517263d2c22821730b7e388592ae8ceb390f772fd284f1f494258"
+      "bytes": 5982,
+      "sha256": "c223ed5e3890ecc5f453051dfa77a33870787508753a5336cb094c0ffe0b4b02"
     },
     "include/hardware_runtime.h": {
-      "bytes": 2824,
-      "sha256": "f3d010b5d4601538932e9c52acfc0989156329cdf53282f1e483daa9fa7c2a55"
+      "bytes": 2905,
+      "sha256": "774456ec87c70309204692b0c908d16bdf14518584791b38fd49dcad89b9a86d"
     },
     "include/led_policy.h": {
       "bytes": 269,
       "sha256": "d5adbaef1a0d440e002ef00d1e10d8028f682443eb3a796540343ce1e25ce354"
+    },
+    "include/rtc_policy.h": {
+      "bytes": 1467,
+      "sha256": "f4b5c453086c273acfa6eb008b4558edaa32e1070b9616ae1144c7940b885c8b"
+    },
+    "include/rtc_runtime.h": {
+      "bytes": 2832,
+      "sha256": "64dacf0e302e29996d8eab5803ac5647c5babff967a37261b5adf0bbaaac4b00"
+    },
+    "include/rtc_web.h": {
+      "bytes": 1144,
+      "sha256": "0214a7fbddad4a321b3d116d3d757d317a7538234ee9e5031d4e97e67da1773a"
     },
     "include/sensor_policy.h": {
       "bytes": 916,
       "sha256": "6ae950240abc3a9fadefac30405437b6c2a23f686b79a128405bfd9c1a73ab56"
     },
     "include/sensor_runtime.h": {
-      "bytes": 3271,
-      "sha256": "52f5b4b79a903441e75013443ac07f88d970964c9db7b7c2a15c6fad039ae183"
+      "bytes": 4012,
+      "sha256": "4006a494080025141547f3a7df712a78c6067863a95e6053a704d81b75946f52"
     },
     "include/sensor_web.h": {
-      "bytes": 1532,
-      "sha256": "63ae7f8f63515e82ea781094c2bca3f957fe97dde78829211f05b655491d8ff2"
+      "bytes": 3150,
+      "sha256": "0c26c4d57b016726ef9ebc851056f8ef5c2c3d2497c041a48e16e65f6847ea86"
     },
     "include/storage.h": {
       "bytes": 4180,
@@ -120,32 +147,40 @@
       "sha256": "1f0f5e1d86fb56efb66db0657e19c919466f3a413250680f7fa994cd0d89212f"
     },
     "include/web_ui.h": {
-      "bytes": 31387,
-      "sha256": "44114fc784828d08b9f30e7803f4e2b80738b42d6d6b8b78e465818c5e589c1e"
+      "bytes": 39657,
+      "sha256": "924095e2aeba973591ff49b8d8ac0c1e0dfdb3f277b05c10c3e2ff53013c8319"
     },
     "platformio.ini": {
       "bytes": 920,
       "sha256": "656bf1df26330affe2d13eeecd4e9d30ec9b5b6cda7299dad0c363db75f89ef1"
     },
     "README.md": {
-      "bytes": 13431,
-      "sha256": "243440965228bd20a6a2e79b83863e100cb56096cb6756523f1ee39c9dc6d9df"
+      "bytes": 10640,
+      "sha256": "211cdfc554d1a4c545b35c3a63336100bc29cc968b32ee0586f32d9d3b563cd8"
     },
     "src/main.cpp": {
-      "bytes": 29704,
-      "sha256": "51741432599a41f511c111ef80584595e50af18d643524287a09fb85fce8844f"
+      "bytes": 30797,
+      "sha256": "9db6ae1f1d763dbafd074284616234c6073abe2241a0632e63693af6e852573d"
     },
     "START-HIER.txt": {
-      "bytes": 626,
-      "sha256": "4bb6f7c5675e84cf03903169247566aad5bc2e5cc61c94e6fbfa6345389fb39b"
+      "bytes": 555,
+      "sha256": "2fd95b50fed88b59861d1b3f912d2ae382cd79c3dbc34dd4d08a51b3ca84cfb9"
+    },
+    "tests/browser_fixture.html": {
+      "bytes": 43947,
+      "sha256": "9a047b4acfcfd3e38a4e016fb4583be92b73b7481ae30f98eefbf7430329abb0"
     },
     "tests/config_test.cpp": {
-      "bytes": 1731,
-      "sha256": "39780960f1a55037df6f22d03bc30fda5eca7216eb0aed54e1604e625290bec6"
+      "bytes": 2295,
+      "sha256": "8506d5d583d56c1ba87ad1fe41d2539c1adfea258dadef0b353985273767efda"
+    },
+    "tests/rtc_test.cpp": {
+      "bytes": 1228,
+      "sha256": "e6af1c3d9c384d9a421911284a37d43858dbb0b0d18bb8c8a5d88ed0a4d40d77"
     },
     "tests/run-host-tests.ps1": {
-      "bytes": 841,
-      "sha256": "1883dd834227bac8d20c810ba0b5352a0f62c66dd8ed7a5c11f74bacab62e1ab"
+      "bytes": 847,
+      "sha256": "b65e20bf22a06d084e0e6f99c7122de4bd9f2a6b6c9b4c634e712ec1c9c29044"
     },
     "tests/sensor_test.cpp": {
       "bytes": 1738,
@@ -164,8 +199,8 @@
       "sha256": "7ecdf9a6f1e304cbd7eed7b0c4b2e71d9447df7a2b6be8c3dcae87cd1e567ec0"
     },
     "tests/web_ui_test.cjs": {
-      "bytes": 5804,
-      "sha256": "00e504df29c544a73ec1cde9c5e6820cbdc983e774fb5d9fb3d9177906ade2f8"
+      "bytes": 8819,
+      "sha256": "6d0f685b955f807d8d8fda736be4e55e1f05dcfe28b9969a002003eba61dcd5b"
     },
     "third_party/licenses/Adafruit_BusIO-LICENSE": {
       "bytes": 1085,

@@ -1,0 +1,12 @@
+{
+  "result": "PASS",
+  "thirdSensor": {
+    "enabled": true,
+    "bus": 0,
+    "rom": "28010203040503A1",
+    "name": "Technikraum",
+    "offset": 0
+  },
+  "dashboard": "Technikraum18,40 °CIO4 · verbunden",
+  "rtc": "RTC: OK"
+}

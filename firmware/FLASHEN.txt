@@ -1,4 +1,4 @@
-ThermoLogger S3 V1.0.2 - fertige Binärdateien
+ThermoLogger S3 V1.0.3 - fertige Binärdateien
 
 Referenzprofil s3_cam / ESP32-S3 / mindestens 8 MB Flash.
 Standard: automatische SDMMC-/SPI-Suche; RGB33 / SK6812 RGB / GRB.
