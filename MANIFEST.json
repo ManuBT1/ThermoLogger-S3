@@ -11,8 +11,8 @@
   },
   "files": {
     ".gitignore": {
-      "bytes": 39,
-      "sha256": "b7233da22aea78c2fed6fea371e73592ce7a9f3e3024ccb2b60f9e4ab2366eae"
+      "bytes": 68,
+      "sha256": "bed57da91b1da69b3d647fb3b2990def5f6fb6c5808cb997a83c0a4b1d9b26ee"
     },
     "docs/Anschlussplan-grafisch.pdf": {
       "bytes": 59618,
@@ -155,8 +155,8 @@
       "sha256": "656bf1df26330affe2d13eeecd4e9d30ec9b5b6cda7299dad0c363db75f89ef1"
     },
     "README.md": {
-      "bytes": 10640,
-      "sha256": "211cdfc554d1a4c545b35c3a63336100bc29cc968b32ee0586f32d9d3b563cd8"
+      "bytes": 11112,
+      "sha256": "a92fe9c8dc821e6e37b8f77c73d85d5d2bb9e087147ca04a958ebe15f44bc527"
     },
     "src/main.cpp": {
       "bytes": 30797,
@@ -237,6 +237,76 @@
     "third_party/README.txt": {
       "bytes": 440,
       "sha256": "cd6712c3190f570bb8e34b7ee4bfd6d9fd29d5dec8f45f11a172d95487ef9513"
+    },
+    "docs/ThermoLogger-S3_Projektdokumentation_mit_Screenshots.pdf": {
+      "bytes": 1095314,
+      "sha256": "ff852c1138d5026f59c4db4fe064b80263884a350d0e862b2ec5d34a22cb6985"
+    },
+    "docs/screenshot-demo.html": {
+      "bytes": 43817,
+      "sha256": "b00e872f67959df42079728dfb79bcd643280e9aabbbd1f727f36d35e3712f43"
+    },
+    "docs/screenshots/01-dashboard.png": {
+      "bytes": 140784,
+      "sha256": "782b0060d93afe4f9b922fdadde58f1f01f2834356c919f06083d41030711993"
+    },
+    "docs/screenshots/02-sensors-found.png": {
+      "bytes": 86278,
+      "sha256": "303ace2d3b378d1566c48c7cbccc62423670ad7509eae88c5512b1056ab22a55"
+    },
+    "docs/screenshots/03-extra-sensor.png": {
+      "bytes": 38750,
+      "sha256": "1eb5101a859dcc8efac91408f4b71b13556224b723d1c3566b71484054b06736"
+    },
+    "docs/screenshots/04-sd.png": {
+      "bytes": 133763,
+      "sha256": "ebc391ccfea24625544961e60b8cb1ae7a5b799afeb8650d9683538ebcded574"
+    },
+    "docs/screenshots/05-led.png": {
+      "bytes": 53435,
+      "sha256": "33a50959f6f2237d034b692d715c129c675d61e5e928021886de3ef15e37220f"
+    },
+    "docs/screenshots/06-rtc.png": {
+      "bytes": 92277,
+      "sha256": "5baa04e163a4b46c240febf0b73005ad986d86f2aca4f9961371bd2770be98f8"
+    },
+    "docs/screenshots/07-settings.png": {
+      "bytes": 73038,
+      "sha256": "840179dde78d353b1e74e2908fddbb9ffc2e97c0f76cf8060f133173922a3800"
+    },
+    "docs/screenshots/08-files.png": {
+      "bytes": 57725,
+      "sha256": "353917766c03fb645f1174c748d6032e258d13e1fc96c926cc5fbabc2b14ef42"
+    },
+    "docs/screenshots/09-analysis.png": {
+      "bytes": 83818,
+      "sha256": "c227e9932b812e39da42031d3a42cfe91bd5599b4314c6fe6aa02b3208f651f3"
+    },
+    "docs/screenshots/README.md": {
+      "bytes": 3177,
+      "sha256": "3ae47832f45966ce454265ca15cdbb3e7c65788e6103b71d1cfb6bb7953f4d55"
+    },
+    "docs/screenshots/capture-result.json": {
+      "bytes": 362,
+      "sha256": "b942c7f3d66b0d4911239df0249bb61c95acf4105f67b51b6d86ad9a11f0e6fb"
+    },
+    "tools/documentation/capture.cjs": {
+      "bytes": 4742,
+      "sha256": "0c06bfcba7d1e23de475bf328d33eb633388b50de925e607cb3c6dd80cc32f4e"
+    },
+    "tools/documentation/package.json": {
+      "bytes": 307,
+      "sha256": "27444702ff57a4d3661746eac8b5e7a6be776df130443d730735e14387046be4"
     }
+  },
+  "documentation": {
+    "revision": 2,
+    "date": "2026-12-10",
+    "firmwareSourceCommit": "d8439b5eb21d98beaec287c4e6f20816778de783",
+    "pdf": "docs/ThermoLogger-S3_Projektdokumentation_mit_Screenshots.pdf",
+    "pages": 9,
+    "screenshots": 9,
+    "simulatedData": true,
+    "hardwareTested": false
   }
 }

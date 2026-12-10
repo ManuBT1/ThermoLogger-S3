@@ -2,6 +2,13 @@
 
 Sensorverwaltung und RTC-Diagnose für ESPS3 RE:1.0. Vollständiger Quellcode und fertige ESP32-S3-Binärdateien. Referenzbuild erfolgreich, Software- und Browserprüfungen erfolgreich; noch kein Test auf der tatsächlichen Platine.
 
+## Projektdokumentation mit Screenshots
+
+- [PDF herunterladen: Projektdokumentation mit neun Screenshots und Anschlussplan](docs/ThermoLogger-S3_Projektdokumentation_mit_Screenshots.pdf)
+- [Screenshots, lokale Vorschau und Anleitung zur Neuerstellung](docs/screenshots/README.md)
+
+Dokumentation v2 vom 10.12.2026 für Firmware v1.0.3. Die Aufnahmen zeigen die Original-Weboberfläche mit **simulierten Beispieldaten**; sie sind kein Test am tatsächlichen Gerät.
+
 ## Dritten Fühler einschalten
 
 1. Wie bisher V1.0.3 mit PlatformIO-Profil `s3_cam` hochladen. Bestehende Einstellungen und Passwörter werden übernommen. Kein `erase_flash` verwenden. Alternativ fertige Binaries nach `firmware/FLASHEN.txt` verwenden. Mindestens 8 MB Flash; bestehende Partitionen unverändert.

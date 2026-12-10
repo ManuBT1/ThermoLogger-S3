@@ -1,0 +1,12 @@
+{
+  "name": "thermologger-documentation",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Browser-Screenshots der ThermoLogger-Weboberflaeche mit simulierten Beispieldaten",
+  "scripts": {
+    "capture": "node capture.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
