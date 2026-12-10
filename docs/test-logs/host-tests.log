@@ -1,0 +1,4 @@
+storage_test: OK (plan, retry/wraparound, 8 probe scenarios, LED timing)
+thermal_test: OK
+config_test: OK (V1.0.1 migration, hardware validation, password retention/redaction)
+sensor_test: OK (ROM family/CRC/case, six named channels, duplicate/primary conflict, malformed settings)

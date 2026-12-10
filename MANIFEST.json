@@ -1,0 +1,207 @@
+{
+  "version": "1.0.2",
+  "date": "2026-12-09",
+  "baseArchiveSHA256": "cb445d0001ab29365d014978c902f093e3223c710bf3ebe04dadec1361107a0c",
+  "referenceEnvironment": "s3_cam",
+  "hardwareTested": false,
+  "extraSensors": {
+    "maximumTotal": 8,
+    "recorded": false
+  },
+  "dependencies": {
+    "Adafruit BusIO": "1.17.4",
+    "Adafruit NeoPixel": "1.12.3",
+    "Adafruit SHT31 Library": "2.2.2",
+    "ArduinoJson": "6.21.5",
+    "DallasTemperature": "3.11.0",
+    "OneWire": "2.3.8",
+    "PubSubClient": "2.8",
+    "RTClib": "2.1.4"
+  },
+  "files": {
+    ".gitignore": {
+      "bytes": 39,
+      "sha256": "b7233da22aea78c2fed6fea371e73592ce7a9f3e3024ccb2b60f9e4ab2366eae"
+    },
+    "docs/Anschlussplan.pdf": {
+      "bytes": 47249,
+      "sha256": "10454b8f37b5ba465056eeb1f35e0a9de9ae70f355642560f34feb2160026e54"
+    },
+    "docs/API.md": {
+      "bytes": 3645,
+      "sha256": "af94b34f7901082381dc450f1887065cb15b5e953252f6de970b27be905e06b3"
+    },
+    "docs/BOARD_RESEARCH.md": {
+      "bytes": 5747,
+      "sha256": "728d378ed16fa6128ca0844c41b5a3e701f3b81ca98b46406e8f60279bb6be34"
+    },
+    "docs/test-logs/build-s3_cam-final.log": {
+      "bytes": 9809,
+      "sha256": "855da7e654b2a7cc52db140b54739cc3e1ffb2de19baabe59812e4c745d443b5"
+    },
+    "docs/test-logs/firmware-image-info.log": {
+      "bytes": 582,
+      "sha256": "c1824f73365c2d841007e5c6629adfbf1e9d88d495b764cc4e1f6c1f821355b1"
+    },
+    "docs/test-logs/host-tests.log": {
+      "bytes": 286,
+      "sha256": "520bd8a91b43b5f29d4034026caca3b2a3dadcb6a0f54fd5a08984d6479b9e6c"
+    },
+    "docs/test-logs/source-audit.log": {
+      "bytes": 202,
+      "sha256": "6dbdb150f6cc5c95f2d83adfc7f7352557518b8b69b5c86d276290fa2b31e752"
+    },
+    "docs/test-logs/web-ui-test.log": {
+      "bytes": 137,
+      "sha256": "9de54c490b2bcc79ab04490ea45327af863d13c19a067b3290c6b27596e13a6d"
+    },
+    "docs/TEST_REPORT.md": {
+      "bytes": 7243,
+      "sha256": "e2956339e4a20d1d3c82ca0ecf12be8d6e48570550c74c37d76e639931325506"
+    },
+    "firmware/boot_app0.bin": {
+      "bytes": 8192,
+      "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+    },
+    "firmware/bootloader.bin": {
+      "bytes": 15104,
+      "sha256": "1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343"
+    },
+    "firmware/firmware.bin": {
+      "bytes": 1046912,
+      "sha256": "ebef81f03c960fabf2ec050f3ea1b01cc16deee405df1338996cf2e924488d9b"
+    },
+    "firmware/FLASHEN.txt": {
+      "bytes": 1402,
+      "sha256": "636f97d5c87a4483fb53ab982b4f9f7471db8a94a056214884d661e9d0668dfb"
+    },
+    "firmware/partitions.bin": {
+      "bytes": 3072,
+      "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+    },
+    "include/board_pins.h": {
+      "bytes": 604,
+      "sha256": "2dc9ba779503bd8709fe3a9c4c20d34eb6900038dd96d6f7dfbd1f37fdb50fed"
+    },
+    "include/config.h": {
+      "bytes": 5605,
+      "sha256": "fb109986b44517263d2c22821730b7e388592ae8ceb390f772fd284f1f494258"
+    },
+    "include/hardware_runtime.h": {
+      "bytes": 2824,
+      "sha256": "f3d010b5d4601538932e9c52acfc0989156329cdf53282f1e483daa9fa7c2a55"
+    },
+    "include/led_policy.h": {
+      "bytes": 269,
+      "sha256": "d5adbaef1a0d440e002ef00d1e10d8028f682443eb3a796540343ce1e25ce354"
+    },
+    "include/sensor_policy.h": {
+      "bytes": 916,
+      "sha256": "6ae950240abc3a9fadefac30405437b6c2a23f686b79a128405bfd9c1a73ab56"
+    },
+    "include/sensor_runtime.h": {
+      "bytes": 3271,
+      "sha256": "52f5b4b79a903441e75013443ac07f88d970964c9db7b7c2a15c6fad039ae183"
+    },
+    "include/sensor_web.h": {
+      "bytes": 1532,
+      "sha256": "63ae7f8f63515e82ea781094c2bca3f957fe97dde78829211f05b655491d8ff2"
+    },
+    "include/storage.h": {
+      "bytes": 4180,
+      "sha256": "d77ce90410fa181e1e2a401c77d4a4c935a5ac397e41288d63132b30ad554ee0"
+    },
+    "include/storage_policy.h": {
+      "bytes": 3010,
+      "sha256": "b4bd2edbd535b6bf148abce1a5a2c501e9d0bc4e74ce077abd389dae7c464eec"
+    },
+    "include/thermal.h": {
+      "bytes": 1874,
+      "sha256": "1f0f5e1d86fb56efb66db0657e19c919466f3a413250680f7fa994cd0d89212f"
+    },
+    "include/web_ui.h": {
+      "bytes": 31387,
+      "sha256": "44114fc784828d08b9f30e7803f4e2b80738b42d6d6b8b78e465818c5e589c1e"
+    },
+    "platformio.ini": {
+      "bytes": 920,
+      "sha256": "656bf1df26330affe2d13eeecd4e9d30ec9b5b6cda7299dad0c363db75f89ef1"
+    },
+    "README.md": {
+      "bytes": 13431,
+      "sha256": "243440965228bd20a6a2e79b83863e100cb56096cb6756523f1ee39c9dc6d9df"
+    },
+    "src/main.cpp": {
+      "bytes": 29704,
+      "sha256": "51741432599a41f511c111ef80584595e50af18d643524287a09fb85fce8844f"
+    },
+    "START-HIER.txt": {
+      "bytes": 626,
+      "sha256": "4bb6f7c5675e84cf03903169247566aad5bc2e5cc61c94e6fbfa6345389fb39b"
+    },
+    "tests/config_test.cpp": {
+      "bytes": 1731,
+      "sha256": "39780960f1a55037df6f22d03bc30fda5eca7216eb0aed54e1604e625290bec6"
+    },
+    "tests/run-host-tests.ps1": {
+      "bytes": 841,
+      "sha256": "1883dd834227bac8d20c810ba0b5352a0f62c66dd8ed7a5c11f74bacab62e1ab"
+    },
+    "tests/sensor_test.cpp": {
+      "bytes": 1738,
+      "sha256": "c4d254fb26b7f61663572c6a4a8c2529c5c3f54f54bd75efb13943ec330bde2d"
+    },
+    "tests/storage_test.cpp": {
+      "bytes": 3568,
+      "sha256": "eb75481e558424b4effe5bcb168bd433f80dfc6e24a29655ed3a899d05d27c57"
+    },
+    "tests/stubs/Arduino.h": {
+      "bytes": 171,
+      "sha256": "53740b3b872e707b9adfc0759ec0e2f557d2ee76ecd023f5cc463b028f64c59c"
+    },
+    "tests/thermal_test.cpp": {
+      "bytes": 1038,
+      "sha256": "7ecdf9a6f1e304cbd7eed7b0c4b2e71d9447df7a2b6be8c3dcae87cd1e567ec0"
+    },
+    "tests/web_ui_test.cjs": {
+      "bytes": 5804,
+      "sha256": "00e504df29c544a73ec1cde9c5e6820cbdc983e774fb5d9fb3d9177906ade2f8"
+    },
+    "third_party/licenses/Adafruit_BusIO-LICENSE": {
+      "bytes": 1085,
+      "sha256": "86e9fafdb50d2a85d8fef369b4635b5a1b89160603e5b1f95484df0804b49508"
+    },
+    "third_party/licenses/Adafruit_NeoPixel-COPYING": {
+      "bytes": 7651,
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+    },
+    "third_party/licenses/Adafruit_SHT31_Library-license.txt": {
+      "bytes": 1499,
+      "sha256": "4b6bb6d827e9da638841bf575c6068b83aaaf0d9508e892d3ea27e2525b070e8"
+    },
+    "third_party/licenses/ArduinoJson-LICENSE.txt": {
+      "bytes": 1117,
+      "sha256": "2d9db49bfc83e1148523121b87ed57dc5e3c2278a24705e6e19618a63f566df8"
+    },
+    "third_party/licenses/DallasTemperature-source-notice.txt": {
+      "bytes": 2265,
+      "sha256": "84f7e84e211d22e4aa3e2ee15dfb2e462338ed4488d5e6fe97ad0d7511144b65"
+    },
+    "third_party/licenses/OneWire-source-notice.txt": {
+      "bytes": 3426,
+      "sha256": "a81aec025370e7660d67947cba2ed1197ecb0fe43e3da7da158ccbbd4151ace4"
+    },
+    "third_party/licenses/PubSubClient-LICENSE.txt": {
+      "bytes": 1065,
+      "sha256": "b416abfc7294f9279480389e4825463ac71b2b064b892aa7d95abd5d4b6edc63"
+    },
+    "third_party/licenses/RTClib-license.txt": {
+      "bytes": 1076,
+      "sha256": "6d594832648bfe9a8b0aa69ee21ce2c72f696170fcd3c21b82c3284174cd2c19"
+    },
+    "third_party/README.txt": {
+      "bytes": 440,
+      "sha256": "cd6712c3190f570bb8e34b7ee4bfd6d9fd29d5dec8f45f11a172d95487ef9513"
+    }
+  }
+}

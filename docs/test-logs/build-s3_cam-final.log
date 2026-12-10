@@ -1,0 +1,176 @@
+Processing s3_cam (platform: espressif32@6.10.0; board: esp32-s3-devkitc-1; framework: arduino)
+--------------------------------------------------------------------------------
+Removing unused dependencies...
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32-s3-devkitc-1.html
+PLATFORM: Espressif 32 (6.10.0) > Espressif ESP32-S3-DevKitC-1-N8 (8 MB QD, No PSRAM)
+HARDWARE: ESP32S3 240MHz, 320KB RAM, 8MB Flash
+DEBUG: Current (esp-builtin) On-board (esp-builtin) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b 
+ - tool-esptoolpy @ 1.40501.0 (4.5.1) 
+ - toolchain-riscv32-esp @ 8.4.0+2021r2-patch5 
+ - toolchain-xtensa-esp32s3 @ 8.4.0+2021r2-patch5
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 41 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- Adafruit BusIO @ 1.17.4
+|-- OneWire @ 2.3.8
+|-- DallasTemperature @ 3.11.0
+|-- RTClib @ 2.1.4
+|-- Adafruit SHT31 Library @ 2.2.2
+|-- ArduinoJson @ 6.21.5
+|-- PubSubClient @ 2.8.0
+|-- Adafruit NeoPixel @ 1.12.3
+|-- ArduinoOTA @ 2.0.0
+|-- Preferences @ 2.0.0
+|-- SD_MMC @ 2.0.0
+|-- WebServer @ 2.0.0
+|-- WiFi @ 2.0.0
+|-- Wire @ 2.0.0
+|-- SD @ 2.0.0
+|-- SPI @ 2.0.0
+Building in release mode
+Compiling .pio\build\s3_cam\src\main.cpp.o
+Building .pio\build\s3_cam\bootloader.bin
+Generating partitions .pio\build\s3_cam\partitions.bin
+esptool.py v4.5.1
+Creating esp32s3 image...
+Merged 1 ELF section
+Successfully created esp32s3 image.
+Compiling .pio\build\s3_cam\libb8e\Wire\Wire.cpp.o
+Compiling .pio\build\s3_cam\libb4d\SPI\SPI.cpp.o
+Compiling .pio\build\s3_cam\lib769\Adafruit BusIO\Adafruit_BusIO_Register.cpp.o
+Archiving .pio\build\s3_cam\libb8e\libWire.a
+Compiling .pio\build\s3_cam\lib769\Adafruit BusIO\Adafruit_GenericDevice.cpp.o
+Archiving .pio\build\s3_cam\libb4d\libSPI.a
+Compiling .pio\build\s3_cam\lib769\Adafruit BusIO\Adafruit_I2CDevice.cpp.o
+Compiling .pio\build\s3_cam\lib769\Adafruit BusIO\Adafruit_SPIDevice.cpp.o
+Compiling .pio\build\s3_cam\lib472\OneWire\OneWire.cpp.o
+Compiling .pio\build\s3_cam\libc87\DallasTemperature\DallasTemperature.cpp.o
+Archiving .pio\build\s3_cam\lib769\libAdafruit BusIO.a
+Compiling .pio\build\s3_cam\lib711\RTClib\RTC_DS1307.cpp.o
+.pio/libdeps/s3_cam/OneWire/OneWire.cpp:599:22: warning: extra tokens at end of #undef directive
+ #  undef noInterrupts() {portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;portENTER_CRITICAL(&mux)
+                      ^
+.pio/libdeps/s3_cam/OneWire/OneWire.cpp:600:20: warning: extra tokens at end of #undef directive
+ #  undef interrupts() portEXIT_CRITICAL(&mux);}
+                    ^
+Archiving .pio\build\s3_cam\lib472\libOneWire.a
+Compiling .pio\build\s3_cam\lib711\RTClib\RTC_DS3231.cpp.o
+Archiving .pio\build\s3_cam\libc87\libDallasTemperature.a
+Compiling .pio\build\s3_cam\lib711\RTClib\RTC_Micros.cpp.o
+Compiling .pio\build\s3_cam\lib711\RTClib\RTC_Millis.cpp.o
+Compiling .pio\build\s3_cam\lib711\RTClib\RTC_PCF8523.cpp.o
+Compiling .pio\build\s3_cam\lib711\RTClib\RTC_PCF8563.cpp.o
+Compiling .pio\build\s3_cam\lib711\RTClib\RTClib.cpp.o
+Compiling .pio\build\s3_cam\lib46b\Adafruit SHT31 Library\Adafruit_SHT31.cpp.o
+Compiling .pio\build\s3_cam\lib70e\PubSubClient\PubSubClient.cpp.o
+Compiling .pio\build\s3_cam\libdb7\Adafruit NeoPixel\Adafruit_NeoPixel.cpp.o
+Archiving .pio\build\s3_cam\lib711\libRTClib.a
+Compiling .pio\build\s3_cam\libdb7\Adafruit NeoPixel\esp.c.o
+Archiving .pio\build\s3_cam\lib46b\libAdafruit SHT31 Library.a
+Compiling .pio\build\s3_cam\libdb7\Adafruit NeoPixel\esp8266.c.o
+Archiving .pio\build\s3_cam\lib70e\libPubSubClient.a
+Compiling .pio\build\s3_cam\libdb7\Adafruit NeoPixel\kendyte_k210.c.o
+Compiling .pio\build\s3_cam\lib8f5\Update\HttpsOTAUpdate.cpp.o
+Compiling .pio\build\s3_cam\lib8f5\Update\Updater.cpp.o
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFi.cpp.o
+Archiving .pio\build\s3_cam\libdb7\libAdafruit NeoPixel.a
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFiAP.cpp.o
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFiClient.cpp.o
+Archiving .pio\build\s3_cam\lib8f5\libUpdate.a
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFiGeneric.cpp.o
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFiMulti.cpp.o
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFiSTA.cpp.o
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFiScan.cpp.o
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFiServer.cpp.o
+Compiling .pio\build\s3_cam\lib159\WiFi\WiFiUdp.cpp.o
+Compiling .pio\build\s3_cam\liba89\ESPmDNS\ESPmDNS.cpp.o
+Compiling .pio\build\s3_cam\lib6ba\ArduinoOTA\ArduinoOTA.cpp.o
+Compiling .pio\build\s3_cam\libcaf\Preferences\Preferences.cpp.o
+Archiving .pio\build\s3_cam\lib159\libWiFi.a
+Compiling .pio\build\s3_cam\lib401\FS\FS.cpp.o
+Archiving .pio\build\s3_cam\liba89\libESPmDNS.a
+Compiling .pio\build\s3_cam\lib401\FS\vfs_api.cpp.o
+Archiving .pio\build\s3_cam\lib6ba\libArduinoOTA.a
+Compiling .pio\build\s3_cam\lib6ba\SD_MMC\SD_MMC.cpp.o
+Archiving .pio\build\s3_cam\libcaf\libPreferences.a
+Compiling .pio\build\s3_cam\libf27\WebServer\Parsing.cpp.o
+Compiling .pio\build\s3_cam\libf27\WebServer\WebServer.cpp.o
+Archiving .pio\build\s3_cam\lib401\libFS.a
+Compiling .pio\build\s3_cam\libf27\WebServer\detail\mimetable.cpp.o
+Compiling .pio\build\s3_cam\lib6c9\SD\SD.cpp.o
+Archiving .pio\build\s3_cam\lib6ba\libSD_MMC.a
+Compiling .pio\build\s3_cam\lib6c9\SD\sd_diskio.cpp.o
+Compiling .pio\build\s3_cam\lib6c9\SD\sd_diskio_crc.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\Esp.cpp.o
+Archiving .pio\build\s3_cam\libf27\libWebServer.a
+Compiling .pio\build\s3_cam\FrameworkArduino\FirmwareMSC.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\FunctionalInterrupt.cpp.o
+Archiving .pio\build\s3_cam\lib6c9\libSD.a
+Compiling .pio\build\s3_cam\FrameworkArduino\HWCDC.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\HardwareSerial.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\IPAddress.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\IPv6Address.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\MD5Builder.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\Print.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\Stream.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\StreamString.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\Tone.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\USB.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\USBCDC.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\USBMSC.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\WMath.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\WString.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\base64.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\cbuf.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-adc.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-bt.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-cpu.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-dac.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-gpio.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-i2c-slave.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-i2c.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-ledc.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-matrix.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-misc.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-psram.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-rgb-led.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-rmt.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-sigmadelta.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-spi.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-time.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-timer.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-tinyusb.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-touch.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\esp32-hal-uart.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\firmware_msc_fat.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\libb64\cdecode.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\libb64\cencode.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\main.cpp.o
+Compiling .pio\build\s3_cam\FrameworkArduino\stdlib_noniso.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\wiring_pulse.c.o
+Compiling .pio\build\s3_cam\FrameworkArduino\wiring_shift.c.o
+Archiving .pio\build\s3_cam\libFrameworkArduino.a
+Linking .pio\build\s3_cam\firmware.elf
+Retrieving maximum program size .pio\build\s3_cam\firmware.elf
+Checking size .pio\build\s3_cam\firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [==        ]  16.1% (used 52644 bytes from 327680 bytes)
+Flash: [===       ]  31.3% (used 1046545 bytes from 3342336 bytes)
+Building .pio\build\s3_cam\firmware.bin with action:
+  "$PYTHONEXE" "$OBJCOPY" --chip esp32s3 elf2image --flash_mode ${__get_board_flash_mode(__env__)} --flash_freq ${__get_board_f_image(__env__)} --flash_size 8MB --elf-sha256-offset 0xb0 -o $TARGET $SOURCES
+Building .pio\build\s3_cam\firmware.bin
+esptool.py v4.5.1
+Creating esp32s3 image...
+Merged 2 ELF sections
+Successfully created esp32s3 image.
+======================== [SUCCESS] Took 112.26 seconds ========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+s3_cam         SUCCESS   00:01:52.261
+========================= 1 succeeded in 00:01:52.261 =========================

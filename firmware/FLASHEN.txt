@@ -1,0 +1,26 @@
+ThermoLogger S3 V1.0.2 - fertige Binärdateien
+
+Referenzprofil s3_cam / ESP32-S3 / mindestens 8 MB Flash.
+Standard: automatische SDMMC-/SPI-Suche; RGB33 / SK6812 RGB / GRB.
+Kompiliert und Image geprüft; noch kein Test auf der realen Platine.
+
+Empfohlen: Projekt mit PlatformIO öffnen und aus dem Projektordner ausführen:
+  pio run -e s3_cam -t upload
+  pio device monitor -e s3_cam
+
+Alternativ mit installiertem esptool 4.x ohne erneutes Kompilieren:
+COM7 durch den tatsächlichen UART/CH340-Port ersetzen. Befehl aus dem
+Projektordner mit dem Unterordner firmware ausführen:
+
+  python -m esptool --chip esp32s3 --port COM7 --baud 460800 write_flash 0x0 firmware/bootloader.bin 0x8000 firmware/partitions.bin 0xe000 firmware/boot_app0.bin 0x10000 firmware/firmware.bin
+
+Diese vier Bereiche passen zum mitgelieferten 8-MB-Partitionslayout.
+Die NVS-Partition 0x9000 bis 0xdfff wird nicht beschrieben.
+boot_app0 setzt die OTA-Auswahl auf app0 zurück. firmware.bin allein ist
+ein Anwendungsimage und kein vollständiges Image für Offset 0.
+Kein erase_flash beim Update und kein Schreiben auf die SD-Karte nötig.
+Es wird absichtlich kein zusammengefügtes Komplettimage ausgeliefert,
+das die Lücke mit der bestehenden NVS-Konfiguration überschreiben könnte.
+
+Nach Upload: 115200 Baud, DTR/RTS aus, Zugangsdaten ablesen.
+Browser -> System -> SD-Test / LED-Test / Uhrzeit.

@@ -1,0 +1,1 @@
+web_ui_test: OK (syntax, IDs, rendering with mocked DOM/API, SD/LED/scan POST, 409 error, config serialization, no duplicate live tiles)

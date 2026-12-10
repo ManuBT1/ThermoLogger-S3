@@ -1,0 +1,168 @@
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Preferences.h>
+#include <ArduinoOTA.h>
+#include <SD_MMC.h>
+#include <Wire.h>
+#include <OneWire.h>
+#include <DallasTemperature.h>
+#include <RTClib.h>
+#include <Adafruit_SHT31.h>
+#include <Adafruit_NeoPixel.h>
+#include <PubSubClient.h>
+#include <esp_sntp.h>
+#include <esp_system.h>
+#include <esp_task_wdt.h>
+#include <sys/time.h>
+#include <vector>
+#include <deque>
+#include <algorithm>
+#include "board_pins.h"
+#include "storage.h"
+#include "config.h"
+#include "thermal.h"
+#include "web_ui.h"
+
+constexpr char VERSION[]="1.0.2";
+constexpr char TZ[]="CET-1CEST,M3.5.0,M10.5.0/3";
+constexpr time_t VALID_EPOCH=1704067200; // 2024-01-01
+constexpr time_t MAX_EPOCH=2145916799; // 2037; Arduino 2.x time_t compatibility
+constexpr unsigned QUEUE_LIMIT=144;
+SemaphoreHandle_t stateMu,sdMu;
+struct Lock{SemaphoreHandle_t m;Lock(SemaphoreHandle_t a):m(a){xSemaphoreTake(m,portMAX_DELAY);}~Lock(){xSemaphoreGive(m);}Lock(const Lock&)=delete;};
+Config cfg;
+Preferences prefs;
+String brokerHost; WebServer web(80); WiFiClient net; PubSubClient mqtt(net);
+OneWire owW(PIN_WATER),owA(PIN_AIR); DallasTemperature dsW(&owW),dsA(&owA);
+RTC_DS3231 rtc; Adafruit_SHT31 sht; Adafruit_NeoPixel rgb(1,PIN_RGB,NEO_GRB+NEO_KHZ800);
+struct State {float w=NAN,a=NAN,rh=NAN;bool rtc=false,sd=false,sht=false;unsigned pending=0,lost=0,restarts=0;uint32_t lastSample=0;time_t lastSaved=0;double k=NAN,mae=NAN,trend6=NAN,trend24=NAN;unsigned modelN=0;bool alarms[5]={};bool forecastAlarm=false;String source="ungültig";String day;};
+State st;
+Config getCfg(){Lock g(stateMu);return cfg;}
+State getState(){Lock g(stateMu);return st;}
+StorageManager storage;
+StorageDiag sdDiag;
+struct HardwareJobs {int sdPending=0;bool sdBusy=true,ledPending=false,ledBusy=false;unsigned sdId=0,ledId=0;String sdState="Startinitialisierung",ledState="Noch kein Test angefordert";} jobs;
+StorageDiag sdDiagnostic(){Lock g(stateMu);return sdDiag;}
+void storageChanged(const StorageDiag& value){Lock g(stateMu);sdDiag=value;st.sd=value.ready&&value.readWriteOK;}
+fs::FS& storageFS(){return storage.fs();}
+volatile bool ntpSynced=false; time_t requestedTime=0; bool restartRequested=false; uint32_t restartAt=0;
+bool validTime(time_t t){return t>=VALID_EPOCH&&t<=MAX_EPOCH;}
+void ntpCB(struct timeval*){ntpSynced=true;}
+String dayKey(time_t t){struct tm tmv;localtime_r(&t,&tmv);char b[12];strftime(b,sizeof b,"%Y-%m-%d",&tmv);return b;}
+bool dayValid(const String& d){if(d.length()!=10||d[4]!='-'||d[7]!='-')return false;for(int i=0;i<10;i++)if(i!=4&&i!=7&&!isDigit(d[i]))return false;return true;}
+time_t dayStart(const String& d){if(!dayValid(d))return 0;struct tm t={};t.tm_year=d.substring(0,4).toInt()-1900;t.tm_mon=d.substring(5,7).toInt()-1;t.tm_mday=d.substring(8,10).toInt();t.tm_isdst=-1;time_t v=mktime(&t);return validTime(v)&&dayKey(v)==d?v:0;}
+time_t nextDay(time_t t){struct tm a;localtime_r(&t,&a);a.tm_mday++;a.tm_hour=0;a.tm_min=0;a.tm_sec=0;a.tm_isdst=-1;return mktime(&a);}
+String rawPath(const String& d){return "/data/"+d+".csv";}
+String reportPath(const String& d){return "/reports/"+d+".json";}
+String num(double v,int n=3){return isfinite(v)?String(v,n):String("");}
+void jnum(JsonObject j,const char* key,double v){if(isfinite(v))j[key]=v;else j[key]=nullptr;}
+void event(const String& msg){
+ Serial.println(msg);if(!getState().sd)return;Lock g(sdMu);
+ if(!getState().sd)return;
+ File f=storageFS().open("/events.log",FILE_APPEND);
+ String line=String((long)time(nullptr))+";"+msg+"\n";
+ bool ok=f&&f.print(line)==line.length();if(f){f.flush();f.close();}
+ if(!ok)storage.fail("Ereignisprotokoll nicht schreibbar");
+}
+String password(){char b[20];snprintf(b,sizeof b,"TL-%08lx%04lx",(unsigned long)esp_random(),(unsigned long)(esp_random()&0xffff));return b;}
+void loadConfig(){prefs.begin("thermologger",false);cfg.apPass=password();cfg.adminPass=password();String raw=prefs.getString("config","");if(raw.length()){DynamicJsonDocument d(8192);Config c=cfg;if(!deserializeJson(d,raw)&&updateConfig(d.as<JsonObjectConst>(),c))cfg=c;}DynamicJsonDocument d(8192);configJson(d.to<JsonObject>(),cfg,true);String out;serializeJson(d,out);if(out!=raw)prefs.putString("config",out);st.restarts=prefs.getUInt("boots",0)+1;prefs.putUInt("boots",st.restarts);}
+bool saveConfig(const Config& c){DynamicJsonDocument d(8192);configJson(d.to<JsonObject>(),c,true);String out;serializeJson(d,out);if(!prefs.putString("config",out))return false;Lock g(stateMu);cfg=c;return true;}
+struct Acc {double sum=0;float lo=NAN,hi=NAN;unsigned n=0;void add(float v){if(!isfinite(v))return;sum+=v;n++;lo=isfinite(lo)?std::min(lo,v):v;hi=isfinite(hi)?std::max(hi,v):v;}float mean()const{return n?sum/n:NAN;}};
+struct Row {time_t t=0;int minutes=10;float w=NAN,a=NAN,wlo=NAN,whi=NAN,alo=NAN,ahi=NAN,rh=NAN,dew=NAN,volume=0;unsigned nw=0,na=0,nh=0,expected=0;};
+const char HEADER[]="epoch_utc;interval_min;water_c;air_c;water_min_c;water_max_c;air_min_c;air_max_c;rh_pct;dew_c;water_n;air_n;rh_n;expected_n;volume_m3";
+String encode(const Row& r){return String((long)r.t)+";"+r.minutes+";"+num(r.w)+";"+num(r.a)+";"+num(r.wlo)+";"+num(r.whi)+";"+num(r.alo)+";"+num(r.ahi)+";"+num(r.rh)+";"+num(r.dew)+";"+r.nw+";"+r.na+";"+r.nh+";"+r.expected+";"+num(r.volume)+"\n";}
+bool decode(String s,Row& r){s.trim();String f[15];int p=0;for(int i=0;i<15;i++){int q=s.indexOf(';',p);if(i<14&&q<0)return false;if(i==14&&q>=0)return false;f[i]=q<0?s.substring(p):s.substring(p,q);p=q+1;}r.t=f[0].toInt();r.minutes=f[1].toInt();if(!validTime(r.t)||r.minutes<=0||r.minutes>60||!f[14].length())return false;auto parseFloatField=[&](int i)->float{if(!f[i].length())return NAN;char* end;float v=strtof(f[i].c_str(),&end);return *end?NAN:v;};r.w=parseFloatField(2);r.a=parseFloatField(3);r.wlo=parseFloatField(4);r.whi=parseFloatField(5);r.alo=parseFloatField(6);r.ahi=parseFloatField(7);r.rh=parseFloatField(8);r.dew=parseFloatField(9);r.nw=f[10].toInt();r.na=f[11].toInt();r.nh=f[12].toInt();r.expected=f[13].toInt();r.volume=parseFloatField(14);return r.expected>0&&r.expected<=3600&&isfinite(r.volume);}
+// All SD access is serialized. File scans are bounded to one calendar day.
+template<class F> void scanDay(const String& d,F cb){Lock g(sdMu);File f=storageFS().open(rawPath(d),FILE_READ);if(!f)return;time_t last=0;while(f.available()){Row r;if(decode(f.readStringUntil('\n'),r)&&r.t>last&&dayKey(r.t-1)==d){last=r.t;cb(r);}}f.close();}
+String cachedDay;time_t cachedLast=0;
+bool mountSD(){
+ Config c=getCfg();Lock g(sdMu);cachedDay="";cachedLast=0;
+ return storage.begin({c.sdMode,c.sdProfile,c.sdMHz,c.spiClk,c.spiMiso,c.spiMosi,c.spiCs});
+}
+bool appendRow(const Row& r){String d=dayKey(r.t-1),path=rawPath(d);Lock g(sdMu);if(cachedDay!=d){cachedDay=d;cachedLast=0;File old=storageFS().open(path,FILE_READ);if(old){while(old.available()){Row z;if(decode(old.readStringUntil('\n'),z)&&z.t>cachedLast)cachedLast=z.t;}old.close();}}if(r.t<=cachedLast)return true;File f=storageFS().open(path,FILE_APPEND);if(!f)return false;bool ok=true;if(f.size()==0){String h=String(HEADER)+"\n";ok=f.print(h)==h.length();}else { // isolate an incomplete last line after power failure
+ File check=storageFS().open(path,FILE_READ);if(check&&check.size()&&check.seek(check.size()-1)&&check.read()!='\n')ok=f.print('\n')==1;check.close();}
+ String s=encode(r);ok=ok&&f.print(s)==s.length();f.flush();f.close();
+ // Do not dequeue a row until its entire tail can be read after closing.
+ if(ok){File verify=storageFS().open(path,FILE_READ);ok=verify&&verify.size()>=s.length()&&verify.seek(verify.size()-s.length())&&verify.readString()==s;verify.close();}
+ if(ok){cachedLast=r.t;storageFS().remove(reportPath(d));}else cachedDay="";return ok;}
+struct DayStats {Acc w,a,rh,dew;double wSec=0,aSec=0,frostHours=0,frostDegree=0,first=NAN,last=NAN,volume=NAN;bool mixed=false;time_t firstT=0,lastT=0;unsigned rows=0;float wmin=NAN,wmax=NAN,amin=NAN,amax=NAN;};
+void minmax(float& lo,float& hi,float a,float b){if(isfinite(a))lo=isfinite(lo)?std::min(lo,a):a;if(isfinite(b))hi=isfinite(hi)?std::max(hi,b):b;}
+String dayReport(const String& d,bool persist){time_t begin=dayStart(d);if(!begin)return "{}";time_t end=nextDay(begin);DayStats s;scanDay(d,[&](const Row& r){s.rows++;double w=double(r.minutes)*60*std::min(1.0,double(r.nw)/r.expected),a=double(r.minutes)*60*std::min(1.0,double(r.na)/r.expected);if(isfinite(r.w)&&w>0){s.w.sum+=r.w*w;s.wSec+=w;minmax(s.wmin,s.wmax,r.wlo,r.whi);if(!s.firstT){s.first=r.w;s.firstT=r.t;}s.last=r.w;s.lastT=r.t;}if(isfinite(r.a)&&a>0){s.a.sum+=r.a*a;s.aSec+=a;minmax(s.amin,s.amax,r.alo,r.ahi);if(r.a<0){s.frostHours+=a/3600;s.frostDegree+=-r.a*a/3600;}}s.rh.add(r.rh);s.dew.add(r.dew);if(!isfinite(s.volume))s.volume=r.volume;else if(fabs(s.volume-r.volume)>.001)s.mixed=true;});DynamicJsonDocument j(1536);JsonObject o=j.to<JsonObject>();o["day"]=d;o["rows"]=s.rows;o["hours"]=double(end-begin)/3600;o["coverageW"]=100*std::min(1.0,s.wSec/(end-begin));o["coverageA"]=100*std::min(1.0,s.aSec/(end-begin));jnum(o,"water",s.wSec?s.w.sum/s.wSec:NAN);jnum(o,"air",s.aSec?s.a.sum/s.aSec:NAN);jnum(o,"wmin",s.wmin);jnum(o,"wmax",s.wmax);jnum(o,"amin",s.amin);jnum(o,"amax",s.amax);jnum(o,"rh",s.rh.mean());jnum(o,"dew",s.dew.mean());jnum(o,"frostHours",s.aSec?s.frostHours:NAN);jnum(o,"frostDegree",s.aSec?s.frostDegree:NAN);double span=double(s.lastT-s.firstT)/3600;double energy=s.volume>0&&!s.mixed&&span>0?therm::deltaEnergy(s.volume,s.first,s.last):NAN;jnum(o,"delta",span>0?s.last-s.first:NAN);jnum(o,"energy",energy);jnum(o,"power",span>0?energy/span:NAN);jnum(o,"volume",s.mixed?NAN:s.volume);o["energySpanHours"]=span;o["complete"]=s.wSec>=(end-begin)*.98&&s.aSec>=(end-begin)*.98;String out;serializeJson(j,out);if(persist&&s.rows){Lock g(sdMu);String p=reportPath(d);File f=storageFS().open(p+".tmp",FILE_WRITE);if(f){bool ok=f.print(out)==out.length();f.close();if(ok){storageFS().remove(p);storageFS().rename(p+".tmp",p);}}}return out;}
+String getReport(const String& d){if(d!=dayKey(time(nullptr))){Lock g(sdMu);File f=storageFS().open(reportPath(d),FILE_READ);if(f){String out=f.readString();f.close();DynamicJsonDocument j(1536);if(!deserializeJson(j,out))return out;}}return dayReport(d,d<dayKey(time(nullptr)));}
+void fitModel(){time_t now=time(nullptr);if(!validTime(now)||!getState().sd){Lock g(stateMu);st.k=st.mae=st.trend6=st.trend24=NAN;st.modelN=0;return;}therm::Fit fit;double errors=0;unsigned tests=0;time_t first=0,previous=0,block=0;double startW=0,integral=0,airIntegral=0,oldW=0,oldA=0;double k=NAN;struct Trend{double sx=0,sy=0,sxx=0,sxy=0;unsigned n=0;void add(double x,double y){sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;n++;}double slope(){double den=n*sxx-sx*sx;return n>=4&&den>0?(n*sxy-sx*sy)/den:NAN;}} t6,t24;time_t trainEnd=now-24*3600;time_t from=now-8*86400;for(time_t d=dayStart(dayKey(from));d&&d<=now;d=nextDay(d)){scanDay(dayKey(d),[&](const Row& r){if(r.t<from||r.t>now)return;if(!isfinite(r.w)||!isfinite(r.a)||r.nw<r.expected*.7||r.na<r.expected*.7){previous=0;return;}if(r.t>=now-24*3600)t24.add(double(r.t-now)/3600,r.w);if(r.t>=now-6*3600)t6.add(double(r.t-now)/3600,r.w);if(!first)first=r.t;if(!previous||r.t-previous>r.minutes*60+2||r.t<=previous){block=r.t;startW=r.w;integral=airIntegral=0;}else{double dt=double(r.t-previous)/3600;integral+=((oldW-oldA)+(r.w-r.a))*.5*dt;airIntegral+=(oldA+r.a)*.5*dt;double h=double(r.t-block)/3600;if(h>=6){if(r.t<=trainEnd)fit.add(integral,r.w-startW);else if(block>=trainEnd){k=fit.k();if(isfinite(k)){errors+=fabs(therm::forecast(startW,airIntegral/h,k,h)-r.w);tests++;}}block=r.t;startW=r.w;integral=airIntegral=0;}}previous=r.t;oldW=r.w;oldA=r.a;});vTaskDelay(pdMS_TO_TICKS(5));}k=fit.k();if(!first||now-first<48*3600)k=NAN;Lock g(stateMu);st.k=k;st.trend6=t6.slope();st.trend24=t24.slope();st.modelN=fit.n;st.mae=tests&&isfinite(k)?errors/tests:NAN;}
+void modelTask(void*){for(;;){fitModel();vTaskDelay(pdMS_TO_TICKS(600000));}}
+void setClock(time_t t,const char* source,bool rtcOK){if(!validTime(t))return;struct timeval v={t,0};settimeofday(&v,nullptr);if(rtcOK)rtc.adjust(DateTime((uint32_t)t));{Lock g(stateMu);st.source=source;}event(String("Uhr gestellt: ")+source);}
+std::deque<Row> queue;
+void queueStatus(){Lock g(stateMu);st.pending=queue.size();}
+void enqueue(const Row& r){if(queue.size()>=QUEUE_LIMIT){queue.pop_front();Lock g(stateMu);st.lost++;}queue.push_back(r);queueStatus();}
+#include "hardware_runtime.h"
+#include "sensor_runtime.h"
+void loggerTask(void*){
+ bool watched=esp_task_wdt_add(NULL)==ESP_OK;
+ Wire.begin(PIN_SDA,PIN_SCL,100000);Wire.setTimeOut(50);bool rtcOK=rtc.begin();if(rtcOK&&!rtc.lostPower()&&validTime(rtc.now().unixtime())){if(!validTime(time(nullptr)))setClock(rtc.now().unixtime(),"RTC",false);} {Lock g(stateMu);st.rtc=rtcOK;}
+ scanTemperatureSensors();serviceLED(getCfg(),millis(),time(nullptr));
+ bool initialSD=mountSD();lastSDCheck=millis();sdRetry.recovered(lastSDCheck);if(!initialSD)sdRetry.failed(lastSDCheck);
+ {Lock g(stateMu);jobs.sdBusy=false;jobs.sdState=initialSD?"Start: OK":"Start: fehlgeschlagen; automatischer Wiederanlauf aktiv";}event("Start Firmware "+String(VERSION)+" Reset="+String((int)esp_reset_reason()));
+ uint32_t lastRequest=millis()-30000,conversion=0,lastProbe=millis()-60000;bool converting=false,shtOK=false,lastHumidity=false;uint32_t lastReport=millis()-60000;String previousDay,oldWaterRom,oldAirRom;int backfill=1;time_t slot=0;int slotMinutes=0,slotMeasure=0;float slotVolume=0;float oldOffW=0,oldOffA=0,oldOffH=0;bool oldHumidity=false;Acc aw,aa,ah,ad;therm::Alarm alarms[5];bool lastW=false,lastA=false,known=false,lastPred=false;
+ for(;;){if(watched)esp_task_wdt_reset();Config c=getCfg();uint32_t ms=millis();time_t now=time(nullptr),manual=0;{Lock g(stateMu);manual=requestedTime;requestedTime=0;}if(manual){setClock(manual,"Browser",rtcOK);slot=0;aw=Acc();aa=Acc();ah=Acc();ad=Acc();now=time(nullptr);}if(ntpSynced){ntpSynced=false;if(validTime(now)){if(rtcOK)rtc.adjust(DateTime((uint32_t)now));{Lock g(stateMu);st.source="NTP";}}}
+ if(c.humidity!=lastHumidity||ms-lastProbe>=60000){lastProbe=ms;lastHumidity=c.humidity;if(c.humidity){shtOK=sht.begin(0x44);if(!shtOK)shtOK=sht.begin(0x45);}else shtOK=false;{Lock g(stateMu);st.sht=shtOK;}}
+ serviceStorage(ms);ms=millis();now=time(nullptr);serviceLED(c,ms,now);
+ if(validTime(now)){int step=c.interval*60;time_t current=now-now%step;bool changed=oldWaterRom!=effectiveRom(c,0)||oldAirRom!=effectiveRom(c,1)||slotMinutes!=c.interval||slotMeasure!=c.measure||slotVolume!=c.volume||oldOffW!=c.offW||oldOffA!=c.offA||oldOffH!=c.offH||oldHumidity!=c.humidity;
+ if(slot&&(!changed)&&current>slot){Row r;r.t=slot+step;r.minutes=slotMinutes;r.w=aw.mean();r.a=aa.mean();r.wlo=aw.lo;r.whi=aw.hi;r.alo=aa.lo;r.ahi=aa.hi;r.rh=ah.mean();r.dew=ad.mean();r.nw=aw.n;r.na=aa.n;r.nh=ah.n;r.expected=std::max(1,step/slotMeasure);r.volume=slotVolume;enqueue(r);}
+ if(!slot||current!=slot||changed){slot=current;slotMinutes=c.interval;slotMeasure=c.measure;slotVolume=c.volume;oldOffW=c.offW;oldOffA=c.offA;oldOffH=c.offH;oldHumidity=c.humidity;oldWaterRom=effectiveRom(c,0);oldAirRom=effectiveRom(c,1);aw=Acc();aa=Acc();ah=Acc();ad=Acc();}
+ }else{slot=0;aw=Acc();aa=Acc();ah=Acc();ad=Acc();}
+ serviceSensorScan(converting);
+ if(!converting&&ms-lastRequest>=uint32_t(c.measure)*1000){lastRequest=ms;dsW.requestTemperatures();dsA.requestTemperatures();conversion=millis();converting=true;}
+ if(converting&&ms-conversion>=800){converting=false;float w=readRom(dsW,effectiveRom(c,0)),a=readRom(dsA,effectiveRom(c,1)),rh=NAN;readExtraSensors(c);if(isfinite(w))w+=c.offW;if(isfinite(a))a+=c.offA;if(c.humidity&&shtOK){rh=sht.readHumidity();if(isfinite(rh))rh=constrain(rh+c.offH,0.0f,100.0f);else {shtOK=false;Lock g(stateMu);st.sht=false;}}if(slot){aw.add(w);aa.add(a);ah.add(rh);ad.add(therm::dew(a,rh));}bool vw=isfinite(w),va=isfinite(a);if(!known||vw!=lastW)event(vw?"Sensor Wasser OK":"Sensor Wasser Fehler");if(!known||va!=lastA)event(va?"Sensor Luft OK":"Sensor Luft Fehler");known=true;lastW=vw;lastA=va;
+ float values[]={a,a,w,w,w};float thresholds[]={c.airWarn,c.airFrost,c.waterWarn,c.waterCritical,c.waterFrost};const char* names[]={"Luft Vorwarnung","Luft Frost","Wasser Vorwarnung","Wasser kritisch","Wasser Frostgefahr"};for(int i=0;i<5;i++)if(alarms[i].update(values[i],thresholds[i],i<2?c.airHyst:c.waterHyst,ms,c.alarmDelay*60000UL))event(String(names[i])+(alarms[i].active?" EIN":" AUS"));State prev=getState();double crossing=therm::crossing(w,a,prev.k,c.waterCritical);bool pred=c.predAlarm&&prev.sd&&isfinite(prev.k)&&isfinite(w)&&isfinite(a)&&isfinite(crossing)&&crossing>0&&crossing<=72;if(pred!=lastPred){event(pred?"Prognosealarm EIN":"Prognosealarm AUS");lastPred=pred;}{Lock g(stateMu);st.w=w;st.a=a;st.rh=rh;st.lastSample=millis();for(int i=0;i<5;i++)st.alarms[i]=alarms[i].active;st.forecastAlarm=pred;}}
+ if(getState().sd&&!queue.empty()){Row r=queue.front();if(appendRow(r)){queue.pop_front();{Lock g(stateMu);st.lastSaved=r.t;st.pending=queue.size();}}else{{Lock g(sdMu);storage.fail("Messdaten nicht vollständig geschrieben oder rückgelesen");}sdRetry.failed(millis());event("SD Schreibfehler; Datensatz bleibt im RAM-Puffer");}}
+ if(getState().sd&&validTime(now)&&queue.empty()&&ms-lastReport>=60000){lastReport=ms;String today=dayKey(now);if(previousDay!=today){if(previousDay.length())dayReport(previousDay,true);previousDay=today;backfill=1;}if(backfill<=31){time_t d=dayStart(today);for(int i=0;i<backfill;i++)d=dayStart(dayKey(d-1));String key=dayKey(d);bool exists;{Lock g(sdMu);exists=storageFS().exists(rawPath(key))&&!storageFS().exists(reportPath(key));}if(exists)dayReport(key,true);backfill++;}}
+ vTaskDelay(pdMS_TO_TICKS(25));}}
+bool auth(){Config c=getCfg();if(web.authenticate("admin",c.adminPass.c_str()))return true;web.requestAuthentication(BASIC_AUTH,"ThermoLogger");return false;}
+void jsonResponse(JsonDocument& doc){String out;serializeJson(doc,out);web.sendHeader("Cache-Control","no-store");web.send(200,"application/json",out);}
+void error(int code,const char* s){web.send(code,"text/plain; charset=utf-8",s);}
+void status(){if(!auth())return;Config c=getCfg();State s=getState();time_t now=time(nullptr);DynamicJsonDocument d(4096);JsonObject j=d.to<JsonObject>();j["version"]=VERSION;j["name"]=c.name;j["epoch"]=validTime(now)?(long)now:0;j["day"]=validTime(now)?dayKey(now):"";j["source"]=s.source;j["rtc"]=s.rtc;j["sd"]=s.sd;j["sht"]=s.sht;j["humidityEnabled"]=c.humidity;j["pending"]=s.pending;j["lost"]=s.lost;j["boots"]=s.restarts;j["uptime"]=millis()/1000;j["lastSaved"]=s.lastSaved;j["heap"]=ESP.getFreeHeap();j["flash"]=ESP.getFlashChipSize();j["psram"]=ESP.getPsramSize();j["apIP"]=WiFi.softAPIP().toString();j["staIP"]=WiFi.localIP().toString();j["mqtt"]=mqtt.connected();bool fresh=s.lastSample&&uint32_t(millis()-s.lastSample)<uint32_t(c.measure+15)*1000;j["fresh"]=fresh;float w=fresh?s.w:NAN,a=fresh?s.a:NAN,rh=fresh?s.rh:NAN;jnum(j,"water",w);jnum(j,"air",a);jnum(j,"difference",w-a);jnum(j,"rh",rh);jnum(j,"dew",therm::dew(a,rh));jnum(j,"frostPoint",therm::frostPoint(a,rh));jnum(j,"absHumidity",therm::absoluteHumidity(a,rh));jnum(j,"vaporDeficit",therm::vapor(w)-therm::vapor(a)*rh/100);jnum(j,"k",s.sd?s.k:NAN);jnum(j,"mae",s.sd?s.mae:NAN);jnum(j,"trend6",s.trend6);jnum(j,"trend24",s.trend24);j["modelN"]=s.modelN;j["volume"]=c.volume;j["target"]=c.target;j["cop"]=c.cop;j["critical"]=c.waterCritical;j["waterWarn"]=c.waterWarn;j["waterFrost"]=c.waterFrost;j["forecastAlarm"]=s.forecastAlarm;JsonArray al=j.createNestedArray("alarms");for(bool b:s.alarms)al.add(b);jnum(j,"heatCapacity",c.volume>0?therm::capacity(c.volume):NAN);jsonResponse(d);}
+struct Bin{double w=0,a=0,rh=0;unsigned nw=0,na=0,nh=0;};
+void history(){if(!auth())return;if(!getState().sd){error(503,"SD nicht verfügbar");return;}time_t from=dayStart(web.arg("from")),last=dayStart(web.arg("to"));if(!from||!last||last<from){error(400,"Ungültiger Zeitraum");return;}time_t to=nextDay(last);if(to-from>94*86400){error(400,"Maximal 93 Kalendertage pro Diagramm");return;}long width=std::max(60L*std::max(10,getCfg().interval),((long)(to-from)+999)/1000);width=((width+59)/60)*60;size_t n=(to-from+width-1)/width;std::vector<Bin> bins(n);for(time_t day=from;day<to;day=nextDay(day)){scanDay(dayKey(day),[&](const Row&r){if(r.t<=from||r.t>to)return;size_t i=(r.t-1-from)/width;if(i>=n)return;auto&b=bins[i];if(isfinite(r.w)){b.w+=r.w;b.nw++;}if(isfinite(r.a)){b.a+=r.a;b.na++;}if(isfinite(r.rh)){b.rh+=r.rh;b.nh++;}});delay(1);}String out;out.reserve(n*45+100);out="{\"from\":"+String((long)from)+",\"to\":"+String((long)to)+",\"step\":"+String(width)+",\"points\":[";for(size_t i=0;i<n;i++){auto&b=bins[i];if(i)out+=",";out+="[";out+=String((long)(from+i*width+width/2));out+=",";out+=b.nw?num(b.w/b.nw):"null";out+=",";out+=b.na?num(b.a/b.na):"null";out+=",";out+=b.nh?num(b.rh/b.nh):"null";out+="]";}out+="]}";web.send(200,"application/json",out);}
+void report(){if(!auth())return;if(!getState().sd){error(503,"SD nicht verfügbar");return;}String day=web.arg("date");if(!dayStart(day)){error(400,"Ungültiges Datum");return;}web.send(200,"application/json",getReport(day));}
+void fileList(){if(!auth())return;if(!getState().sd){error(503,"SD nicht verfügbar");return;}String out="[";bool first=true;{Lock g(sdMu);File dir=storageFS().open("/data");if(dir){File f=dir.openNextFile();while(f){String n=f.name();int slash=n.lastIndexOf('/');if(slash>=0)n=n.substring(slash+1);if(n.endsWith(".csv")&&dayValid(n.substring(0,n.length()-4))){if(!first)out+=",";first=false;out+='"';out+=n.substring(0,n.length()-4);out+='"';}f.close();f=dir.openNextFile();}dir.close();}}out+="]";web.send(200,"application/json",out);}
+void download(){if(!auth())return;String name=web.arg("date");bool events=name=="events";if(!events&&!dayStart(name)){error(400,"Ungültiges Datum");return;}if(!getState().sd){error(503,"SD nicht verfügbar");return;}String path=events?"/events.log":rawPath(name);size_t size=0;uint32_t generation=0;{Lock g(sdMu);generation=storage.generation();File f=storageFS().open(path);if(f){size=f.size();f.close();}}if(!size){error(404,"Keine Datei");return;}web.sendHeader("Content-Disposition","attachment; filename=\""+name+(events?".log":".csv")+"\"");web.setContentLength(size);web.send(200,events?"text/plain":"text/csv","");size_t pos=0;uint8_t buf[2048];WiFiClient client=web.client();client.setTimeout(2);while(pos<size&&client.connected()){size_t got=0;{Lock g(sdMu);if(generation!=storage.generation())break;File f=storageFS().open(path);if(f&&f.seek(pos)){int k=f.read(buf,std::min(sizeof buf,size-pos));if(k>0)got=k;}f.close();}if(!got||client.write(buf,got)!=got)break;pos+=got;delay(1);}}
+void configGet(){if(!auth())return;DynamicJsonDocument d(8192);configJson(d.to<JsonObject>(),getCfg(),false);jsonResponse(d);}
+void configPost(){if(!auth())return;if(web.arg("plain").isEmpty()){error(400,"JSON erforderlich");return;}if(web.arg("plain").length()>8192){error(413,"Zu groß");return;}DynamicJsonDocument d(8192);if(deserializeJson(d,web.arg("plain"))||!d.is<JsonObject>()){error(400,"Ungültiges JSON");return;}Config old=getCfg(),c=old;if(!updateConfig(d.as<JsonObjectConst>(),c)){error(400,"Einstellungen außerhalb des zulässigen Bereichs");return;}bool reboot=c.name!=old.name||c.mode!=old.mode||c.ssid!=old.ssid||c.wifiPass!=old.wifiPass||c.apPass!=old.apPass||c.adminPass!=old.adminPass||c.ntp!=old.ntp||c.ota!=old.ota||c.mqtt!=old.mqtt||c.broker!=old.broker||c.port!=old.port||c.mqttUser!=old.mqttUser||c.mqttPass!=old.mqttPass||c.topic!=old.topic;bool hardware=c.sdMode!=old.sdMode||c.sdProfile!=old.sdProfile||c.sdMHz!=old.sdMHz||c.spiClk!=old.spiClk||c.spiMiso!=old.spiMiso||c.spiMosi!=old.spiMosi||c.spiCs!=old.spiCs;
+
+ 
+ if(hardware){bool busy;{Lock g(stateMu);busy=jobs.sdBusy||jobs.sdPending;}if(busy){error(409,"SD-Auftrag läuft; Hardwareeinstellungen danach speichern");return;}}
+ if(!saveConfig(c)){error(500,"Konfiguration konnte nicht gespeichert werden");return;}
+ if(hardware){Lock g(stateMu);jobs.sdPending=1;jobs.sdBusy=true;jobs.sdId++;jobs.sdState="Konfiguration gespeichert; Neuinitialisierung wartet";}web.send(200,"application/json",reboot?"{\"restart\":true}":"{\"restart\":false}");if(reboot){restartRequested=true;restartAt=millis()+2000;}}
+void timePost(){if(!auth())return;DynamicJsonDocument d(256);if(deserializeJson(d,web.arg("plain"))||!d["epoch"].is<long>()){error(400,"Ungültige Zeit");return;}time_t t=d["epoch"].as<long>();if(!validTime(t)){error(400,"Zeit außerhalb des Bereichs 2024–2037");return;}{Lock g(stateMu);requestedTime=t;}web.send(202,"application/json","{\"queued\":true}");}
+#include "sensor_web.h"
+void hardwareGet(){
+ if(!auth())return;StorageDiag s;HardwareJobs h;{Lock g(stateMu);s=sdDiag;h=jobs;}
+ Config c=getCfg();DynamicJsonDocument d(8192);JsonObject j=d.to<JsonObject>();
+ j["board"]="ESPS3 RE:1.0 / UICPAL (Profil; keine elektronische Boardkennung)";
+ j["mode"]=s.mode;j["profile"]=s.profile;j["ready"]=s.ready;j["mounted"]=s.mounted;j["readWriteOK"]=s.readWriteOK;
+ j["clk"]=s.clk;j["cmdMosi"]=s.cmd;j["d0Miso"]=s.d0;j["cs"]=s.cs;j["mhz"]=s.mhz;j["card"]=s.card;
+ j["cardBytes"]=s.cardBytes;j["totalBytes"]=s.totalBytes;j["usedBytes"]=s.usedBytes;
+ j["attempts"]=s.attempts;j["failures"]=s.failures;j["tests"]=s.tests;
+ j["lastCheckMs"]=s.lastCheckMs;j["lastOKMs"]=s.lastOKMs;j["error"]=s.error;j["lastError"]=s.lastError;j["trace"]=s.trace;
+ j["sdJobId"]=h.sdId;j["sdBusy"]=h.sdBusy||h.sdPending;j["sdResult"]=h.sdState;
+ j["rgbPin"]=c.rgbPin;j["rgbType"]=c.rgbType;j["rgbOrder"]=c.rgbOrder;j["rgbBrightness"]=c.rgbBrightness;
+ j["ledBusy"]=h.ledBusy;j["ledJobId"]=h.ledId;j["ledResult"]=h.ledState;
+ jsonResponse(d);
+}
+void requestSD(int command){
+ if(!auth())return;unsigned id;bool busy;
+ {Lock g(stateMu);busy=jobs.sdBusy||jobs.sdPending;if(!busy){jobs.sdPending=command;jobs.sdBusy=true;jobs.sdState="wartet";jobs.sdId++;}id=jobs.sdId;}
+ if(busy){error(409,"SD-Auftrag läuft bereits");return;}
+ web.send(202,"application/json",String("{\"queued\":true,\"jobId\":")+id+"}");
+}
+void ledTestPost(){
+ if(!auth())return;unsigned id;bool busy;
+ {Lock g(stateMu);busy=jobs.ledBusy;if(!busy){jobs.ledBusy=true;jobs.ledPending=true;jobs.ledState="wartet";jobs.ledId++;}id=jobs.ledId;}
+ if(busy){error(409,"LED-Test läuft bereits");return;}
+ web.send(202,"application/json",String("{\"queued\":true,\"jobId\":")+id+"}");
+}
+void startAP(const Config&c){WiFi.softAP(c.name.c_str(),c.apPass.c_str());}
+void setup(){Serial.begin(115200);delay(300);stateMu=xSemaphoreCreateMutex();sdMu=xSemaphoreCreateMutex();esp_task_wdt_init(30,true);storage.onChange(storageChanged);loadConfig();setenv("TZ",TZ,1);tzset();Serial.printf("ThermoLogger %s flash=%u psram=%u\n",VERSION,ESP.getFlashChipSize(),ESP.getPsramSize());Serial.printf("AP: %s Passwort: %s | Web: admin / %s\n",cfg.name.c_str(),cfg.apPass.c_str(),cfg.adminPass.c_str());WiFi.persistent(false);WiFi.mode(cfg.mode=="ap"?WIFI_AP:WIFI_AP_STA);startAP(cfg);if(cfg.mode!="ap"&&cfg.ssid.length())WiFi.begin(cfg.ssid.c_str(),cfg.wifiPass.c_str());if(cfg.ntp&&cfg.mode!="ap"){sntp_set_time_sync_notification_cb(ntpCB);configTzTime(TZ,"pool.ntp.org","time.cloudflare.com");}if(cfg.ota){ArduinoOTA.setHostname("thermologger-s3");ArduinoOTA.setPassword(cfg.adminPass.c_str());ArduinoOTA.begin();}mqtt.setSocketTimeout(2);mqtt.setBufferSize(512);web.on("/",HTTP_GET,[]{if(auth())web.send_P(200,"text/html; charset=utf-8",WEB_UI);});web.on("/api/status",HTTP_GET,status);web.on("/api/history",HTTP_GET,history);web.on("/api/day",HTTP_GET,report);web.on("/api/files",HTTP_GET,fileList);web.on("/api/download",HTTP_GET,download);web.on("/api/config",HTTP_GET,configGet);web.on("/api/config",HTTP_POST,configPost);web.on("/api/time",HTTP_POST,timePost);web.on("/api/sensors",HTTP_GET,sensorsGet);web.on("/api/sensors/scan",HTTP_POST,sensorsScanPost);web.on("/api/hardware",HTTP_GET,hardwareGet);web.on("/api/sd/reinit",HTTP_POST,[]{requestSD(1);});web.on("/api/sd/test",HTTP_POST,[]{requestSD(2);});web.on("/api/led/test",HTTP_POST,ledTestPost);web.onNotFound([](){error(404,"Nicht gefunden");});web.begin();xTaskCreatePinnedToCore(loggerTask,"logger",16384,nullptr,2,nullptr,1);xTaskCreatePinnedToCore(modelTask,"model",8192,nullptr,1,nullptr,0);}
+void loop(){static uint32_t lastNet=0,lastMQ=0,lastSend=0;static bool ap=true;Config c=getCfg();web.handleClient();if(c.ota)ArduinoOTA.handle();if(restartRequested&&int32_t(millis()-restartAt)>=0)ESP.restart();if(millis()-lastNet>=10000){lastNet=millis();if(c.mode=="sta"){if(WiFi.status()==WL_CONNECTED&&ap){WiFi.softAPdisconnect(true);ap=false;}else if(WiFi.status()!=WL_CONNECTED&&!ap){WiFi.mode(WIFI_AP_STA);startAP(c);ap=true;}}}if(c.mqtt&&c.broker.length()&&WiFi.status()==WL_CONNECTED){if(!mqtt.connected()&&millis()-lastMQ>=30000){lastMQ=millis();String id="thermologger-"+String((uint32_t)ESP.getEfuseMac(),HEX);brokerHost=c.broker;mqtt.setServer(brokerHost.c_str(),c.port);if(c.mqttUser.length())mqtt.connect(id.c_str(),c.mqttUser.c_str(),c.mqttPass.c_str());else mqtt.connect(id.c_str());}if(mqtt.connected()){mqtt.loop();if(millis()-lastSend>=10000){lastSend=millis();State s=getState();StaticJsonDocument<384> d;JsonObject j=d.to<JsonObject>();jnum(j,"water",s.w);jnum(j,"air",s.a);jnum(j,"rh",s.rh);jnum(j,"dew",therm::dew(s.a,s.rh));j["sd"]=s.sd;j["forecastAlarm"]=s.forecastAlarm;j["waterAlarm"]=s.alarms[3]||s.alarms[4];j["epoch"]=validTime(time(nullptr))?(long)time(nullptr):0;char b[384];serializeJson(d,b);mqtt.publish((c.topic+"/status").c_str(),b,false);}}}delay(5);}

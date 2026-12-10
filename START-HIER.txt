@@ -1,0 +1,12 @@
+ThermoLogger S3 V1.0.2
+
+1. README.md lesen; docs/Anschlussplan.pdf enthält die korrigierten Pins.
+2. In PlatformIO den Projektordner öffnen und Profil s3_cam hochladen.
+3. System im Browser: SD Schreib-/Lesetest und LED-Farbtest starten.
+4. Die Funktionen sind kompiliert, aber auf dieser konkreten Platine noch nicht getestet.
+5. Felix: System -> DS18B20 suchen; Einstellungen -> Zusatzfühler.
+   Zusatzfühler zunächst nur live, noch keine zusätzliche CSV-Aufzeichnung.
+
+Quellen: docs/BOARD_RESEARCH.md
+Ausgeführte Tests und Hardwareabnahme: docs/TEST_REPORT.md
+Fertige Binärdateien: firmware/FLASHEN.txt

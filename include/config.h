@@ -1,0 +1,46 @@
+#pragma once
+#include <Arduino.h>
+#include <ArduinoJson.h>
+#include "board_pins.h"
+#include "storage_policy.h"
+#include "sensor_policy.h"
+struct ExtraSensorConfig {bool enabled;int bus;String rom,name;float offset;ExtraSensorConfig(bool en=false,int b=0,String r="",String n="",float off=0):enabled(en),bus(b),rom(r),name(n),offset(off){}};
+struct Config {
+ String waterRom,airRom;
+ ExtraSensorConfig extra[sensor_policy::EXTRA_COUNT];
+ String sdMode="auto",sdProfile=DEFAULT_SD_PROFILE,rgbType="SK6812_RGB",rgbOrder="GRB";
+ int sdMHz=10,spiClk=12,spiMiso=13,spiMosi=11,spiCs=10,rgbPin=DEFAULT_RGB_PIN,rgbBrightness=32;
+ int measure=5, interval=10, alarmDelay=5;
+ float offW=0,offA=0,offH=0,volume=0,target=6,cop=3,airWarn=2,airFrost=0,waterWarn=4,waterCritical=2,waterFrost=.5,waterHyst=.5,airHyst=1;
+ bool humidity=false,rgb=true,ntp=true,ota=false,mqtt=false,predAlarm=true;
+ String name="ThermoLogger-S3",apPass,adminPass,mode="ap",ssid,wifiPass,broker,mqttUser,mqttPass,topic="thermologger";
+ int port=1883;
+};
+inline void configJson(JsonObject j,const Config& c,bool secrets){
+ j["waterRom"]=c.waterRom;j["airRom"]=c.airRom;
+ JsonArray extra=j.createNestedArray("extraSensors");for(const auto& s:c.extra){JsonObject x=extra.createNestedObject();x["enabled"]=s.enabled;x["bus"]=s.bus;x["rom"]=s.rom;x["name"]=s.name;x["offset"]=s.offset;}
+#define PUT(x) j[#x]=c.x
+ PUT(sdMode);PUT(sdProfile);PUT(sdMHz);PUT(spiClk);PUT(spiMiso);PUT(spiMosi);PUT(spiCs);PUT(rgbPin);PUT(rgbType);PUT(rgbOrder);PUT(rgbBrightness);
+ PUT(measure);PUT(interval);PUT(alarmDelay);PUT(offW);PUT(offA);PUT(offH);PUT(volume);PUT(target);PUT(cop);PUT(airWarn);PUT(airFrost);PUT(waterWarn);PUT(waterCritical);PUT(waterFrost);PUT(waterHyst);PUT(airHyst);PUT(humidity);PUT(rgb);PUT(ntp);PUT(ota);PUT(mqtt);PUT(predAlarm);PUT(name);PUT(mode);PUT(ssid);PUT(broker);PUT(mqttUser);PUT(topic);PUT(port);
+ if(secrets){PUT(apPass);PUT(adminPass);PUT(wifiPass);PUT(mqttPass);}
+#undef PUT
+}
+inline bool updateConfig(JsonObjectConst j,Config& c){
+ if(j.containsKey("extraSensors")){
+  if(!j["extraSensors"].is<JsonArrayConst>())return false;JsonArrayConst a=j["extraSensors"].as<JsonArrayConst>();if(a.size()!=sensor_policy::EXTRA_COUNT)return false;
+  for(int i=0;i<sensor_policy::EXTRA_COUNT;i++){if(!a[i].is<JsonObjectConst>())return false;auto x=a[i].as<JsonObjectConst>();if(!x["enabled"].is<bool>()||!x["bus"].is<int>()||!x["rom"].is<String>()||!x["name"].is<String>()||!x["offset"].is<float>())return false;c.extra[i]={x["enabled"].as<bool>(),x["bus"].as<int>(),x["rom"].as<String>(),x["name"].as<String>(),x["offset"].as<float>()};}
+ }
+#define GET(x) if(j.containsKey(#x)){if(!j[#x].is<decltype(c.x)>())return false;c.x=j[#x].as<decltype(c.x)>();}
+ GET(waterRom);GET(airRom);
+ GET(sdMode);GET(sdProfile);GET(sdMHz);GET(spiClk);GET(spiMiso);GET(spiMosi);GET(spiCs);GET(rgbPin);GET(rgbType);GET(rgbOrder);GET(rgbBrightness);
+ GET(measure);GET(interval);GET(alarmDelay);GET(offW);GET(offA);GET(offH);GET(volume);GET(target);GET(cop);GET(airWarn);GET(airFrost);GET(waterWarn);GET(waterCritical);GET(waterFrost);GET(waterHyst);GET(airHyst);GET(humidity);GET(rgb);GET(ntp);GET(ota);GET(mqtt);GET(predAlarm);GET(name);GET(mode);GET(ssid);GET(broker);GET(mqttUser);GET(topic);GET(port);
+#undef GET
+#define SECRET(x) if(j.containsKey(#x)){if(!j[#x].is<String>())return false;String s=j[#x].as<String>();if(s.length())c.x=s;}
+ SECRET(apPass);SECRET(adminPass);SECRET(wifiPass);SECRET(mqttPass);
+#undef SECRET
+ bool iv=c.interval==1||c.interval==5||c.interval==10||c.interval==15||c.interval==30||c.interval==60;
+ if((c.waterRom.length()&&!sensor_policy::valid(c.waterRom.c_str()))||(c.airRom.length()&&!sensor_policy::valid(c.airRom.c_str()))||sensor_policy::same(c.waterRom.c_str(),c.airRom.c_str()))return false;
+ for(int i=0;i<sensor_policy::EXTRA_COUNT;i++){const auto& x=c.extra[i];if(x.bus<0||x.bus>1||x.name.length()>32||!std::isfinite(x.offset)||abs(x.offset)>5||(x.rom.length()&&!sensor_policy::valid(x.rom.c_str())))return false;if(!x.enabled)continue;if(!x.name.length()||!sensor_policy::valid(x.rom.c_str())||sensor_policy::same(x.rom.c_str(),c.waterRom.c_str())||sensor_policy::same(x.rom.c_str(),c.airRom.c_str()))return false;for(int k=0;k<i;k++)if(c.extra[k].enabled&&sensor_policy::same(c.extra[k].rom.c_str(),x.rom.c_str()))return false;}
+ if((c.sdMode!="auto"&&c.sdMode!="sdmmc"&&c.sdMode!="spi"&&c.sdMode!="external_spi")||!storage_policy::validProfile(c.sdProfile.c_str())||(c.sdMode=="spi"&&c.sdProfile!="auto"&&c.sdProfile!="esps3_re10")||(c.sdMHz!=1&&c.sdMHz!=4&&c.sdMHz!=10)||!storage_policy::validSpi(c.spiClk,c.spiMiso,c.spiMosi,c.spiCs,c.rgbPin)||(c.rgbPin!=33&&c.rgbPin!=48)||(c.rgbType!="SK6812_RGB"&&c.rgbType!="WS2812_RGB")||(c.rgbOrder!="GRB"&&c.rgbOrder!="RGB")||c.rgbBrightness<1||c.rgbBrightness>128)return false;
+ return iv&&c.measure>=2&&c.measure<=30&&c.alarmDelay>=0&&c.alarmDelay<=60&&abs(c.offW)<=5&&abs(c.offA)<=5&&abs(c.offH)<=15&&c.volume>=0&&c.volume<=100000&&c.target>=0&&c.target<=50&&c.cop>=1&&c.cop<=10&&c.airWarn>=c.airFrost&&c.waterWarn>=c.waterCritical&&c.waterCritical>=c.waterFrost&&c.waterFrost>=0&&c.waterWarn<=50&&c.airFrost>=-30&&c.airWarn<=30&&c.airHyst>=.1&&c.airHyst<=10&&c.waterHyst>=.1&&c.waterHyst<=10&&c.name.length()>0&&c.name.length()<=32&&c.apPass.length()>=8&&c.apPass.length()<=63&&c.adminPass.length()>=10&&c.adminPass.length()<=64&&(c.mode=="ap"||c.mode=="sta"||c.mode=="both")&&c.ssid.length()<=32&&c.wifiPass.length()<=63&&c.port>0&&c.port<=65535&&c.broker.length()<=128&&c.topic.length()>0&&c.topic.length()<=128&&c.mqttUser.length()<=128&&c.mqttPass.length()<=128;
+}
