@@ -256,7 +256,7 @@ void otaWebUploadResult(){
  if(!auth())return;
 #if THERMO_WEB_OTA_COMPILED
  if(otaUploadComplete&&!otaUploadFailed){
-  web.send(200,"application/json","{\\"ok\\":true,\\"restarting\\":true}");
+  web.send(200,"application/json",String("{")+String("\"ok\":true,\"restarting\":true}"));
   restartRequested=true;restartAt=millis()+1500;
   otaUploadComplete=false;return;
  }
