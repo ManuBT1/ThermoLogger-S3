@@ -3,6 +3,7 @@
 #include <WebServer.h>
 #include <Preferences.h>
 #include <ArduinoOTA.h>
+#include <Update.h>
 #include <SD_MMC.h>
 #include <Wire.h>
 #include <OneWire.h>
@@ -182,6 +183,21 @@ void ledTestPost(){
  web.send(202,"application/json",String("{\"queued\":true,\"jobId\":")+id+"}");
 }
 void startAP(const Config&c){WiFi.softAP(c.name.c_str(),c.apPass.c_str());}
+// A newly installed application is confirmed only after the basic services are initialized.
+// Rollback support MUST be enabled in the bootloader, not merely in application code.
+void verifyPendingOtaAfterStartup(){
+#ifdef CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE
+ const esp_partition_t* running=esp_ota_get_running_partition();
+ esp_ota_img_states_t state=ESP_OTA_IMG_UNDEFINED;
+ if(!running||esp_ota_get_state_partition(running,&state)!=ESP_OK||state!=ESP_OTA_IMG_PENDING_VERIFY)return;
+ bool ok=stateMu&&sdMu&&web.client().connected()==false; // Avoid confirming before initialization.
+ // The web server is started before this function is called; storage diagnostics are checked separately.
+ StorageDiag diagnostic=sdDiagnostic();
+ ok=ok&&diagnostic.ready&&diagnostic.readWriteOK;
+ if(ok)esp_ota_mark_app_valid_cancel_rollback();
+ else esp_ota_mark_app_invalid_rollback_and_reboot();
+#endif
+}
 // OTA readiness diagnostics only: this endpoint does not perform an update or promise rollback.
 void otaReadinessGet(){
  if(!auth())return;
