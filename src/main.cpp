@@ -190,7 +190,7 @@ void verifyPendingOtaAfterStartup(){
  const esp_partition_t* running=esp_ota_get_running_partition();
  esp_ota_img_states_t state=ESP_OTA_IMG_UNDEFINED;
  if(!running||esp_ota_get_state_partition(running,&state)!=ESP_OK||state!=ESP_OTA_IMG_PENDING_VERIFY)return;
- bool ok=stateMu&&sdMu&&web.client().connected()==false; // Avoid confirming before initialization.
+ bool ok=stateMu!=nullptr&&sdMu!=nullptr; // Preliminary checks only; not a complete health check.
  // The web server is started before this function is called; storage diagnostics are checked separately.
  StorageDiag diagnostic=sdDiagnostic();
  ok=ok&&diagnostic.ready&&diagnostic.readWriteOK;
