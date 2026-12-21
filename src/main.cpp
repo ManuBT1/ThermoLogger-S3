@@ -260,7 +260,7 @@ void otaWebUploadResult(){
   restartRequested=true;restartAt=millis()+1500;
   otaUploadComplete=false;return;
  }
- error(400,otaUploadError.length()?otaUploadError:"Firmware-Upload fehlgeschlagen");
+ error(400,otaUploadError.length()?otaUploadError.c_str():"Firmware-Upload fehlgeschlagen");
 #else
  error(503,"Web-OTA gesperrt: automatisches Rollback noch nicht verifiziert");
 #endif
@@ -286,7 +286,8 @@ void otaReadinessGet(){
 #else
  d["rollbackBuildFlag"]=false;
 #endif
- d["safeWebOtaReady"]=false; // Hardware rollback test remains mandatory.\n d["webOtaCompiled"]=THERMO_WEB_OTA_COMPILED;
+ d["safeWebOtaReady"]=false; // Hardware rollback test remains mandatory.
+ d["webOtaCompiled"]=THERMO_WEB_OTA_COMPILED;
  String body;serializeJson(d,body);web.send(200,"application/json",body);
 }
 void setup(){Serial.begin(115200);delay(300);stateMu=xSemaphoreCreateMutex();sdMu=xSemaphoreCreateMutex();esp_task_wdt_init(30,true);storage.onChange(storageChanged);loadConfig();setenv("TZ",TZ,1);tzset();Serial.printf("ThermoLogger %s flash=%u psram=%u\n",VERSION,ESP.getFlashChipSize(),ESP.getPsramSize());Serial.printf("AP: %s | Web: admin (Passwort nicht im Log)\n",cfg.name.c_str());WiFi.persistent(false);WiFi.mode(cfg.mode=="ap"?WIFI_AP:WIFI_AP_STA);startAP(cfg);if(cfg.mode!="ap"&&cfg.ssid.length())WiFi.begin(cfg.ssid.c_str(),cfg.wifiPass.c_str());if(cfg.ntp&&cfg.mode!="ap"){sntp_set_time_sync_notification_cb(ntpCB);configTzTime(TZ,"pool.ntp.org","time.cloudflare.com");}if(cfg.ota){ArduinoOTA.setHostname("thermologger-s3");ArduinoOTA.setPassword(cfg.adminPass.c_str());ArduinoOTA.begin();}mqtt.setSocketTimeout(2);mqtt.setBufferSize(512);web.on("/",HTTP_GET,[]{if(auth()){web.sendHeader("Cache-Control","no-store, max-age=0");web.send_P(200,"text/html; charset=utf-8",WEB_UI);}});web.on("/api/status",HTTP_GET,status);web.on("/api/ota/readiness",HTTP_GET,otaReadinessGet);web.on("/api/ota/upload",HTTP_POST,otaWebUploadResult,otaWebUpload);web.on("/api/history",HTTP_GET,history);web.on("/api/day",HTTP_GET,report);web.on("/api/files",HTTP_GET,fileList);web.on("/api/download",HTTP_GET,download);web.on("/api/config",HTTP_GET,configGet);web.on("/api/config",HTTP_POST,configPost);web.on("/api/time",HTTP_POST,timePost);web.on("/api/rtc",HTTP_GET,rtcGet);web.on("/api/rtc/test",HTTP_POST,rtcTestPost);web.on("/api/sensors",HTTP_GET,sensorsGet);web.on("/api/sensors/scan",HTTP_POST,sensorsScanPost);web.on("/api/hardware",HTTP_GET,hardwareGet);web.on("/api/sd/reinit",HTTP_POST,[]{requestSD(1);});web.on("/api/sd/test",HTTP_POST,[]{requestSD(2);});web.on("/api/led/test",HTTP_POST,ledTestPost);web.onNotFound([](){error(404,"Nicht gefunden");});web.begin();xTaskCreatePinnedToCore(loggerTask,"logger",16384,nullptr,2,nullptr,1);xTaskCreatePinnedToCore(modelTask,"model",8192,nullptr,1,nullptr,0);}
