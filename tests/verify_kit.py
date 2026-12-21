@@ -8,7 +8,7 @@ import runpy
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
-kit = root / 'firmware/1.1.0'
+kit = root / 'firmware/1.1.1'
 installer = runpy.run_path(str(kit/'install.py'))
 installer['check']()
 with patch('subprocess.check_output',return_value='Detected flash size: 4MB'), patch('subprocess.run') as flash:
@@ -27,7 +27,7 @@ loader=(kit/'bootloader.bin').read_bytes()
 assert str(len(loader)) in ota and hashlib.sha256(loader).hexdigest() in ota
 app=(kit/'firmware.bin').read_bytes()
 assert len(app)<=0x330000 and b'ThermoLogger-S3/rollback-v1/8MB' in app
-assert b'Firmware 1.1.0' in app
+assert b'Firmware 1.1.1' in app
 for name in ['firmware.bin','bootloader.bin']:
     info=subprocess.check_output([sys.executable,'-m','esptool','--chip','esp32s3','image_info',str(kit/name)],text=True)
     assert info.count('(valid)')==2,info

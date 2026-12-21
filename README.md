@@ -1,3 +1,13 @@
+# ThermoLogger S3 1.1.1 · Kurven im Dashboard
+
+[Anleitung mit Bildschirmfoto](docs/ThermoLogger-Dashboard-1.1.1.pdf) · [Installationsdateien](firmware/1.1.1/) · [USB und Web-Update](firmware/1.1.1/START-HIER.txt)
+
+Unter **Übersicht → Messwertverlauf → Weitere Kurven anzeigen** die gewünschten Sensoren und Messwerte auswählen. Tippen auf einen Legendeneintrag blendet die betreffende Reihe aus und wieder ein. Die Auswahl gilt bis zum Neuladen und ändert weder Aufzeichnung noch CSV-Export. Kurven gleicher Einheit haben eine gemeinsame Achse.
+
+Mit 1.1.0 und passendem Bootloader reicht ein Web-Update mit der neuen firmware.bin und ihrer Prüfsumme. Die mobile Bedienung wurde mit simulierten Messdaten geprüft. Die Abnahme auf dem ESP32-S3 steht noch aus.
+
+---
+
 # ThermoLogger S3 1.1.0 · Hardwaretest
 
 [Installation per USB](firmware/1.1.0/START-HIER.txt) · [Binärdateien](firmware/1.1.0/) · [Änderungen](docs/NEXT_RELEASE_AUDIT.md) · [OTA und Rücksprung](docs/OTA_ROLLBACK_PLAN.md)

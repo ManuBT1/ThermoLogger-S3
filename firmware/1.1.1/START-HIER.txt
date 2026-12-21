@@ -1,0 +1,85 @@
+ThermoLogger S3 1.1.1 | Installationspaket für den Hardwaretest
+===============================================================
+
+Bereits auf Version 1.1.0 mit passendem Bootloader? Dann genügt das
+Web-Update aus Abschnitt 4 mit firmware.bin und der neuen SHA-256.
+Nach dem Update die Seite neu laden. Die Anleitung zur Kurvenauswahl
+steht in ThermoLogger-Dashboard-1.1.1.pdf und direkt im Dashboard.
+
+Ziel ist die ESPS3 RE:1.0 mit ESP32-S3, mindestens 8 MB Flash und
+abgesteckter Kamera. Der Build verwendet das Profil s3_cam. Auf einem
+anderen Board erst die Pinbelegung prüfen. Nicht für Geräte mit aktivem
+Secure Boot, Flash-Verschlüsselung oder fremdem Partitionslayout verwenden.
+
+1. Vor dem ersten Einspielen
+
+   SD-Daten und bisherige Einstellungen sichern. USB-Datenkabel anschließen.
+   Für die Ersteinrichtung den USB-UART-Anschluss verwenden. Seriellen
+   Monitor und andere Programme schließen, die denselben Port geöffnet haben.
+   Die USB-Installation ersetzt Bootloader, Partitionstabelle, Startauswahl
+   und App in Slot 0. Bei gleicher Standardaufteilung bleibt der Bereich der
+   Einstellungen (NVS) unberührt. Es gibt beim USB-Flash kein automatisches
+   Zurück zur alten Version. Ein vollständiges Löschen ist nicht erforderlich.
+
+2. Installation mit Python 3 am Rechner
+
+   ZIP entpacken und Terminal im Ordner mit install.py öffnen.
+   Windows (COM5 durch den Port aus dem Gerätemanager ersetzen)
+
+       py -m pip install esptool==4.8.1
+       py -m serial.tools.list_ports
+       py install.py --port COM5
+
+   Linux / macOS (Port anpassen, bei Bedarf in einer virtuellen Umgebung)
+
+       python3 -m pip install esptool==4.8.1
+       python3 -m serial.tools.list_ports
+       python3 install.py --port /dev/ttyUSB0
+
+   install.py ohne --port prüft lediglich die Dateien.
+   Bei „Connecting“ ggf. BOOT gedrückt halten und RESET kurz drücken.
+   Nach dem Schreiben die Aufforderung abwarten, BOOT loslassen und RESET
+   drücken. Das Terminal zeigt den Start mit 115200 Baud an. Bei einer
+   Ersteinrichtung stehen AP- und Web-Passwort nur einmal im Startprotokoll.
+   Sofort sicher aufbewahren. Bestehende Geräte behalten ihre Zugangsdaten.
+   Strg+C schließt die Ausgabe. Startprotokoll mit Passwörtern nicht teilen.
+
+3. Start prüfen
+
+   Mit dem WLAN ThermoLogger-S3 bzw. der gespeicherten SSID verbinden.
+   http://192.168.4.1/ öffnen und als admin anmelden. Firmware 1.1.1,
+   Uhrzeit, Fühler und SD-Schreibtest prüfen. Nach einem Speicherintervall
+   eine CSV-Datei öffnen. Unter Einstellungen kann zusätzlich das Heim-WLAN
+   aktiviert werden. Der Access Point bleibt eingeschaltet.
+
+4. Spätere Web-Updates und automatischer Rücksprung
+
+   Nur im eigenen geschützten Netz oder per VPN. Keine Portfreigabe.
+   Unter Einstellungen „Web-Update aktivieren“ speichern. Die SD-Karte und
+   alle eingeschalteten Hauptfühler müssen funktionieren. Bei Firmware
+   aktualisieren nur die neue firmware.bin auswählen. Den 64-stelligen Wert
+   aus der zugehörigen SHA256SUMS.txt (Zeile firmware.bin) einfügen.
+   Nur Dateien aus vertrauenswürdiger Quelle verwenden. Der Hash schützt
+   gegen Übertragungsfehler, er ist keine Herstellersignatur.
+
+   Bis zur Bestätigung im selben Browser-Tab bleiben. Nach dem Neustart ggf.
+   erneut mit dem WLAN verbinden. Die neue App muss den Starttest bestehen
+   und über die Weboberfläche innerhalb von 120 Sekunden erreichbar sein.
+   Bleibt die Bestätigung aus, löst der Timer einen Neustart aus. Der
+   Rollback-Bootloader soll dann die alte App starten. Die übrigen Daten
+   werden dabei nicht zurückgesetzt. Nach erfolgreicher Bestätigung erfolgt
+   kein automatischer Rücksprung bei späteren Fehlern.
+
+   Die Rückkehr ist auf der Platine noch zu prüfen. Den ersten Test vor Ort
+   mit USB-Zugriff durchführen. Testablauf in OTA_ROLLBACK_PLAN.md.
+   Web-Update danach wieder deaktivieren.
+
+5. Manuelle USB-Adressen für erfahrene Anwender
+
+   0x0000   bootloader.bin
+   0x8000   partitions.bin
+   0xe000   boot_app0.bin
+   0x10000  firmware.bin
+
+   Die vier Dateien getrennt schreiben. Flash-Parameter der Dateien behalten.
+   Kein zusammengefügtes Komplettimage über bestehende Einstellungen schreiben.
