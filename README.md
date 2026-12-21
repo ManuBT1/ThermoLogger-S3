@@ -1,3 +1,11 @@
+# ThermoLogger S3 1.1.0 · Hardwaretest
+
+[Installation per USB](firmware/1.1.0/START-HIER.txt) · [Binärdateien](firmware/1.1.0/) · [Änderungen](docs/NEXT_RELEASE_AUDIT.md) · [OTA und Rücksprung](docs/OTA_ROLLBACK_PLAN.md)
+
+Für die erste Installation das vollständige USB-Paket aus firmware/1.1.0 verwenden. Der automatische Rücksprung ist implementiert und auf der Zielplatine noch zu testen. Die bisherigen Root-Prüfsummen, das Manifest, die PDFs und die folgenden Hinweise gehören zum alten Stand.
+
+---
+
 # ThermoLogger S3 - V1.0.3
 
 Sensorverwaltung und RTC-Diagnose für ESPS3 RE:1.0. Vollständiger Quellcode und fertige ESP32-S3-Binärdateien. Referenzbuild erfolgreich, Software- und Browserprüfungen erfolgreich; noch kein Test auf der tatsächlichen Platine.

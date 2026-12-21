@@ -1,0 +1,135 @@
+#pragma once
+#include <mbedtls/sha256.h>
+#include <esp_flash.h>
+#include <esp_timer.h>
+#if !CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE
+#error "Rollback-enabled ESP32-S3 SDK required"
+#endif
+
+// The Arduino core otherwise confirms new images before setup().
+extern "C" bool verifyRollbackLater(){return true;}
+// A format identifier prevents accidental installation of unrelated ESP32-S3 apps.
+// It is not a digital signature. Trust the distributor of the checksum.
+const char family[]="ThermoLogger-S3/rollback-v1/8MB";
+bool trial=false,knownLoader=false,apStarted=false;
+esp_timer_handle_t deadline;
+String hexDigest(const uint8_t* bytes){
+ char hex[65];
+ for(int i=0;i<32;++i)snprintf(hex+2*i,3,"%02x",bytes[i]);
+ return String(hex);
+}
+bool checkLoader(){
+ // Only allow updates with the exact bootloader shipped in the USB kit.
+ uint8_t buf[512],hash[32];
+ mbedtls_sha256_context ctx;
+ mbedtls_sha256_init(&ctx);
+ bool ok=mbedtls_sha256_starts_ret(&ctx,0)==0;
+ for(unsigned offset=0;ok&&offset<15104;offset+=sizeof buf){
+  unsigned n=std::min<unsigned>(sizeof buf,15104-offset);
+  ok=esp_flash_read(esp_flash_default_chip,buf,offset,n)==ESP_OK&&!mbedtls_sha256_update_ret(&ctx,buf,n);
+ }
+ ok=ok&&!mbedtls_sha256_finish_ret(&ctx,hash);
+ mbedtls_sha256_free(&ctx);
+ return ok&&hexDigest(hash)=="1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343";
+}
+void startTrial(){
+ esp_ota_img_states_t state;
+ trial=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK&&state==ESP_OTA_IMG_PENDING_VERIFY;
+ if(trial){
+  esp_timer_create_args_t args={};
+  args.callback=[](void*){esp_restart();};
+  args.name="trial";
+  if(esp_timer_create(&args,&deadline)!=ESP_OK||esp_timer_start_once(deadline,120000000)!=ESP_OK)esp_restart();
+ }
+ knownLoader=checkLoader();
+}
+bool healthy(){
+ State s=getState();
+ Config c=getCfg();
+ bool measured=(!c.waterEnabled||isfinite(s.w))&&(!c.airEnabled||isfinite(s.a));
+ return measured&&knownLoader&&apStarted&&s.sd&&s.lastSample&&millis()-s.lastSample<45000&&configOK;
+}
+void confirmTrial(){
+ if(!auth())return;
+ if(trial&&millis()>15000&&healthy()&&web.header("X-Thermo")=="confirm"){
+  if(esp_ota_mark_app_valid_cancel_rollback()==ESP_OK){
+   esp_timer_stop(deadline);
+   trial=false;
+  }
+ }
+ StaticJsonDocument<256> d;
+ d["pending"]=trial;d["slot"]=esp_ota_get_running_partition()->label;
+ d["firmware"]=VERSION;d["boot"]=getState().restarts;
+ jsonResponse(d);
+}
+bool canUpdate(){
+ auto next=esp_ota_get_next_update_partition(nullptr);
+ auto here=esp_ota_get_running_partition();
+ return next&&here&&next->address!=here->address&&next->size==0x330000&&here->size==next->size
+        &&getCfg().webOta&&!trial&&!restartRequested&&healthy();
+}
+void otaReadinessGet(){
+ if(!auth())return;
+ StaticJsonDocument<384> d;
+ d["firmware"]=VERSION;d["safeWebOtaReady"]=canUpdate();
+ d["target"]=family;d["knownLoader"]=knownLoader;d["pending"]=trial;
+ d["slot"]=esp_ota_get_running_partition()->label;d["boot"]=getState().restarts;
+ jsonResponse(d);
+}
+struct Upload {
+ bool seen=false,active=false,complete=false;
+ esp_ota_handle_t handle=0;
+ const esp_partition_t* dest=nullptr;
+ size_t size=0,count=0,matched=0;
+ bool compatible=false;
+ String sha;
+ mbedtls_sha256_context hash={};
+ void stop(){
+  if(active)esp_ota_abort(handle);
+  active=complete=false;
+  mbedtls_sha256_free(&hash);
+ }
+} update;
+void otaWebUpload(){
+ auto& f=update;
+ auto& part=web.upload();
+ if(part.status==UPLOAD_FILE_START){
+  if(f.seen){f.stop();return;}
+  f.seen=true;
+  if(!web.authenticate("admin",getCfg().adminPass.c_str())||!canUpdate()||part.name!="firmware")return;
+  f.sha=web.header("X-SHA256");f.sha.toLowerCase();
+  String bytes=web.header("X-Thermo");
+  f.size=bytes.toInt();f.dest=esp_ota_get_next_update_partition(nullptr);
+  if(!f.dest||f.sha.length()!=64||String(f.size)!=bytes||f.size<65536||f.size>f.dest->size)return;
+  mbedtls_sha256_init(&f.hash);
+  f.active=!mbedtls_sha256_starts_ret(&f.hash,0)&&esp_ota_begin(f.dest,f.size,&f.handle)==ESP_OK;
+ }else if(part.status==UPLOAD_FILE_ABORTED)f.stop();
+ else if(f.active&&part.status==UPLOAD_FILE_WRITE){
+  if(part.currentSize>f.size-f.count||mbedtls_sha256_update_ret(&f.hash,part.buf,part.currentSize)||
+     esp_ota_write(f.handle,part.buf,part.currentSize)!=ESP_OK){f.stop();return;}
+  for(size_t i=0;!f.compatible&&i<part.currentSize;i++){
+   char ch=part.buf[i];
+   f.matched=ch==family[f.matched]?f.matched+1:(ch==family[0]?1:0);
+   f.compatible=f.matched==sizeof(family)-1;
+  }
+  f.count+=part.currentSize;
+ }else if(f.active&&part.status==UPLOAD_FILE_END){
+  uint8_t digest[32];
+  if(!f.compatible||f.count!=f.size||mbedtls_sha256_finish_ret(&f.hash,digest)||hexDigest(digest)!=f.sha){f.stop();return;}
+  f.active=false;
+  f.complete=esp_ota_end(f.handle)==ESP_OK;
+ }
+}
+void otaWebUploadResult(){
+ if(!auth())return;
+ if(!update.complete||!canUpdate()||esp_ota_set_boot_partition(update.dest)!=ESP_OK){
+  error(400,"Update abgelehnt. Freigabe, SD, Bootloader, BIN und SHA-256 prüfen.");return;
+ }
+ restartRequested=true;restartAt=millis()+1500;
+ web.send(200,"application/json",String("{\"slot\":\"")+update.dest->label+"\"}");
+}
+void handleWeb(){
+ web.handleClient();
+ // WebServer parses the entire multipart request synchronously.
+ if(update.seen){update.stop();update=Upload();}
+}

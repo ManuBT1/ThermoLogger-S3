@@ -1,0 +1,86 @@
+#pragma once
+String deviceID(){
+ char id[24];
+ snprintf(id,sizeof id,"tl_%012llx",(unsigned long long)ESP.getEfuseMac());
+ return String(id);
+}
+String haRoot(const Config& c){return c.topic+"/"+deviceID();}
+const char* metrics[]={"water","air","rh","dew","ds1","ds2","ds3","ds4","ds5","ds6","inT","inRH","inDew","inAbs","outT","outRH","outDew","outAbs","measure","target","interval"};
+bool discover=true;
+void haCommand(char* topic,byte* payload,unsigned length){
+ Config c=getCfg();
+ if(!c.haControl||length==0||length>6)return;
+ String base=haRoot(c)+"/set/";
+ int index=18;
+ while(index<21&&base+metrics[index]!=topic)index++;
+ if(index==21)return;
+ String value;
+ for(unsigned i=0;i<length;i++){
+  if(!isDigit(payload[i])&&!(i&&index==19&&payload[i]=='.'))return;
+  value+=char(payload[i]);
+ }
+ StaticJsonDocument<128> doc;
+ if(deserializeJson(doc,String("{\"")+metrics[index]+"\":"+value+"}"))return;
+ Config next=c;
+ if(updateConfig(doc.as<JsonObjectConst>(),next)&&(next.measure!=c.measure||next.target!=c.target||next.interval!=c.interval))saveConfig(next);
+}
+void discovery(const Config& c){
+ String root=haRoot(c);
+ for(int i=0;i<21;i++){
+  String key=metrics[i],uid=deviceID()+"_"+key;
+  String topic=String("homeassistant/")+(i==20?"select":i>=18?"number":"sensor")+"/"+uid+"/config";
+  bool on=i==0?c.waterEnabled:i==1?c.airEnabled:i<4?c.humidity:i<10?c.extra[i-4].enabled:i<14?c.dhtIn:i<18?c.dhtOut:c.haControl;
+  if(!on){mqtt.publish(topic.c_str(),"",true);continue;}
+  DynamicJsonDocument d(1536);
+  d["unique_id"]=uid;d["availability_topic"]=root+"/availability";
+  d["state_topic"]=root+"/state";d["value_template"]="{{ value_json."+key+" }}";
+  JsonObject dev=d.createNestedObject("device");
+  dev.createNestedArray("identifiers").add(deviceID());
+  dev["name"]=c.name;dev["sw_version"]=VERSION;
+  if(i<18){
+   const char* labels[]={"Temperatur","Luftfeuchte","Taupunkt","Absolute Feuchte"};
+   int k=i>=10?(i-10)%4:i==2?1:i==3?2:0;
+   d["name"]=i==0?c.waterName:i==1?c.airName:i<4?String(labels[k]):i<10?c.extra[i-4].name:(i<14?c.inside:c.outside)+" "+labels[k];
+   d["unit_of_measurement"]=k==1?"%":k==3?"g/m³":"°C";
+   if(k!=3)d["device_class"]=k==1?"humidity":"temperature";
+   d["state_class"]="measurement";d["expire_after"]=60;
+  }else{
+   d["command_topic"]=root+"/set/"+key;
+   d["name"]=i==18?"Messintervall (s)":i==19?"Zieltemperatur (°C)":"Speicherintervall (min)";
+   if(i==20){
+    auto options=d.createNestedArray("options");
+    for(int v:{1,5,10,15,30,60})options.add(String(v));
+   }else{d["min"]=i==18?2:0;d["max"]=i==18?30:50;d["step"]=i==18?1:.1;}
+  }
+  String out;serializeJson(d,out);
+  if(d.overflowed()||!mqtt.publish(topic.c_str(),out.c_str(),true))discover=true;
+ }
+}
+void serviceMqtt(const Config& c){
+ static unsigned long lastTry=0,lastSend=0;
+ if(!c.mqtt||!c.broker.length()||WiFi.status()!=WL_CONNECTED)return;
+ String root=haRoot(c),availability=root+"/availability";
+ if(!mqtt.connected()&&millis()-lastTry>=30000){
+  lastTry=millis();brokerHost=c.broker;mqtt.setServer(brokerHost.c_str(),c.port);
+  if(mqtt.connect(deviceID().c_str(),c.mqttUser.length()?c.mqttUser.c_str():nullptr,c.mqttPass.c_str(),availability.c_str(),1,true,"offline")){
+   mqtt.publish(availability.c_str(),"online",true);
+   if(c.haControl)mqtt.subscribe((root+"/set/+").c_str());
+   discover=true;
+  }
+ }
+ if(!mqtt.connected()||!mqtt.loop()||millis()-lastSend<10000)return;
+ lastSend=millis();
+ if(discover){discover=false;discovery(c);}
+ State s=getState();
+ bool fresh=s.lastSample&&millis()-s.lastSample<uint32_t(c.measure+15)*1000;
+ DynamicJsonDocument d(1536);auto j=d.to<JsonObject>();
+ jnum(j,"water",fresh&&c.waterEnabled?s.w:NAN);jnum(j,"air",fresh&&c.airEnabled?s.a:NAN);
+ jnum(j,"rh",fresh?s.rh:NAN);jnum(j,"dew",fresh&&c.airEnabled?therm::dew(s.a,s.rh):NAN);
+ j["sd"]=s.sd;j["forecastAlarm"]=c.waterEnabled&&c.airEnabled&&s.forecastAlarm;
+ j["waterAlarm"]=c.waterEnabled&&(s.alarms[3]||s.alarms[4]);j["epoch"]=validTime(time(nullptr))?(long)time(nullptr):0;
+ for(int i=0;i<14;i++)jnum(j,metrics[i+4],fresh?s.channels[i]:NAN);
+ j["measure"]=c.measure;j["interval"]=String(c.interval);j["target"]=c.target;
+ String out;serializeJson(j,out);
+ mqtt.publish((root+"/state").c_str(),out.c_str());
+ mqtt.publish((c.topic+"/status").c_str(),out.c_str());
+}

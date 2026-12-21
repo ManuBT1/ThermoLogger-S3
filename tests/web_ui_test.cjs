@@ -43,6 +43,17 @@ module.exports=async function(){
  await vm.runInContext('refreshHardware()',context);assert.equal(elements.get('sdTrace').textContent,hardware.trace);await elements.get('sdTest').onclick();assert.equal(elements.get('sdReinit').disabled,true);hardware.sdBusy=false;await elements.get('sdReinit').onclick();assert(requests.some(r=>r.url==='/api/sd/reinit'&&r.method==='POST'));
  rejectLED=true;await elements.get('ledTest').onclick();assert.equal(elements.get('message').className,'bad');
  await vm.runInContext('loadSettings()',context);await elements.get('configForm').onsubmit({preventDefault(){}});post=requests.findLast(r=>r.url==='/api/config'&&r.method==='POST');assert.equal(typeof post.body.sdMHz,'number');assert(!Object.hasOwn(post.body,'extraSensors'),'general settings overwrite sensor config');await elements.get('scanSensors').onclick();assert(requests.some(r=>r.url==='/api/sensors/scan'&&r.method==='POST'));
+ assert.equal(post.body.displayOrder,'ABCDEFGHIJKLMNOPQRSTUVWXY');
+ assert.equal(post.body.dashboard,33554431);
+ vm.runInContext('layout[0].dash=false;layout[1].stats=false',context);
+ assert.equal(vm.runInContext('layoutBody().dashboard',context),33554430);
+ assert.equal(vm.runInContext('layoutBody().statistics',context),262141);
+ vm.runInContext('state.dashboard=1024;state.dhtIn=true;state.inside="Innen";state.channels=[0,0,0,0,0,0,22];displayTiles()',context);
+ assert.equal(elements.get('tiles').children.length,1);
+ assert.equal(elements.get('tiles').children[0].children[0].textContent,'Innen · Temperatur');
+ elements.get('reportStart').value='08:15';elements.get('reportStop').value='11:45';
+ await vm.runInContext('getReport()',context);
+ assert(requests.some(r=>r.url.includes('fromTime=08%3A15&toTime=11%3A45')));
  return 'web_ui_test: OK (third sensor IO4 adoption/name/enable/dashboard, primary names/off, dirty edits preserved, duplicate guard, RTC warning/test, SD/LED regression, general settings isolation)';
 };
 if(require.main===module)module.exports().then(console.log).catch(e=>{console.error(e);process.exitCode=1});
