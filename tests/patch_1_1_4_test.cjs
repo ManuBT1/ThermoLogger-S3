@@ -43,7 +43,7 @@ vm.runInContext(initializer,context);
   vm.runInContext('selectedCurves=new Set([0,1,5]);hiddenCurves=new Set([5]);persistCurves()',context);
   await vm.runInContext('curveSaveQueue',context);
   assert.equal(writes,1);
-  assert.deepEqual(stored,{selected:[0,1,5],hidden:[5]});
+  assert.deepEqual(JSON.parse(JSON.stringify(stored)),{selected:[0,1,5],hidden:[5]});
   vm.runInContext('selectedCurves=null;hiddenCurves.clear()',context);
   await vm.runInContext('loadSavedCurves()',context);
   assert.deepEqual(Array.from(vm.runInContext('selectedCurves',context)),[0,1,5]);
