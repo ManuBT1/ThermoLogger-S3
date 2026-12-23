@@ -1,3 +1,32 @@
+# ThermoLogger S3 · 1.1.5
+
+Temperaturlogger für den ESP32-S3 mit Weboberfläche, SD-Aufzeichnung und Kalibrierungshistorie.
+
+**[Firmware 1.1.5 für das Web-Update herunterladen](https://github.com/ManuBT1/ThermoLogger-S3/releases/download/v1.1.5/ThermoLogger-S3-1.1.5.bin)** · [SHA-256-Prüfsummen](https://github.com/ManuBT1/ThermoLogger-S3/releases/download/v1.1.5/SHA256SUMS.txt) · [Release 1.1.5](https://github.com/ManuBT1/ThermoLogger-S3/releases/tag/v1.1.5)
+
+## Web-Update
+
+1. Im Logger die OTA-Bereitschaft prüfen. Das Update setzt das Profil `s3_cam`, den passenden Rollback-Bootloader und eine funktionsfähige SD-Karte voraus.
+2. Die BIN-Datei für 1.1.5 auswählen und die zugehörige SHA-256-Prüfsumme aus der verlinkten Datei verwenden.
+3. Nach dem Neustart Firmwareversion, Messwerte und SD-Status kontrollieren.
+
+[Version 1.1.4 für den manuellen Rückfall](https://github.com/ManuBT1/ThermoLogger-S3/releases/download/v1.1.5/ThermoLogger-S3-1.1.4.bin) · Vor dem Downgrade alle ausstehenden Offsetänderungen auf die SD-Karte übertragen. Der automatische Rücksprung hängt vom Bootloader und der zuvor installierten Firmware ab.
+
+## Messdaten und Kalibrierung
+
+Der Excel-Export enthält je Temperaturkanal den unkorrigierten Mittelwert, den Offset in Kelvin und den korrigierten Mittelwert. Die zwei Hauptfühler, sechs Zusatzfühler und zwei DHT-Kanäle sind berücksichtigt. Für DHT gilt ein Offset von 0 K. Bei älteren Messungen ohne Kalibrierungsdaten bleiben die zusätzlichen Felder leer.
+
+Unter **Rohdaten / CSV → Offsetänderungen (CSV)** stehen UTC-Zeitstempel, laufende Nummer, Kanal sowie alter und neuer Offset. Änderungen erfordern eine gültige Gerätezeit. Bei SD-Ausfall bleiben sie im nichtflüchtigen Speicher erhalten. Ist der Puffer voll, lehnt das Gerät weitere Speicherungen ab. Noch ungesicherte Messintervalle im RAM gehen bei einem Neustart verloren.
+
+## Entwicklung und Tests
+
+`main` enthält den freigegebenen Stand. Neue Entwicklungen beginnen auf [develop](https://github.com/ManuBT1/ThermoLogger-S3/tree/develop). Der [Build für 1.1.5](https://github.com/ManuBT1/ThermoLogger-S3/actions/runs/51400209108) prüfte die CSV-Ausgabe, simulierte Speicherfehler und beide OTA-Dateien. Die Prüfung am Gerät einschließlich des automatischen Rücksprungs steht aus.
+
+<details>
+<summary>Archiv · Anleitungen und Hinweise bis Version 1.1.1</summary>
+
+Die folgenden Angaben zu Installation, CSV-Format und Prüfsummen gelten für die jeweils genannte ältere Version.
+
 # ThermoLogger S3 1.1.1 · Kurven im Dashboard
 
 [Anleitung mit Bildschirmfoto](docs/ThermoLogger-Dashboard-1.1.1.pdf) · [Installationsdateien](firmware/1.1.1/) · [USB und Web-Update](firmware/1.1.1/START-HIER.txt)
@@ -90,3 +119,5 @@ Temperaturleitungen weiterhin IO4/IO5, RTC/SHT31 SDA6/SCL7, Sensorversorgung und
 - `SHA256SUMS.txt` und `MANIFEST.json`: Paketinhalt und Prüfsummen.
 
 Die Root-Webseite und API-Antworten werden nicht mehr als veraltete Browserkopie zwischengespeichert. Die Firmwareversion wird im Footer und in `/api/status` mit 1.0.3 gemeldet. Nach Upload bei Bedarf einmal vollständig neu laden.
+
+</details>
