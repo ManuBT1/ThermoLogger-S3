@@ -4,6 +4,8 @@ Temperaturlogger für den ESP32-S3 mit Weboberfläche, SD-Aufzeichnung und Kalib
 
 **[Firmware 1.1.5 für das Web-Update herunterladen](https://github.com/ManuBT1/ThermoLogger-S3/releases/download/v1.1.5/ThermoLogger-S3-1.1.5.bin)** · [SHA-256-Prüfsummen](https://github.com/ManuBT1/ThermoLogger-S3/releases/download/v1.1.5/SHA256SUMS.txt) · [Release 1.1.5](https://github.com/ManuBT1/ThermoLogger-S3/releases/tag/v1.1.5)
 
+[Änderungsprotokoll · Alle dokumentierten Versionen](CHANGELOG.md)
+
 ## Web-Update
 
 1. Im Logger die OTA-Bereitschaft prüfen. Das Update setzt das Profil `s3_cam`, den passenden Rollback-Bootloader und eine funktionsfähige SD-Karte voraus.
