@@ -8,7 +8,7 @@ assert(js,'Embedded web UI script missing');
 new vm.Script(js,{filename:'web_ui.js'});
 const cpp=fs.readFileSync('src/main.cpp','utf8');
 const cfg=fs.readFileSync('include/config.h','utf8');
-assert(cpp.includes('VERSION[]="1.1.3"'));
+assert(cpp.includes('VERSION[]="1.1.4"'));
 assert(html.includes('Firmware <span id="footerVersion">–</span>'));
 assert(js.includes("$('footerVersion').textContent=state.version||'unbekannt'"));
 assert(cfg.includes('abs(c.offW)<=15&&abs(c.offA)<=15'));
@@ -41,4 +41,4 @@ vm.runInContext('selectedCurves=new Set([0,3]);hiddenCurves=new Set([3]);persist
 assert.deepEqual(JSON.parse(saved),{selected:[0,3],hidden:[3]});
 assert(js.includes('selectedCurves=new Set(ids);hiddenCurves.clear();persistCurves();'));
 assert(js.includes('mark();persistCurves();redrawCurves();'));
-console.log('patch_1_1_3_test: PASS (syntax, versions, 15-K bounds, comma/dot, invalid offsets, persistent graph choices)');
+console.log('patch_1_1_4_compat_test: PASS (syntax, versions, 15-K bounds, comma/dot, invalid offsets, persistent graph choices)');
