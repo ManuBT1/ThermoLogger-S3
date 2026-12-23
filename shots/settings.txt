@@ -1,0 +1,243 @@
+ThermoLogger-S3
+Thermisches Monitoring · Offline
+SD bereit · 23.12.26, 18:00:00
+Übersicht
+Analyse
+Tagesberichte
+Messdaten
+Sensoren
+Einstellungen
+System
+Firmware aktualisieren
+
+Nur über ein vertrauenswürdiges Netz oder VPN. Web-Update unten aktivieren und speichern. Die SD-Karte und alle aktiven Hauptfühler müssen funktionieren. Nur die App-BIN verwenden. Den Tab nach dem Upload geöffnet lassen. Ohne Bestätigung nach dem Selbsttest startet nach zwei Minuten die vorherige Firmware.
+
+Update installieren
+
+Sensoren und Anschlüsse
+
+Temperaturfühler ein-/ausschalten, Namen vergeben und ihre erkannten Anschlüsse prüfen.
+
+Sensorverwaltung öffnen
+Gerät neu starten
+
+Die Messung wird kurz unterbrochen. Gespeicherte Messdaten und Einstellungen werden nicht gelöscht.
+
+Gerät neu starten
+
+Konfigurationsbackup
+
+JSON-Sicherung ohne Passwörter. Beim Import bleiben bestehende Passwörter erhalten; Messdaten werden nicht verändert.
+
+Konfiguration herunterladen
+Konfiguration importieren
+
+Konfiguration
+
+Netzwerkänderungen lösen einen Neustart aus. Leere Passwortfelder behalten den bisherigen Wert.
+
+SD-Karte
+Betriebsart
+Automatisch (SDMMC, dann SPI)
+Nur SDMMC 1-Bit
+SPI im internen ESPS3-Slot
+Externer SPI-Leser
+SDMMC-Boardprofil
+Bekannte Profile prüfen
+ESPS3 RE:1.0 (42/39/41)
+Anderes Layout (39/38/40)
+Altes Tauschprofil (39/40/38; unbestätigt)
+Maximaler Takt (MHz; SPI maximal 4)
+1
+4
+10
+Nur externer SPI: CLK
+Nur externer SPI: MISO
+Nur externer SPI: MOSI
+Nur externer SPI: CS
+RGB-LED
+Datenpin
+33: ESPS3 RE:1.0
+48: anderes Boardlayout
+LED-Typ (RGB, 24 Bit)
+SK6812-EC20 / SK6812 RGB
+WS2812 RGB
+Farbreihenfolge
+GRB
+RGB
+Helligkeit (1–128)
+DHT22 · Pinbelegung vor Aktivierung prüfen
+Innen an IO15
+Name innen
+Außen an IO16
+Name außen
+Messung
+Messintervall (s)
+Speicherintervall (min)
+1
+5
+10
+15
+30
+60
+SHT31 optional aktivieren
+Offset Feuchte (% rF)
+Thermische Analyse
+Wasservolumen (m³; 0 = unbekannt)
+Solltemperatur (°C)
+COP (1 = Direktheizung)
+Prognosewarnung aktiv
+Frostalarm
+Luft Vorwarnung (°C)
+Luft Frost (°C)
+Wasser Vorwarnung (°C)
+Wasser kritisch (°C)
+Wasser Frostgefahr (°C)
+Luft Hysterese (K)
+Wasser Hysterese (K)
+Verzögerung (min)
+Netzwerk / System
+Gerätename / AP-SSID
+WLAN-Modus
+Nur Access Point
+Access Point + Heim-WLAN
+AP + Heim-WLAN (bisher STA)
+WLAN SSID
+WLAN Passwort
+AP Passwort (min. 8)
+Web Passwort (min. 10)
+NTP bei Clientbetrieb
+RGB-Status-LED
+Web-Update aktivieren
+MQTT (optional, lokal)
+MQTT aktivieren
+Einstellungen über MQTT freigeben
+Broker Host / IP
+Broker Port
+MQTT Benutzer
+MQTT Passwort
+MQTT Basistopic
+Messwerte und Reihenfolge
+
+Die Auswahl ändert nur die Anzeige. Im Messwertverlauf lassen sich über „Weitere Kurven anzeigen“ zusätzliche Reihen auswählen.
+
+↑
+↓
+Übersicht
+Statistik
+Wasser
+↑
+↓
+Übersicht
+Statistik
+Außenluft
+↑
+↓
+Übersicht
+Statistik
+Luftfeuchte
+↑
+↓
+Übersicht
+Statistik
+Taupunkt
+↑
+↓
+Übersicht
+Statistik
+Technikraum
+↑
+↓
+Übersicht
+Statistik
+Zusatzfühler 2
+↑
+↓
+Übersicht
+Statistik
+Zusatzfühler 3
+↑
+↓
+Übersicht
+Statistik
+Zusatzfühler 4
+↑
+↓
+Übersicht
+Statistik
+Zusatzfühler 5
+↑
+↓
+Übersicht
+Statistik
+Zusatzfühler 6
+↑
+↓
+Übersicht
+Statistik
+Keller · Temperatur
+↑
+↓
+Übersicht
+Statistik
+Keller · Luftfeuchte
+↑
+↓
+Übersicht
+Statistik
+Keller · Taupunkt
+↑
+↓
+Übersicht
+Statistik
+Keller · Absolute Feuchte
+↑
+↓
+Übersicht
+Statistik
+Garten · Temperatur
+↑
+↓
+Übersicht
+Statistik
+Garten · Luftfeuchte
+↑
+↓
+Übersicht
+Statistik
+Garten · Taupunkt
+↑
+↓
+Übersicht
+Statistik
+Garten · Absolute Feuchte
+↑
+↓
+Übersicht
+Differenz
+↑
+↓
+Übersicht
+Wärmekapazität
+↑
+↓
+Übersicht
+Trend Wasser 6 h
+↑
+↓
+Übersicht
+Trend Wasser 24 h
+↑
+↓
+Übersicht
+Absolute Feuchte
+↑
+↓
+Übersicht
+Reifpunkt
+↑
+↓
+Übersicht
+Dampfdruckdifferenz
+Einstellungen speichern
+ThermoLogger S3 · Firmware 1.1.5 · Lokaler Betrieb ohne Cloud

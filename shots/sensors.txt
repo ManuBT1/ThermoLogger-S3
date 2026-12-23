@@ -1,0 +1,59 @@
+ThermoLogger-S3
+Thermisches Monitoring · Offline
+SD bereit · 23.12.26, 18:00:00
+Übersicht
+Analyse
+Tagesberichte
+Messdaten
+Sensoren
+Einstellungen
+System
+Temperatursensoren
+
+Hier werden alle DS18B20 an IO4 und IO5 erkannt. Neue Fühler unten aktivieren, benennen und speichern. Die Adresse und der Anschluss werden automatisch vorgeschlagen.
+
+Fühler suchen
+Einstellungen neu laden
+3 Fühler erkannt · 3 Kanäle aktiviert
+Erkannte Fühler und Anschlüsse
+
+Wasser- und Luftkanal bleiben die Grundlage der Wärmeanalyse. Zusatzkanäle werden separat als CSV aufgezeichnet.
+
+Wasserkanal (Aufzeichnung und Analyse)
+
+IO4 · 280102030405011D · 12,30 °C (Rohwert)
+
+Aktiv / im Dashboard anzeigen
+Eigener Name
+Fühler auswählen
+Gespeicherte automatische Zuordnung
+IO4 · 280102030405011D
+IO4 · 28010203040503A1
+Korrektur (K)
+Luftkanal (Aufzeichnung und Analyse)
+
+IO5 · 28010203040502FF · 5,10 °C (Rohwert)
+
+Aktiv / im Dashboard anzeigen
+Eigener Name
+Fühler auswählen
+Gespeicherte automatische Zuordnung
+IO5 · 28010203040502FF
+Korrektur (K)
+Zusatzkanal 1
+
+IO4 · 28010203040503A1 · 18,40 °C (Rohwert)
+
+Aktiv / im Dashboard anzeigen
+Eigener Name
+Fühler auswählen
+Keinen Fühler zugeordnet
+IO4 · 280102030405011D
+IO5 · 28010203040502FF
+IO4 · 28010203040503A1
+Korrektur (K)
+Sensoren speichern
+
+Neue Fühler aktivieren und mit „Sensoren speichern“ übernehmen.
+
+ThermoLogger S3 · Firmware 1.1.5 · Lokaler Betrieb ohne Cloud

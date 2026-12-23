@@ -1,0 +1,35 @@
+ThermoLogger-S3
+Thermisches Monitoring · Offline
+SD bereit · 23.12.26, 18:00:00
+Übersicht
+Analyse
+Tagesberichte
+Messdaten
+Sensoren
+Einstellungen
+System
+Abkühlprognose
+
+k = 0,00900 h⁻¹ · 20 Trainingsblöcke · Validierung MAE (6 h): 0,16 K
+
+Angenommene Außenluft (°C) 
+Berechnen
+In 12 Stunden	11,79 °C
+In 24 Stunden	11,10 °C
+In 48 Stunden	9,94 °C
+In 72 Stunden	9,00 °C
+Kritischer Grenzwert	2,00 °C
+Unterschreitung	Nicht innerhalb 72 h
+
+Szenario bei konstanter Außenluft, ohne explizite Sonne, Wind, Wasserzuflüsse oder Eisbildung. Keine Wettervorhersage.
+
+Heizbedarfsabschätzung
+Wasservolumen	1,00 m³
+Effektiver Koeffizient	10,5 W/K
+Solltemperatur	6,00 °C
+Thermische Leistung	0,01 kW
+Wärmebedarf / Tag	0,23 kWh
+Elektrische Leistung (COP 3,0)	0,00 kW
+Strombedarf / Tag	0,08 kWh
+Empirischer Wärmeverlustkoeffizient; kein Nachweis zur Heizungsdimensionierung.
+ThermoLogger S3 · Firmware 1.1.5 · Lokaler Betrieb ohne Cloud

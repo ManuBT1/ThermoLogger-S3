@@ -1,0 +1,88 @@
+ThermoLogger-S3
+Thermisches Monitoring · Offline
+SD bereit · 23.12.26, 18:00:00
+Übersicht
+Analyse
+Tagesberichte
+Messdaten
+Sensoren
+Einstellungen
+System
+Zeit und Diagnose
+Firmware	1.1.5
+Uhrzeit	23.12.26, 18:00:00
+Zeitquelle	RTC
+RTC erkannt	Ja
+Letzte Speicherung	23.12.26, 18:00:00
+RAM-Puffer / verworfen seit Start	0 / 0
+Starts	1
+Betriebszeit	200,0 h
+Freier Heap	150000 Bytes
+Flash / PSRAM	8 / 0 MB
+AP-IP	192.168.4.1
+WLAN-IP	192.168.40.50
+WLAN-Kanal (Funkmodul)	6
+WLAN-Signal	
+Gut (-58 dBm)
+SD frei / gesamt	7,12 / 7,36 GiB
+Messwerte aktuell	Ja
+Temperaturfühler	Wasser: OK · Außenluft: OK · Technikraum: OK
+MQTT	Nicht verbunden
+Uhrzeit vom Smartphone übernehmen
+
+Interne Zeit UTC; Anzeige Europe/Berlin. Bei ungültiger Uhrzeit wird nicht auf SD protokolliert. OTA und MQTT sind optionale lokale Dienste; kein Internetzugriff auf das Gerät freigeben.
+
+SD-Karte prüfen
+
+Automatisch: bekannte SDMMC-Profile mit reduziertem Takt, danach SPI für ESPS3 RE:1.0. Eine Karte gilt erst nach einem erfolgreichen Schreib-/Lesetest als bereit. Es wird niemals automatisch formatiert.
+
+SD Schreib-/Lesetest
+SD neu initialisieren
+Diagnose herunterladen
+Status	Bereit (Schreiben/Lesen geprüft)
+Aktiver Bus / Profil	sdmmc / esps3_re10
+CLK / CMD-MOSI / D0-MISO / CS	42 / 39 / 41 / —
+Takt	10 MHz
+Kartentyp	SDHC
+Karte / Dateisystem / belegt (MiB)	7.629,4 / 7.534,0 / 0,0
+Mountversuche / Ausfälle / Tests	1 / 0 / 1
+Letzter SD-Auftrag	0: OK
+Aktueller Fehler	—
+Zuletzt aufgetretener Fehler	—
+Versuchsprotokoll
+
+SDHC/FAT32, stabile Versorgung und saubere Kontakte prüfen. Ein Softwaretest kann „keine Karte“, falsche Pins und Kontaktfehler beim fehlgeschlagenen Mount nicht sicher unterscheiden. Nach SPI-Betrieb kann zum Wechsel auf SDMMC ein vollständiges Aus- und Einschalten nötig sein.
+
+RGB-LED prüfen
+Datenpin / Typ	33 / SK6812_RGB
+Farbreihenfolge / Helligkeit	GRB / 32
+Letzter LED-Auftrag	0: Noch kein Test
+LED-Farbtest starten
+
+Je 0,8 Sekunden: Rot → Grün → Blau → Weiß → Aus, anschließend wieder die Statusanzeige. Der Test funktioniert auch bei abgeschalteter Status-LED. Bitte die Farben am Gerät beobachten; die LED besitzt keinen Rückkanal.
+
+Sensoranschlüsse
+
+Die Sensorverwaltung zeigt jede erkannte ROM-Adresse mit IO4 oder IO5 und aktuellem Rohwert.
+
+Sensorverwaltung öffnen
+RTC DS3231 prüfen
+
+RTC erreichbar, Zeit gültig und Uhr läuft
+
+Anschluss	SDA IO6 / SCL IO7 / I2C 0x68
+RTC erreichbar	Ja
+Register lesbar	Ja
+RTC-Zeit	23.12.26, 18:00:00
+Zeit gültig	Ja
+Uhr läuft	Ja
+Oszillator-Stoppflag (OSF)	Nicht gesetzt
+Oszillator im Batteriebetrieb	Aktiviert
+RTC minus Gerätezeit	0 Sekunden
+Batterie	Batteriespannung nicht messbar
+RTC prüfen
+RTC auf Browserzeit stellen
+
+SDA an IO6, SCL an IO7, Versorgung und Pull-ups nach 3V3. Ein gesetztes OSF zeigt eine frühere Taktunterbrechung; die Batteriespannung kann diese Hardware nicht messen.
+
+ThermoLogger S3 · Firmware 1.1.5 · Lokaler Betrieb ohne Cloud
