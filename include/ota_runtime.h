@@ -55,6 +55,7 @@ void confirmTrial(){
   if(esp_ota_mark_app_valid_cancel_rollback()==ESP_OK){
    esp_timer_stop(deadline);
    trial=false;
+   event(String("OTA Selbsttest bestätigt: ")+VERSION);
   }
  }
  StaticJsonDocument<256> d;
@@ -123,8 +124,10 @@ void otaWebUpload(){
 void otaWebUploadResult(){
  if(!auth())return;
  if(!update.complete||!canUpdate()||esp_ota_set_boot_partition(update.dest)!=ESP_OK){
+  event("OTA Update abgelehnt");
   error(400,"Update abgelehnt. Freigabe, SD, Bootloader, BIN und SHA-256 prüfen.");return;
  }
+ event(String("OTA Update angenommen; Zielslot=")+update.dest->label);
  restartRequested=true;restartAt=millis()+1500;
  web.send(200,"application/json",String("{\"slot\":\"")+update.dest->label+"\"}");
 }
