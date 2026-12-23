@@ -26,7 +26,7 @@
 #include "thermal.h"
 #include "web_ui.h"
 
-constexpr char VERSION[]="1.1.2";
+constexpr char VERSION[]="1.1.3";
 constexpr char TZ[]="CET-1CEST,M3.5.0,M10.5.0/3";
 constexpr time_t VALID_EPOCH=1704067200; // 2024-01-01
 constexpr time_t MAX_EPOCH=2145916799; // 2037; Arduino 2.x time_t compatibility
