@@ -12,6 +12,7 @@ extern "C" bool verifyRollbackLater(){return true;}
 // It is not a digital signature. Trust the distributor of the checksum.
 const char family[]="ThermoLogger-S3/rollback-v1/8MB";
 bool trial=false,knownLoader=false,apStarted=false;
+uint32_t trialHealthySince=0;
 esp_timer_handle_t deadline;
 String hexDigest(const uint8_t* bytes){
  char hex[65];
@@ -48,6 +49,21 @@ bool healthy(){
  Config c=getCfg();
  bool measured=(!c.waterEnabled||isfinite(s.w))&&(!c.airEnabled||isfinite(s.a));
  return measured&&knownLoader&&apStarted&&s.sd&&s.lastSample&&millis()-s.lastSample<45000&&configOK;
+}
+// Device-side confirmation: do not depend on the browser retaining the tab,
+// Wi-Fi reconnection or the user staying logged in after an OTA reboot.
+// Never confirm a failed self-test: the bootloader must still be able to roll back.
+void serviceTrial(){
+ if(!trial)return;
+ const uint32_t now=millis();
+ if(!healthy()){trialHealthySince=0;return;}
+ if(!trialHealthySince)trialHealthySince=now;
+ if(now<15000||uint32_t(now-trialHealthySince)<5000)return;
+ if(esp_ota_mark_app_valid_cancel_rollback()==ESP_OK){
+  if(deadline)esp_timer_stop(deadline);
+  trial=false;
+  event(String("OTA automatisch bestätigt nach Geräteselbsttest: ")+VERSION);
+ }
 }
 void confirmTrial(){
  if(!auth())return;
