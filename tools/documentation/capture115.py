@@ -5,7 +5,7 @@ html=src[src.index('<!doctype'):src.rindex('</html>')+7]
 mock=Path('docs/screenshot-demo.html').read_text().split('<script>')[1].split('const demoEpoch')[0]
 mock+="""
 const t=Date.parse('2026-12-23T17:00:00Z')/1000;
-rtc.epoch=t;
+rtc.epoch=t;hardware.usedBytes=250000000;
 Object.assign(config,{offW:0.25,waterRom:rw,airRom:ra,mode:'both',dashboard:262163,statistics:3,dhtIn:true,inside:'Keller',outside:'Garten',webOta:true});
 const old=status,orig=window.fetch,sen=sensors;
 sensors=()=>{let s=sen();s.channels.forEach(x=>x.online=x.enabled);return s};
@@ -23,7 +23,7 @@ return new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json
 """
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
- p=b.new_page(viewport={'width':1100,'height':1200},locale='de-DE',timezone_id='Europe/Berlin')
+ p=b.new_page(viewport={'width':1100,'height':1800},locale='de-DE',timezone_id='Europe/Berlin')
  p.on('pageerror',lambda e: print('ERROR',e))
  p.route('**/*',lambda route:route.fulfill(content_type='text/html',body=html))
  p.add_init_script('(()=>{'+mock+'})();')
@@ -33,14 +33,18 @@ with sync_playwright() as pw:
  def tab(n):
   p.click('[data-tab='+n+']');p.wait_for_timeout(220);p.evaluate('scrollTo(0,0)')
   print(n,p.locator('body').inner_text()[:170],p.locator('#message').inner_text())
- tab('dash');shot('01',0,815)
- p.locator('#moreCharts').click(timeout=2000);shot('02',100,580)
+ def frame(num,sel):
+  p.evaluate("scrollTo(0,0)")
+  r=p.locator(sel).first.bounding_box()
+  shot(num,0,int(r['y']+r['height']+6))
+ tab('dash');frame('01','#dash article:last-child')
+ p.locator('#moreCharts').click(timeout=2000);p.wait_for_timeout(250);p.locator('#dash article:last-child').first.screenshot(type='jpeg',path='shots/02.jpg',quality=92)
  for i,n in enumerate(['sensors','reports','analysis','files','system','settings'],3):
   tab(n)
   if i==6: p.click('#refreshFiles');p.wait_for_timeout(200)
   if i==4:
    p.fill('#reportDate','2026-12-22');p.click('#loadReport');p.wait_for_timeout(200)
-  shot('0'+str(i),0,[0,0,0,795,825,715,560,777,600][i])
+  frame('0'+str(i),'.sensor-card >> nth=2' if i==3 else '#'+n+' article')
   if i==7:
    print(p.locator('#system h2').all_inner_texts())
    p.locator('#sdHardware').locator('xpath=ancestor::article').first.screenshot(type='jpeg',path='shots/09.jpg',quality=92)
