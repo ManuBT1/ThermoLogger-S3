@@ -120,6 +120,17 @@ void loggerTask(void*){
  for(;;){if(watched)esp_task_wdt_reset();Config c=getCfg();for(int i=0;i<5;i++)if(i<2?!c.airEnabled:!c.waterEnabled){alarms[i].active=false;alarms[i].pending=false;}uint32_t ms=millis();time_t now=time(nullptr),manual=0;{Lock g(stateMu);manual=requestedTime;requestedTime=0;}if(manual){setClock(manual,"Browser",rtcOK);slot=0;aw=Acc();aa=Acc();ah=Acc();ad=Acc();for(auto& x:channels)x=Acc();now=time(nullptr);}if(ntpSynced){ntpSynced=false;if(validTime(now)){if(rtcOK){rtc.adjust(DateTime((uint32_t)now));rtcClockAdjusted();}{Lock g(stateMu);st.source="NTP";}}}
  if(c.humidity!=lastHumidity||ms-lastProbe>=60000){lastProbe=ms;lastHumidity=c.humidity;if(c.humidity){shtOK=sht.begin(0x44);if(!shtOK)shtOK=sht.begin(0x45);}else shtOK=false;{Lock g(stateMu);st.sht=shtOK;}}
  serviceRTC(rtcOK,ms);serviceStorage(ms);ms=millis();now=time(nullptr);serviceLED(c,ms,now);
+ // Log radio changes and periodic signal snapshots separately from measurement CSV.
+ static uint32_t wifiPoll=0,wifiLogged=0;static int lastChannel=-1,lastConnected=-1;
+ if(lastChannel<0||uint32_t(ms-wifiPoll)>=5000){
+  wifiPoll=ms;int connected=WiFi.status()==WL_CONNECTED?1:0;int channel=WiFi.channel();
+  if(getState().sd&&validTime(now)&&(lastChannel!=channel||lastConnected!=connected||uint32_t(ms-wifiLogged)>=300000)){
+   String reason=lastChannel<0?"Start":lastConnected!=connected?"Verbindungsstatus":lastChannel!=channel?"Kanalwechsel":"Intervall";
+   event(String("WLAN ")+reason+";Kanal="+String(channel)+";STA="+String(connected)+";RSSI="+(connected?String(WiFi.RSSI()):String("n/a")));
+   lastChannel=channel;lastConnected=connected;wifiLogged=ms;
+  }
+ }
+
  if(validTime(now)){int step=c.interval*60;time_t current=now-now%step;bool changed=oldWaterEnabled!=c.waterEnabled||oldAirEnabled!=c.airEnabled||oldWaterRom!=effectiveRom(c,0)||oldAirRom!=effectiveRom(c,1)||slotMinutes!=c.interval||slotMeasure!=c.measure||slotVolume!=c.volume||oldOffW!=c.offW||oldOffA!=c.offA||oldOffH!=c.offH||oldHumidity!=c.humidity;
  for(int i=0;i<6;i++){
   const auto& x=c.extra[i];auto& old=oldExtra[i];
@@ -152,7 +163,7 @@ void loggerTask(void*){
 bool auth(){Config c=getCfg();if(web.authenticate("admin",c.adminPass.c_str()))return true;web.requestAuthentication(BASIC_AUTH,"ThermoLogger");return false;}
 void jsonResponse(JsonDocument& doc){String out;serializeJson(doc,out);web.sendHeader("Cache-Control","no-store");web.send(200,"application/json",out);}
 void error(int code,const char* s){web.send(code,"text/plain; charset=utf-8",s);}
-void status(){if(!auth())return;Config c=getCfg();State s=getState();time_t now=time(nullptr);DynamicJsonDocument d(4096);JsonObject j=d.to<JsonObject>();j["version"]=VERSION;j["name"]=c.name;j["waterName"]=c.waterName;j["airName"]=c.airName;j["waterEnabled"]=c.waterEnabled;j["airEnabled"]=c.airEnabled;j["epoch"]=validTime(now)?(long)now:0;j["day"]=validTime(now)?dayKey(now):"";j["source"]=s.source;j["rtc"]=s.rtc;j["sd"]=s.sd;j["sht"]=s.sht;j["humidityEnabled"]=c.humidity;j["pending"]=s.pending;j["lost"]=s.lost;j["boots"]=s.restarts;j["uptime"]=millis()/1000;j["lastSaved"]=s.lastSaved;j["heap"]=ESP.getFreeHeap();j["flash"]=ESP.getFlashChipSize();j["psram"]=ESP.getPsramSize();j["apIP"]=WiFi.softAPIP().toString();j["staIP"]=WiFi.localIP().toString();j["mqtt"]=mqtt.connected();bool fresh=s.lastSample&&uint32_t(millis()-s.lastSample)<uint32_t(c.measure+15)*1000;j["fresh"]=fresh;j["wifiConnected"]=WiFi.status()==WL_CONNECTED;if(WiFi.status()==WL_CONNECTED)j["wifiRssi"]=WiFi.RSSI();else j["wifiRssi"]=nullptr;StorageDiag sd=sdDiagnostic();if(sd.ready&&sd.totalBytes>0&&sd.usedBytes<=sd.totalBytes){j["sdTotalBytes"]=sd.totalBytes;j["sdFreeBytes"]=sd.totalBytes-sd.usedBytes;}else{j["sdTotalBytes"]=nullptr;j["sdFreeBytes"]=nullptr;}
+void status(){if(!auth())return;Config c=getCfg();State s=getState();time_t now=time(nullptr);DynamicJsonDocument d(4096);JsonObject j=d.to<JsonObject>();j["version"]=VERSION;j["name"]=c.name;j["waterName"]=c.waterName;j["airName"]=c.airName;j["waterEnabled"]=c.waterEnabled;j["airEnabled"]=c.airEnabled;j["epoch"]=validTime(now)?(long)now:0;j["day"]=validTime(now)?dayKey(now):"";j["source"]=s.source;j["rtc"]=s.rtc;j["sd"]=s.sd;j["sht"]=s.sht;j["humidityEnabled"]=c.humidity;j["pending"]=s.pending;j["lost"]=s.lost;j["boots"]=s.restarts;j["uptime"]=millis()/1000;j["lastSaved"]=s.lastSaved;j["heap"]=ESP.getFreeHeap();j["flash"]=ESP.getFlashChipSize();j["psram"]=ESP.getPsramSize();j["apIP"]=WiFi.softAPIP().toString();j["staIP"]=WiFi.localIP().toString();j["mqtt"]=mqtt.connected();bool fresh=s.lastSample&&uint32_t(millis()-s.lastSample)<uint32_t(c.measure+15)*1000;j["fresh"]=fresh;j["wifiConnected"]=WiFi.status()==WL_CONNECTED;j["wifiChannel"]=WiFi.channel();if(WiFi.status()==WL_CONNECTED)j["wifiRssi"]=WiFi.RSSI();else j["wifiRssi"]=nullptr;StorageDiag sd=sdDiagnostic();if(sd.ready&&sd.totalBytes>0&&sd.usedBytes<=sd.totalBytes){j["sdTotalBytes"]=sd.totalBytes;j["sdFreeBytes"]=sd.totalBytes-sd.usedBytes;}else{j["sdTotalBytes"]=nullptr;j["sdFreeBytes"]=nullptr;}
  j["dashboard"]=c.dashboard;j["statistics"]=c.statistics;j["displayOrder"]=c.displayOrder;
  j["inside"]=c.inside;j["outside"]=c.outside;j["dhtIn"]=c.dhtIn;j["dhtOut"]=c.dhtOut;
  JsonArray ch=j.createNestedArray("channels"),names=j.createNestedArray("probes");
