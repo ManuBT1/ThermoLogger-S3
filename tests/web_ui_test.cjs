@@ -30,7 +30,7 @@ module.exports=async function(){
   if(url==='/api/sd/test'||url==='/api/sd/reinit')hardware.sdBusy=true;if(url==='/api/rtc/test')rtc.pending=true;
   let data=url==='/api/status'?status():url==='/api/hardware'?hardware:url==='/api/sensors'?sensors():url==='/api/rtc'?rtc:url==='/api/config'&&!body?config:{queued:true,jobId:7,restart:false};return {ok:true,status:body?202:200,json:async()=>data,text:async()=>JSON.stringify(data)};
  };
- const context=vm.createContext({document,fetch,Intl,Date,Number,Math,JSON,Array,Object,String,Error,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},Blob,confirm:()=>true,setTimeout:()=>0,setInterval:()=>0,window:{devicePixelRatio:1,addEventListener(){}}});
+ const context=vm.createContext({document,fetch,Node:Element,Intl,Date,Number,Math,JSON,Array,Object,String,Error,URL:{createObjectURL:()=> 'blob:test',revokeObjectURL(){}},Blob,confirm:()=>true,setTimeout:()=>0,setInterval:()=>0,window:{devicePixelRatio:1,addEventListener(){}}});
  vm.runInContext(script,context);await vm.runInContext('refresh()',context);assert(elements.get('connection').textContent.startsWith('SD bereit'));assert.equal(elements.get('extraTiles').children.length,0);
  await vm.runInContext('loadSensorManager()',context);assert(elements.has('sensor_extra0_name'),'third sensor not offered');assert(elements.get('sensor_extra0_status').textContent.includes('IO4'));assert.equal(elements.get('sensor_extra0_enabled').checked,false);
  elements.get('sensor_extra0_name').value='Technikraum';elements.get('sensor_extra0_enabled').checked=true;await elements.get('sensorForm').onsubmit({preventDefault(){}});
