@@ -1,0 +1,20 @@
+name: Capture 1.1.5 documentation
+on:
+  push:
+    branches: [docs/screenshots-115]
+    paths: ['tools/documentation/capture115.py', '.github/workflows/preview115.yml']
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright==1.51.0 && playwright install chromium
+      - run: mkdir shots && python tools/documentation/capture115.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f shots
+          git commit -m "Capture browser views with simulated sensor data"
+          git push origin HEAD:docs/screenshots-115
