@@ -1,6 +1,6 @@
 #pragma once
 struct FoundSensor {String rom;int bus;float value=NAN;uint32_t readMs=0;FoundSensor(String r="",int b=0):rom(r),bus(b){}};
-struct ExtraReading {float value=NAN,offset=0;int bus=0;String rom,error="deaktiviert";};
+struct ExtraReading {float raw=NAN,value=NAN,offset=0;int bus=0;String rom,error="deaktiviert";};
 struct SensorSnapshot {
  FoundSensor found[sensor_policy::MAX_DISCOVERED];int count=0;
  ExtraReading extra[sensor_policy::EXTRA_COUNT];String primary[2],result="Noch nicht gesucht";
@@ -40,7 +40,7 @@ void readExtraSensors(const Config& c){
  for(int i=0;i<sensor_policy::EXTRA_COUNT;i++){
   const auto& x=c.extra[i];if(!x.enabled)continue;values[i].rom=x.rom;values[i].bus=x.bus;values[i].offset=x.offset;
   if(sensor_policy::same(x.rom.c_str(),primary[0].c_str())||sensor_policy::same(x.rom.c_str(),primary[1].c_str())){values[i].error="Adresse gehört bereits zu Wasser/Luft";continue;}
-  float v=readRom(x.bus?dsA:dsW,x.rom);values[i].value=isfinite(v)?v+x.offset:NAN;values[i].error=isfinite(v)?"":"Nicht erreichbar / ungültiger Messwert";
+  float v=readRom(x.bus?dsA:dsW,x.rom);values[i].raw=v;values[i].value=isfinite(v)?v+x.offset:NAN;values[i].error=isfinite(v)?"":"Nicht erreichbar / ungültiger Messwert";
  }
  {Lock g(stateMu);for(int i=0;i<snapshot.count;i++)sensors.found[i]=snapshot.found[i];for(int i=0;i<sensor_policy::EXTRA_COUNT;i++)sensors.extra[i]=values[i];for(int b=0;b<2;b++)sensors.primary[b]=primary[b];sensors.lastReadMs=millis();}
 }
