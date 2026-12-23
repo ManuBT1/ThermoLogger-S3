@@ -41,7 +41,19 @@ function displayTiles(){
  let rows=metricsFor(state),root=$('tiles');root.replaceChildren();
  for(let i of ordered(state)){
   let [label,u,v,on]=rows[i];
-  if(on&&((state.dashboard??33554431)&1<<i))root.append(tile(label,v,u,i===0?'water':i===1?'air':''));
+  if(on&&((state.dashboard??33554431)&1<<i)){
+   const card=tile(label,v,u,i===0?'water':i===1?'air':'');
+   const alarms=state.alarms||[];
+   const warnings=i===0?[[2,'Vorwarnung'],[3,'Kritischer Grenzwert'],[4,'Frostgefahr']]:i===1?[[0,'Vorwarnung'],[1,'Frost']]:[];
+   const active=warnings.filter(([index])=>alarms[index]).map(([,name])=>name);
+   if(active.length){
+    const note=document.createElement('div');
+    note.className='bad';note.style.marginTop='6px';
+    note.textContent='⚠ '+active.join(' · ');
+    card.append(note);
+   }
+   root.append(card);
+  }
  }
 }
 let layout=[];
