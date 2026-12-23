@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install playwright==1.51.0
-      - run: mkdir shots && python tools/documentation/capture115.py
+      - run: mkdir -p shots && python tools/documentation/capture115.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

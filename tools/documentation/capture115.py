@@ -9,7 +9,7 @@ rtc.epoch=t;
 Object.assign(config,{offW:0.25,waterRom:rw,airRom:ra,mode:'both',dashboard:262163,statistics:3,dhtIn:true,inside:'Keller',outside:'Garten',webOta:true});
 const old=status,orig=window.fetch,sen=sensors;
 sensors=()=>{let s=sen();s.channels.forEach(x=>x.online=x.enabled);return s};
-status=()=>({...old(),version:'1.1.5',water:12.55,air:5.1,difference:7.45,name:'ThermoLogger-S3',epoch:t,day:'2026-12-23',lastSaved:t,heatCapacity:1.163,trend6:-0.08,trend24:-0.06,volume:1,target:6,cop:3,k:0.009,modelN:20,mae:0.16,uptime:720000,rtc:true,source:'RTC',fresh:true,wifiConnected:true,wifiChannel:6,wifiRssi:-58,sdFreeBytes:7650000000,sdTotalBytes:7900000000,staIP:'192.168.40.50',probes:['Technikraum','','','','',''],channels:[18.4,null,null,null,null,null,16.2,58,7.9,8,null,null,null,null]});
+status=()=>({...old(),version:'1.1.5',water:12.55,air:5.1,difference:7.45,name:'ThermoLogger-S3',epoch:t,day:'2026-12-23',lastSaved:t,heatCapacity:1.163,trend6:-0.08,trend24:-0.06,volume:1,critical:2,target:6,cop:3,k:0.009,modelN:20,mae:0.16,uptime:720000,rtc:true,source:'RTC',fresh:true,wifiConnected:true,wifiChannel:6,wifiRssi:-58,sdFreeBytes:7650000000,sdTotalBytes:7900000000,staIP:'192.168.40.50',probes:['Technikraum','','','','',''],channels:[18.4,null,null,null,null,null,16.2,58,7.9,8,null,null,null,null]});
 window.fetch=async(url,o)=>{
 let d;
 if(url.startsWith('/api/history')){let start=t-64800;d={from:start,to:t,step:600,points:Array.from({length:109},(_,i)=>[start+i*600,13.94-1.39*i/108+0.07*Math.sin(i*Math.PI/18),5.1+2.6*Math.sin((i-60)*Math.PI/48)+0.13*Math.sin(i*Math.PI/6),null])}}
@@ -37,12 +37,13 @@ with sync_playwright() as pw:
  p.locator('#moreCharts').click(timeout=2000);shot('02',100,580)
  for i,n in enumerate(['sensors','reports','analysis','files','system','settings'],3):
   tab(n)
+  if i==6: p.click('#refreshFiles');p.wait_for_timeout(200)
   if i==4:
    p.fill('#reportDate','2026-12-22');p.click('#loadReport');p.wait_for_timeout(200)
   shot('0'+str(i),0,[0,0,0,795,825,715,560,777,600][i])
   if i==7:
    print(p.locator('#system h2').all_inner_texts())
-   p.locator('#sdHardware').locator('xpath=ancestor::article').first.screenshot(path='shots/09.jpg',quality=92)
-   p.locator("#rtcDetails").locator("xpath=ancestor::article").first.screenshot(path="shots/10.jpg",quality=92)
+   p.locator('#sdHardware').locator('xpath=ancestor::article').first.screenshot(type='jpeg',path='shots/09.jpg',quality=92)
+   p.locator("#rtcDetails").locator("xpath=ancestor::article").first.screenshot(type='jpeg',path="shots/10.jpg",quality=92)
   Path("shots/"+n+".txt").write_text(p.locator("body").inner_text())
  b.close()
