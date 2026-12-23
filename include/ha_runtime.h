@@ -55,6 +55,25 @@ void discovery(const Config& c){
   String out;serializeJson(d,out);
   if(d.overflowed()||!mqtt.publish(topic.c_str(),out.c_str(),true))discover=true;
  }
+ const char* keys[]={"wifiRssi","wifiChannel","uptime","sdFreeBytes","sd","fresh","airAlarm","waterAlarm","forecastAlarm"};
+ const char* names[]={"WLAN Signal","WLAN Kanal","Betriebszeit","SD frei","SD verfügbar","Messwerte aktuell","Luft Frostwarnung","Wasser Alarm","Prognosewarnung"};
+ for(int i=0;i<9;i++){
+  String key=keys[i],uid=deviceID()+"_"+key;
+  String topic=String("homeassistant/")+(i>=4?"binary_sensor":"sensor")+"/"+uid+"/config";
+  DynamicJsonDocument d(1536);
+  d["unique_id"]=uid;d["name"]=names[i];d["availability_topic"]=root+"/availability";
+  d["state_topic"]=root+"/state";
+  d["value_template"]=i>=4?"{{ 'ON' if value_json."+key+" else 'OFF' }}":"{{ value_json."+key+" }}";
+  JsonObject dev=d.createNestedObject("device");dev.createNestedArray("identifiers").add(deviceID());dev["name"]=c.name;dev["sw_version"]=VERSION;
+  if(i<6)d["entity_category"]="diagnostic";
+  if(i==0){d["device_class"]="signal_strength";d["unit_of_measurement"]="dBm";d["state_class"]="measurement";}
+  if(i==2){d["device_class"]="duration";d["unit_of_measurement"]="s";}
+  if(i==3){d["device_class"]="data_size";d["unit_of_measurement"]="B";}
+  if(i>=4){d["payload_on"]="ON";d["payload_off"]="OFF";}
+  if(i>=6)d["device_class"]="problem";
+  String out;serializeJson(d,out);if(d.overflowed()||!mqtt.publish(topic.c_str(),out.c_str(),true))discover=true;
+ }
+
 }
 void serviceMqtt(const Config& c){
  static unsigned long lastTry=0,lastSend=0;
@@ -76,8 +95,10 @@ void serviceMqtt(const Config& c){
  DynamicJsonDocument d(1536);auto j=d.to<JsonObject>();
  jnum(j,"water",fresh&&c.waterEnabled?s.w:NAN);jnum(j,"air",fresh&&c.airEnabled?s.a:NAN);
  jnum(j,"rh",fresh?s.rh:NAN);jnum(j,"dew",fresh&&c.airEnabled?therm::dew(s.a,s.rh):NAN);
- j["sd"]=s.sd;j["forecastAlarm"]=c.waterEnabled&&c.airEnabled&&s.forecastAlarm;
- j["waterAlarm"]=c.waterEnabled&&(s.alarms[3]||s.alarms[4]);j["epoch"]=validTime(time(nullptr))?(long)time(nullptr):0;
+ j["sd"]=s.sd;j["fresh"]=fresh;j["wifiRssi"]=WiFi.RSSI();j["wifiChannel"]=WiFi.channel();j["uptime"]=millis()/1000;
+ StorageDiag sd=sdDiagnostic();if(sd.ready&&sd.totalBytes>0&&sd.usedBytes<=sd.totalBytes)j["sdFreeBytes"]=sd.totalBytes-sd.usedBytes;else j["sdFreeBytes"]=nullptr;
+ j["airAlarm"]=c.airEnabled&&(s.alarms[0]||s.alarms[1]);j["forecastAlarm"]=c.waterEnabled&&c.airEnabled&&s.forecastAlarm;
+ j["waterAlarm"]=c.waterEnabled&&(s.alarms[2]||s.alarms[3]||s.alarms[4]);j["epoch"]=validTime(time(nullptr))?(long)time(nullptr):0;
  for(int i=0;i<14;i++)jnum(j,metrics[i+4],fresh?s.channels[i]:NAN);
  j["measure"]=c.measure;j["interval"]=String(c.interval);j["target"]=c.target;
  String out;serializeJson(j,out);
