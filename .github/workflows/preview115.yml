@@ -7,10 +7,10 @@ permissions:
   contents: write
 jobs:
   preview:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: pip install playwright==1.51.0 && playwright install chromium
+      - run: pip install playwright==1.51.0
       - run: mkdir shots && python tools/documentation/capture115.py
       - run: |
           git config user.name "github-actions[bot]"

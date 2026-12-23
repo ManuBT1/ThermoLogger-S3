@@ -22,7 +22,7 @@ return new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json
 };
 """
 with sync_playwright() as pw:
- b=pw.chromium.launch(args=['--no-sandbox'])
+ b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
  p=b.new_page(viewport={'width':1100,'height':1200},locale='de-DE',timezone_id='Europe/Berlin')
  p.on('pageerror',lambda e: print('ERROR',e))
  p.route('**/*',lambda route:route.fulfill(content_type='text/html',body=html))
