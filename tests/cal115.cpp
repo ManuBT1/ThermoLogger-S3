@@ -38,4 +38,5 @@ int main(){
  assert(s.find(";12.000000;0;12.000000;-5.000000;0;-5.000000\n")!=std::string::npos);
  assert(std::count(s.begin(),s.end(),';')==30);
  std::cout<<first.size()+1<<" cut positions, SD offline, replay, verify failure, CSV passed\n";
+ return 0;
 }
