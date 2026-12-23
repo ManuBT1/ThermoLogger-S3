@@ -13,7 +13,7 @@ bool validCurveArray(JsonVariantConst value,bool optional,uint32_t& mask){
  if(value.isNull())return optional;
  if(!value.is<JsonArrayConst>())return false;
  JsonArrayConst values=value.as<JsonArrayConst>();
- if(values.size()>18||(!optional&&!values.size()))return false;
+ if(values.size()>18)return false;
  for(JsonVariantConst v:values){
   if(!v.is<int>())return false;
   int i=v.as<int>();
@@ -33,6 +33,7 @@ void curvesPost(){
  if(!j.containsKey("selected")||!j.containsKey("hidden")){error(400,"Auswahl unvollständig");return;}
  uint32_t selected=0,hidden=0;
  if(!validCurveArray(j["selected"],true,selected)||!validCurveArray(j["hidden"],false,hidden)){error(400,"Ungültige Kurvennummer");return;}
+ if(!j["selected"].isNull()&&!selected){error(400,"Mindestens eine Kurve wählen");return;}
  if(j["selected"].isNull())selected=3UL; // Default main sensors
  if((hidden&~selected)!=0){error(400,"Versteckte Kurve nicht ausgewählt");return;}
  // Preserve the validated selection, not arbitrary request data.
