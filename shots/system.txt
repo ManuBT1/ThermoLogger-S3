@@ -44,7 +44,7 @@ Aktiver Bus / Profil	sdmmc / esps3_re10
 CLK / CMD-MOSI / D0-MISO / CS	42 / 39 / 41 / —
 Takt	10 MHz
 Kartentyp	SDHC
-Karte / Dateisystem / belegt (MiB)	7.629,4 / 7.534,0 / 0,0
+Karte / Dateisystem / belegt (MiB)	7.629,4 / 7.534,0 / 238,4
 Mountversuche / Ausfälle / Tests	1 / 0 / 1
 Letzter SD-Auftrag	0: OK
 Aktueller Fehler	—
