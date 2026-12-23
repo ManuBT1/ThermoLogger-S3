@@ -1,0 +1,21 @@
+name: Development firmware build
+on:
+  push:
+    branches: [feature/next-release-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install platformio==6.1.18
+      - run: pio run -e s3_cam
+      - uses: actions/upload-artifact@v4
+        with:
+          name: development-firmware
+          path: .pio/build/s3_cam/firmware.bin
