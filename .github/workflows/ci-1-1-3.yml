@@ -1,0 +1,35 @@
+name: ThermoLogger 1.1.3 CI
+on:
+  push:
+    branches:
+      - fix/1.1.3-from-1.1.2
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Browser UI simulated tests
+        run: node tests/web_ui_test.cjs
+      - name: Install PlatformIO
+        run: python3 -m pip install --user platformio
+      - name: Compile ESP32-S3 OTA firmware
+        run: ~/.local/bin/pio run -e s3_cam
+      - name: Verify OTA image and checksum
+        run: |
+          test -s .pio/build/s3_cam/firmware.bin
+          sha256sum .pio/build/s3_cam/firmware.bin | tee firmware.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThermoLogger-S3-1.1.3-OTA
+          path: |
+            .pio/build/s3_cam/firmware.bin
+            firmware.sha256
+          if-no-files-found: error
