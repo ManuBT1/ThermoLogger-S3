@@ -6,6 +6,61 @@ Temperaturlogger für den ESP32-S3 mit Weboberfläche, SD-Aufzeichnung und Kalib
 
 [Änderungsprotokoll · Alle dokumentierten Versionen](CHANGELOG.md)
 
+## So funktioniert der ThermoLogger
+
+Wie stark kühlt das Wasser über Nacht ab? Der ThermoLogger zeichnet Wasser- und Lufttemperatur auf einer microSD-Karte auf. Im Browser kannst du die Kurven übereinanderlegen, einzelne Nächte vergleichen und sehen, wie sich die Temperaturdifferenz entwickelt. Dafür brauchst du keine zusätzliche App.
+
+**[ThermoLogger-S3-1.1.5.pdf](docs/ThermoLogger-S3-1.1.5.pdf)** · 12 Seiten mit Bedienung, Kalibrierbeispiel und zwei Anschlusszeichnungen
+
+![Übersicht mit Livewerten und Temperaturverlauf](docs/screenshots/1.1.5/01.jpg)
+
+*Alle Aufnahmen zeigen die Weboberfläche der Firmware 1.1.5 mit simulierten Mess- und Gerätedaten.*
+
+- **Messen** – Neben den beiden Hauptfühlern lassen sich bis zu sechs weitere DS18B20 zuordnen. Optionale DHT-Sensoren liefern Temperatur und Luftfeuchte.
+- **Auswerten** – Wähle Zeitfenster im Viertelstundenraster, blende Kurven über die Legende aus und vergleiche Tagesberichte. Die Analyse schätzt die Abkühlung über 72 Stunden bei konstanter Außenlufttemperatur.
+- **Kalibrierung nachvollziehen** – Aus 12,30 °C Rohwert und +0,25 K Korrektur ergeben sich im Beispiel 12,55 °C. Mit Version 1.1.5 kannst du im Export prüfen, welcher Offset zum Messzeitpunkt galt und wann er geändert wurde.
+
+<details>
+<summary>Neun weitere Screenshots von der Kurvenauswahl bis zur Gerätediagnose</summary>
+
+### Kurven auswählen und über die Legende ein- oder ausblenden
+
+![Kurven auswählen und über die Legende ein- oder ausblenden](docs/screenshots/1.1.5/02.jpg)
+
+### Haupt- und Zusatzfühler zuordnen und den Offset in Kelvin einstellen
+
+![Haupt- und Zusatzfühler zuordnen und den Offset in Kelvin einstellen](docs/screenshots/1.1.5/03.jpg)
+
+### Tagesbericht mit Mittelwerten, Extremwerten und Datenabdeckung
+
+![Tagesbericht mit Mittelwerten, Extremwerten und Datenabdeckung](docs/screenshots/1.1.5/04.jpg)
+
+### Abkühlung für 72 Stunden bei konstanter Außenluft abschätzen
+
+![Abkühlung für 72 Stunden bei konstanter Außenluft abschätzen](docs/screenshots/1.1.5/05.jpg)
+
+### Tagesdateien, Excel-Export und Protokoll der Offsetänderungen
+
+![Tagesdateien, Excel-Export und Protokoll der Offsetänderungen](docs/screenshots/1.1.5/06.jpg)
+
+### Firmwareversion, letzte Speicherung und WLAN prüfen
+
+![Firmwareversion, letzte Speicherung und WLAN prüfen](docs/screenshots/1.1.5/07.jpg)
+
+### Web-Update mit App-BIN und SHA-256-Prüfsumme
+
+![Web-Update mit App-BIN und SHA-256-Prüfsumme](docs/screenshots/1.1.5/08.jpg)
+
+### Schreib- und Lesetest der microSD-Karte
+
+![Schreib- und Lesetest der microSD-Karte](docs/screenshots/1.1.5/09.jpg)
+
+### Echtzeituhr DS3231 prüfen und stellen
+
+![Echtzeituhr DS3231 prüfen und stellen](docs/screenshots/1.1.5/10.jpg)
+
+</details>
+
 ## Web-Update
 
 1. Im Logger die OTA-Bereitschaft prüfen. Das Update setzt das Profil `s3_cam`, den passenden Rollback-Bootloader und eine funktionsfähige SD-Karte voraus.
