@@ -1,0 +1,25 @@
+name: Firmware 1.1.5 build
+on:
+  push:
+    branches: ['feature/1.1.5-calibration-wifi']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install platformio==6.1.18
+      - run: pio run -e s3_cam
+      - run: sha256sum .pio/build/s3_cam/firmware.bin > firmware.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThermoLogger-1.1.5-build
+          path: |
+            .pio/build/s3_cam/firmware.bin
+            firmware.sha256
+          include-hidden-files: true
