@@ -17,7 +17,7 @@ static const char WEB_UI[] PROGMEM = R"TLHTML(<!doctype html><html lang="de"><he
 <details><summary>Hilfe zu den Kurven</summary><p>Wähle den Zeitraum und tippe auf „Anzeigen“. Über „Weitere Kurven anzeigen“ kannst du aktive Fühler und Messwerte ergänzen. Kurven gleicher Einheit teilen sich ein Diagramm.</p><p>Durchgestrichene Namen sind ausgeblendet. Erneutes Tippen zeigt die Kurve wieder. Die Aufzeichnung läuft unverändert weiter.</p><p>Fehlt ein Fühler? Prüfe unter „Sensoren“ seine Zuordnung oder aktiviere unter „Einstellungen“ den passenden Feuchtesensor. Fehlende Messwerte bleiben als Lücken sichtbar.</p></details></article></section>
 <section id="analysis" hidden><article><h2>Abkühlprognose</h2><p class="muted" id="modelInfo">Noch keine Modelldaten.</p><div class="row"><label>Angenommene Außenluft (°C) <input id="scenario" type="number" step="0.5" placeholder="Aktueller Wert"></label><button id="predict">Berechnen</button></div><canvas id="forecast"></canvas><div id="forecastResult"></div><p class="muted">Szenario bei konstanter Außenluft, ohne explizite Sonne, Wind, Wasserzuflüsse oder Eisbildung. Keine Wettervorhersage.</p></article><article><h2>Heizbedarfsabschätzung</h2><div id="heating"></div><small>Empirischer Wärmeverlustkoeffizient; kein Nachweis zur Heizungsdimensionierung.</small></article></section>
 <section id="reports" hidden><article><h2>Statistischer Tagesbericht</h2><div class="row"><input type="date" id="reportDate"><label>Von <select id="reportStart"></select></label><label>Bis <select id="reportStop"></select></label><button id="loadReport">Anzeigen</button><button id="reportCsv">CSV exportieren</button></div><div id="reportBody"></div><div id="probeReport"></div></article><article><h2>Monats- und Jahresvergleich</h2><div class="row"><label>Von <input type="date" id="reportFrom"></label><label>Bis <input type="date" id="reportTo"></label><button id="compare">Vergleichen / CSV</button></div><div id="compareBody"></div><small>Es werden vorhandene Tagesberichte einzeln geladen. Maximal 366 Tage.</small></article></section>
-<section id="files" hidden><article><h2>Rohdaten / CSV</h2><div class="row"><button id="refreshFiles">Dateiliste laden</button><a href="/api/download?date=events">Ereignisprotokoll</a><a href="/api/download?date=calibration-history">Offsetänderungen (CSV)</a></div><div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
+<section id="files" hidden><article><h2>Rohdaten / CSV</h2><div class="row"><button id="refreshFiles">Dateiliste laden</button><a href="/api/download?date=events">Ereignisprotokoll</a><a href="/api/download?date=calibration-history">Offsetänderungen (CSV)</a><a href="/api/download?date=replacements">Fühlertausch (CSV)</a></div><div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
 <section id="settings" hidden><article><h2>Firmware aktualisieren</h2>
 <p>Nur über ein vertrauenswürdiges Netz oder VPN. Web-Update unten aktivieren und speichern. Die SD-Karte und alle aktiven Hauptfühler müssen funktionieren. Nur die App-BIN verwenden. Den Tab nach dem Upload geöffnet lassen. Ohne Bestätigung nach dem Selbsttest startet nach zwei Minuten die vorherige Firmware.</p>
 <div class="row"><input type="file" id="image" accept=".bin"><input id="checksum" placeholder="SHA-256 aus SHA256SUMS.txt" maxlength="64"><button id="install">Update installieren</button></div><p role="status" id="otaInfo"></p></article><article><h2>Sensoren und Anschlüsse</h2><p>Temperaturfühler ein-/ausschalten, Namen vergeben und ihre erkannten Anschlüsse prüfen.</p><button id="manageSensors">Sensorverwaltung öffnen</button></article><article><h2>Gerät neu starten</h2><p>Die Messung wird kurz unterbrochen. Gespeicherte Messdaten und Einstellungen werden nicht gelöscht.</p><button id="restartDevice" type="button">Gerät neu starten</button><p id="restartInfo" role="status"></p></article><article><h2>Konfigurationsbackup</h2><p>JSON-Sicherung ohne Passwörter. Beim Import bleiben bestehende Passwörter erhalten; Messdaten werden nicht verändert.</p><div class="row"><button id="backupConfig" type="button">Konfiguration herunterladen</button><input id="restoreConfigFile" type="file" accept=".json,application/json"><button id="restoreConfig" type="button">Konfiguration importieren</button></div><p id="backupInfo" role="status"></p></article><article><h2>Konfiguration</h2><p class="muted">Netzwerkänderungen lösen einen Neustart aus. Leere Passwortfelder behalten den bisherigen Wert.</p><form id="configForm"><div id="fields"></div><h2>Messwerte und Reihenfolge</h2><p>Die Auswahl ändert nur die Anzeige. Im Messwertverlauf lassen sich über „Weitere Kurven anzeigen“ zusätzliche Reihen auswählen.</p><div id="layout"></div><button class="primary" type="submit">Einstellungen speichern</button></form></article></section>
@@ -30,8 +30,8 @@ static const char WEB_UI[] PROGMEM = R"TLHTML(<!doctype html><html lang="de"><he
 </main><footer>ThermoLogger S3 · Firmware <span id="footerVersion">–</span> · Lokaler Betrieb ohne Cloud</footer><script>
 'use strict';document.getElementById('restartDevice').onclick=async()=>{if(!confirm('ThermoLogger jetzt neu starten?'))return;const b=document.getElementById('restartDevice'),p=document.getElementById('restartInfo');b.disabled=true;try{const r=await fetch('/api/restart',{method:'POST',headers:{'X-Thermo':'restart','Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error(await r.text());p.textContent='Neustart angefordert. Bitte nach kurzer Wartezeit neu verbinden.';setTimeout(()=>{b.disabled=false},15000)}catch(e){p.textContent='Neustart nicht bestätigt: '+e.message;b.disabled=false}}; const $=id=>document.getElementById(id);let sensorState={},state={},series=null,forecastSeries=null,reportData=null,settingsLoaded=false,chartBusy=false,lastDay='';const fmt=(x,n=2)=>Number.isFinite(x)?x.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';const dateText=t=>t?new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'medium'}).format(new Date(t*1000)):'—';const dt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'});const keyDate=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);function shift(d,n){let t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}function msg(t,bad=false){$('message').textContent=t;$('message').className=bad?'bad':'good'}async function api(url,body){let r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(await r.text());return r.json()}function tile(label,v,unit,klass=''){let d=document.createElement('div');d.className='tile';let a=document.createElement('small');a.textContent=label;let b=document.createElement('div');b.className='value '+klass;b.textContent=fmt(v)+' '+unit;d.append(a,b);return d}function table(el,rows){el.replaceChildren();let t=document.createElement('table');for(let [k,v] of rows){let r=t.insertRow();r.insertCell().textContent=k;let cell=r.insertCell();if(v instanceof Node)cell.append(v);else cell.textContent=v}el.append(t)}function wifiIndicator(s){const connected=s.wifiConnected&&Number.isFinite(s.wifiRssi),v=s.wifiRssi;const level=connected?(v>=-55?4:v>=-67?3:v>=-75?2:1):0;const labels=['Nicht verbunden','Schwach','Mäßig','Gut','Sehr gut'];const wrap=document.createElement('span');wrap.style.cssText='display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap';const bars=document.createElement('span');bars.setAttribute('aria-hidden','true');bars.style.cssText='display:inline-flex;align-items:flex-end;gap:3px;height:20px';for(let i=1;i<=4;i++){const b=document.createElement('span');b.style.cssText='display:inline-block;width:5px;border-radius:2px;height:'+ (4+i*4)+'px;background:currentColor;opacity:'+(i<=level?1:0.2);bars.append(b)}wrap.append(bars,document.createTextNode(labels[level]+(connected?' ('+v+' dBm)':'')));return wrap}function currentDay(){return state.day||keyDate(new Date())}function dates(d){for(let id of ['from','to','reportDate','reportFrom','reportTo','exportFrom','exportTo'])if(!$(id).value)$(id).value=d}const orderDefault='ABCDEFGHIJKLMNOPQRSTUVWXY';
 function metricsFor(c){
- let rows=[[c.waterName||'Wasser','°C',c.water,c.waterEnabled!==false],[c.airName||'Außenluft','°C',c.air,c.airEnabled!==false],['Luftfeuchte','%',c.rh,c.humidityEnabled],['Taupunkt','°C',c.dew,c.humidityEnabled]];
- for(let i=0;i<6;i++)rows.push([c.probes?.[i]||'Zusatzfühler '+(i+1),'°C',c.channels?.[i],!!c.probes?.[i]]);
+ let rows=[[c.waterName||'Fühler 1','°C',c.water,c.waterEnabled!==false],[c.airName||'Fühler 2','°C',c.air,c.airEnabled!==false],['Luftfeuchte','%',c.rh,c.humidityEnabled],['Taupunkt','°C',c.dew,c.humidityEnabled]];
+ for(let i=0;i<6;i++)rows.push([c.probes?.[i]||'Fühler '+(i+3),'°C',c.channels?.[i],!!c.probes?.[i]]);
  for(let b=0;b<2;b++)for(let k=0;k<4;k++)rows.push([(b?c.outside:c.inside)+' · '+['Temperatur','Luftfeuchte','Taupunkt','Absolute Feuchte'][k],['°C','%','°C','g/m³'][k],c.channels?.[6+4*b+k],b?c.dhtOut:c.dhtIn]);
  rows.push(['Differenz','K',c.difference,true],['Wärmekapazität','kWh/K',c.heatCapacity,true],['Trend Wasser 6 h','K/h',c.trend6,true],['Trend Wasser 24 h','K/h',c.trend24,true],['Absolute Feuchte','g/m³',c.absHumidity,c.humidityEnabled],['Reifpunkt','°C',c.frostPoint,c.humidityEnabled],['Dampfdruckdifferenz','hPa',c.vaporDeficit,c.humidityEnabled]);
  return rows;
@@ -168,14 +168,36 @@ function redrawCurves(){
   const lines=active.map(i=>({label:rows[i][0],color:palette[i]}));
   const points=series.points.map((r,k)=>[r[0],...active.map(i=>i<2?r[i+1]:series.extra?.[i]?.[k])]);
   draw(canvas,{...series,points,unit,lines,tip});
+  if(unit==='°C'){
+   if(series.swapError)tip.textContent='Tauschprotokoll nicht verfügbar.';
+   const ctx=canvas.getContext('2d');
+   ctx.save();ctx.setLineDash([4,4]);
+   for(const swap of series.swaps||[]){
+    const id=swap.number<=2?swap.number-1:swap.number+1;
+    if(!active.includes(id))continue;
+    const x=43+(swap.time-series.from)/(series.to-series.from)*(canvas.clientWidth-55);
+    ctx.strokeStyle=ctx.fillStyle=palette[id];ctx.beginPath();ctx.moveTo(x,15);ctx.lineTo(x,canvas.clientHeight-30);ctx.stroke();
+    ctx.fillText('↻ '+swap.number,x,12);
+    const note=document.createElement('small');note.textContent=dateText(swap.time)+' · Fühler '+swap.number+' ersetzt · '+swap.from+' → '+swap.to;
+    plots.append(note);
+   }
+   ctx.restore();
+  }
  }
+}
+function legendLabel([name,unit,value]){
+ return name+' · '+(Number.isFinite(value)?fmt(value)+' '+unit:'—');
+}
+function updateLegend(){
+ const rows=metricsFor(state);
+ for(const b of $('legend').querySelectorAll('button[data-metric]'))b.textContent=legendLabel(rows[b.dataset.metric]);
 }
 function renderLegend(){
  const root=$('legend'),rows=metricsFor(state);
  root.replaceChildren();
  for(const i of curveIds()){
   const b=document.createElement('button');
-  b.type='button';b.textContent=rows[i][0]+' ('+rows[i][1]+')';
+  b.type='button';b.dataset.metric=i;b.textContent=legendLabel(rows[i]);
   b.style.borderLeft='5px solid '+palette[i];
   const mark=()=>b.setAttribute('aria-pressed',String(!hiddenCurves.has(i)));
   mark();
@@ -257,9 +279,21 @@ $('install').onclick=async()=>{
  }catch(e){out.textContent=e.message}finally{$('install').disabled=false}
 };
 
-async function refresh(){try{state=await api('/api/status');if(!curvesLoaded){try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(1)}if(!$('analysis').hidden)predict()}catch(e){$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}}
+async function refresh(){try{state=await api('/api/status');if(!curvesLoaded){try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();updateLegend();try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(1)}if(!$('analysis').hidden)predict()}catch(e){$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}}
 function draw(canvas,data,forecast=false){if(!data||canvas.clientWidth<10)return;const ratio=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*ratio;canvas.height=h*ratio;let ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);canvas.onpointerdown=canvas.onpointermove=null;let p=data.points,lines=data.lines||[{color:palette[0]},{color:palette[1]}],values=p.flatMap(r=>r.slice(1)).filter(Number.isFinite);ctx.font='11px system-ui';ctx.fillStyle='#a9bcc8';if(!values.length){ctx.fillText(lines.length?'Keine Messdaten im Zeitraum':'Alle Kurven ausgeblendet',12,25);return}let lo=Math.floor(Math.min(...values)-.2),hi=Math.ceil(Math.max(...values)+.2);if(hi-lo<2)hi=lo+2;let x0=43,x1=w-12,y0=15,y1=h-30;let xx=t=>x0+(t-data.from)/(data.to-data.from)*(x1-x0),yy=v=>y1-(v-lo)/(hi-lo)*(y1-y0);ctx.strokeStyle='#354653';for(let i=0;i<=5;i++){let v=lo+(hi-lo)*i/5,y=yy(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.fillText(fmt(v,1)+(data.unit?'':'°'),3,y+4)}let ticks=w<360?1:w<540?2:4;for(let i=0;i<=ticks;i++){let t=data.from+(data.to-data.from)*i/ticks;let label=forecast?Math.round(t)+' h':new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit'}).format(new Date(t*1000));ctx.textAlign=i===0?'left':i===ticks?'right':'center';ctx.fillText(label,xx(t),h-8)}ctx.textAlign='left';for(let col=1;col<=lines.length;col++){ctx.strokeStyle=lines[col-1].color;ctx.lineWidth=2;ctx.beginPath();let open=false;for(let r of p){if(!Number.isFinite(r[col])){open=false;continue}let x=xx(r[0]),y=yy(r[col]);if(open)ctx.lineTo(x,y);else ctx.moveTo(x,y);open=true}ctx.stroke();if(p.filter(r=>Number.isFinite(r[col])).length===1){let r=p.find(r=>Number.isFinite(r[col]));ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(xx(r[0])-2,yy(r[col])-2,4,4)}}canvas.onpointermove=e=>{if(forecast)return;let t=data.from+(e.offsetX-x0)/(x1-x0)*(data.to-data.from);let r=p[Math.max(0,Math.min(p.length-1,Math.floor((t-data.from)/data.step)))];if(r)data.tip.textContent=[dateText(r[0]),...lines.map((l,i)=>l.label+' '+fmt(r[i+1])+' '+data.unit)].join(' · ')};canvas.onpointerdown=canvas.onpointermove;}
-async function chart(){if(chartBusy)return;chartBusy=true;try{const saved=state.lastSaved;series=await api('/api/history?from='+$('from').value+'&to='+$('to').value+'&fromTime='+encodeURIComponent($('fromTime').value)+'&toTime='+encodeURIComponent($('toTime').value));lastChartSave=saved;await loadCurves();msg('')}catch(e){msg(e.message,true)}finally{chartBusy=false}}function setPeriod(n){$('fromTime').value='00:00';$('toTime').value='';$('to').value=currentDay();$('from').value=shift(currentDay(),1-n);chart()}
+async function loadReplacements(data){
+ data.swaps=[];
+ try{
+  const res=await fetch('/api/download?date=replacements',{cache:'no-store'});
+  if(res.status===404)return;
+  if(!res.ok)throw Error();
+  data.swaps=(await res.text()).split('\n').slice(1).map(line=>{
+   const [time,,number,from,to]=line.trim().split(';');
+   return {time:Number(time),number:Number(number),from,to};
+  }).filter(x=>x.to?.length===16&&x.time>=data.from&&x.time<=data.to);
+ }catch(e){data.swapError=true}
+}
+async function chart(){if(chartBusy)return;chartBusy=true;try{const saved=state.lastSaved;series=await api('/api/history?from='+$('from').value+'&to='+$('to').value+'&fromTime='+encodeURIComponent($('fromTime').value)+'&toTime='+encodeURIComponent($('toTime').value));await loadReplacements(series);lastChartSave=saved;await loadCurves();msg('')}catch(e){msg(e.message,true)}finally{chartBusy=false}}function setPeriod(n){$('fromTime').value='00:00';$('toTime').value='';$('to').value=currentDay();$('from').value=shift(currentDay(),1-n);chart()}
 function predict(){let s=state,w=s.water,a=$('scenario').value===''?s.air:Number($('scenario').value),k=s.k;let box=$('forecastResult');if(!Number.isFinite(w)||!Number.isFinite(a)||!Number.isFinite(k)||k<=0){$('modelInfo').textContent='Lernphase: mindestens 48 Stunden geeignete Messwerte und positive Modellanpassung. Keine Prognose verfügbar.';box.textContent=Number.isFinite(s.trend6)?'Kurzfristiger linearer Trend: '+fmt(s.trend6,3)+' K/h; extrapoliert in 6 h: '+fmt(w+6*s.trend6)+' °C (keine Frostprognose).':'';$('heating').textContent='Noch kein belastbarer Modellkoeffizient.';let c=$('forecast');c.getContext('2d').clearRect(0,0,c.width,c.height);return}$('modelInfo').textContent='k = '+fmt(k,5)+' h⁻¹ · '+s.modelN+' Trainingsblöcke · Validierung MAE (6 h): '+fmt(s.mae)+' K';let f=h=>a+(w-a)*Math.exp(-k*h);forecastSeries={from:0,to:72,points:Array.from({length:73},(_,i)=>[i,f(i),a])};draw($('forecast'),forecastSeries,true);let critical=s.critical,cross=w<=critical?0:a<critical?Math.log((w-a)/(critical-a))/k:Infinity;table(box,[['In 12 Stunden',fmt(f(12))+' °C'],['In 24 Stunden',fmt(f(24))+' °C'],['In 48 Stunden',fmt(f(48))+' °C'],['In 72 Stunden',fmt(f(72))+' °C'],['Kritischer Grenzwert',fmt(critical)+' °C'],['Unterschreitung',cross===0?'Bereits erreicht':cross<=72?'In '+fmt(cross,1)+' h':'Nicht innerhalb 72 h']]);let H=1.163*s.volume*k,heat=H*Math.max(0,s.target-a);if(s.volume>0)table($('heating'),[['Wasservolumen',fmt(s.volume)+' m³'],['Effektiver Koeffizient',fmt(H*1000,1)+' W/K'],['Solltemperatur',fmt(s.target)+' °C'],['Thermische Leistung',fmt(heat)+' kW'],['Wärmebedarf / Tag',fmt(heat*24)+' kWh'],['Elektrische Leistung (COP '+fmt(s.cop,1)+')',fmt(heat/s.cop)+' kW'],['Strombedarf / Tag',fmt(heat*24/s.cop)+' kWh']]);else $('heating').textContent='Bitte Wasservolumen in den Einstellungen hinterlegen.'}
 const reportLabels={day:'Datum',rows:'Datensätze',hours:'Tagesstunden',coverageW:'Vollständigkeit Wasser (%)',coverageA:'Vollständigkeit Luft (%)',water:'Ø Wasser (°C)',air:'Ø Luft (°C)',wmin:'Min Wasser (°C)',wmax:'Max Wasser (°C)',amin:'Min Luft (°C)',amax:'Max Luft (°C)',rh:'Ø Feuchte (%)',dew:'Ø Taupunkt (°C)',frostHours:'Froststunden (intervallbasiert)',frostDegree:'Frostgradstunden (Kh)',delta:'Änderung Wasser (K)',energy:'Nettoenergieänderung (kWh)',power:'Nettoleistung (kW)',volume:'Volumen (m³)',energySpanHours:'Energiebilanz Zeitraum (h)',complete:'Weitgehend vollständig'};function csvValue(v){return v===null||v===undefined?'':typeof v==='number'?String(v).replace('.',','):typeof v==='boolean'?(v?'Ja':'Nein'):String(v).replace(/[;\r\n]/g,' ')}function save(name,text){let u=URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function reportsCsv(rows){
  let labels={...reportLabels};
@@ -323,10 +357,16 @@ setInterval(()=>{if(!$('system').hidden)refreshHardware().catch(e=>msg(e.message
 let sensorEditors=[],sensorManagerLoaded=false,sensorManagerLoading=false,sensorManagerDirty=false,sensorSignature='',lastRTC={};
 function showTab(tab){for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
 function sensorRows(config,s){
- let rows=[{key:'water',name:config.waterName||'Wasser',enabled:config.waterEnabled!==false,bus:0,rom:config.waterRom||'',effectiveRom:s.waterRom||'',offset:config.offW||0,primary:true},{key:'air',name:config.airName||'Außenluft',enabled:config.airEnabled!==false,bus:1,rom:config.airRom||'',effectiveRom:s.airRom||'',offset:config.offA||0,primary:true}];
+ let rows=[{key:'water',name:config.waterName||'Fühler 1',enabled:config.waterEnabled!==false,bus:0,rom:config.waterRom||'',effectiveRom:s.waterRom||'',offset:config.offW||0,primary:true},{key:'air',name:config.airName||'Fühler 2',enabled:config.airEnabled!==false,bus:1,rom:config.airRom||'',effectiveRom:s.airRom||'',offset:config.offA||0,primary:true}];
  for(let i=0;i<6;i++)rows.push({key:'extra'+i,index:i,...(config.extraSensors?.[i]||{enabled:false,bus:0,rom:'',name:'',offset:0}),primary:false});
+ rows.forEach((row,i)=>{
+  row.number=i+1;
+  row.bound=row.rom||row.effectiveRom||'';
+  const actual=s.found?.find(f=>f.rom.toUpperCase()===row.bound.toUpperCase());
+  if(actual)row.bus=actual.bus;
+ });
  const known=new Set(rows.map(x=>(x.rom||x.effectiveRom||'').toUpperCase()).filter(Boolean));
- for(let f of s.found||[]){if(known.has(f.rom.toUpperCase()))continue;let free=rows.find(x=>!x.primary&&!x.rom);if(!free)continue;Object.assign(free,{rom:f.rom,bus:f.bus,name:free.name||'Zusatzfühler '+(free.index+1),proposed:true,enabled:false});known.add(f.rom.toUpperCase())}
+ for(let f of s.found||[]){if(known.has(f.rom.toUpperCase()))continue;let free=rows.find(x=>!x.primary&&!x.rom);if(!free)continue;Object.assign(free,{rom:f.rom,bus:f.bus,name:free.name||'Fühler '+(free.index+3),proposed:true,enabled:false});known.add(f.rom.toUpperCase())}
  return rows;
 }
 function markSensorDirty(){sensorManagerDirty=true;$('sensorSaveState').textContent='Änderungen noch nicht gespeichert.'}
@@ -334,27 +374,59 @@ function sensorStatusText(row,s=sensorState){
  const channel=(s.channels||[]).find(x=>x.key===row.key),rom=row.rom||row.effectiveRom;
  const f=(s.found||[]).find(x=>x.rom.toUpperCase()===rom.toUpperCase()&&x.bus===row.bus);
  const where='IO'+(row.bus?5:4)+' · '+(rom||'noch keine Adresse');
- if(!f)return where+' · nicht gefunden';
+ if(!f)return where+' · offline';
  return where+' · '+(Number.isFinite(f.value)?fmt(f.value)+' °C (Rohwert)':channel?.error||'Warte auf Messwert');
+}
+function replacementOptions(rows,found){
+ const used=new Set(rows.map(x=>x.bound?.toUpperCase()).filter(Boolean));
+ return found.filter(f=>!used.has(f.rom.toUpperCase()));
+}
+function addReplacement(card,row,s){
+ const details=document.createElement('details'),head=document.createElement('summary');
+ head.textContent='Fühler ersetzen';details.append(head);
+ const options=replacementOptions(sensorEditors,s.found||[]);
+ const note=document.createElement('p');
+ note.textContent=options.length?'Nummer, Name und Messreihe bleiben erhalten. Die Korrektur startet bei 0 K.':'Ersatzfühler anschließen und Suche starten. Den neuen Fühler vorher nicht als eigenen Kanal speichern.';
+ details.append(note);card.append(details);
+ if(!options.length)return;
+ const select=document.createElement('select'),button=document.createElement('button');
+ select.setAttribute('aria-label','Ersatz für Fühler '+row.number);
+ for(const f of options)select.append(new Option('IO'+f.pin+' · '+f.rom,f.rom));
+ button.type='button';button.textContent='Fühler ersetzen';
+ button.onclick=async()=>{
+  if(sensorManagerDirty)return msg('Bitte erst Änderungen speichern oder verwerfen.',true);
+  const to=select.value;
+  if(!confirm('Fühler '+row.number+' ('+row.name+'): '+row.bound+' durch '+to+' ersetzen und Korrektur auf 0 K setzen?'))return;
+  button.disabled=true;
+  try{
+   await api('/api/sensors/replace',{number:row.number,from:row.bound,to});
+   settingsLoaded=false;sensorManagerLoaded=false;
+   await loadSensorManager(true);await refresh();await chart();
+   msg('Fühler '+row.number+' ersetzt. Die Messreihe läuft weiter.');
+  }catch(e){msg(e.message,true)}finally{button.disabled=false}
+ };
+ details.append(select,button);
 }
 function renderSensorManager(s){
  const root=$('sensorCards');root.replaceChildren();
  for(let row of sensorEditors){if(!row.primary&&!row.rom)continue;
-  let card=document.createElement('article');card.className='sensor-card';let head=document.createElement('h2');head.textContent=row.primary?(row.key==='water'?'Wasserkanal (Aufzeichnung und Analyse)':'Luftkanal (Aufzeichnung und Analyse)'):'Zusatzkanal '+(row.index+1);card.append(head);
+  let card=document.createElement('article');card.className='sensor-card';let head=document.createElement('h2');head.textContent='Fühler '+row.number;card.append(head);
   let stateLine=document.createElement('p');stateLine.id='sensor_'+row.key+'_status';stateLine.className='muted';stateLine.textContent=sensorStatusText(row,s);card.append(stateLine);
   if(row.proposed){let note=document.createElement('p');note.className='notice';note.textContent='Neu gefunden: Name vergeben, aktivieren und Sensoren speichern.';card.append(note)}
   let grid=document.createElement('div');grid.className='formgrid';
   for(let [key,label,type] of [['enabled','Aktiv / im Dashboard anzeigen','checkbox'],['name','Eigener Name','text'],['rom','Fühler auswählen','select'],['offset','Korrektur (K)','text']]){
    let l=document.createElement('label');l.className=type==='checkbox'?'check':'field';let i=document.createElement(type==='select'?'select':'input');i.id='sensor_'+row.key+'_'+key;
    if(type==='select'){
-    let options=[['',row.primary?'Gespeicherte automatische Zuordnung':'Keinen Fühler zugeordnet']];
+    let options=[['',row.primary?(row.bound||'Automatische Zuordnung'):'Keinen Fühler zugeordnet']];
     for(let f of s.found||[])if(!row.primary||f.bus===row.bus)options.push([f.rom,'IO'+(f.bus?5:4)+' · '+f.rom]);
     if(row.rom&&!options.some(x=>x[0]===row.rom))options.push([row.rom,row.rom+' · aktuell nicht gefunden']);
-    for(let [v,t] of options){let o=document.createElement('option');o.value=v;o.textContent=t;i.append(o)}i.value=row.rom;
+    for(let [v,t] of options){let o=document.createElement('option');o.value=v;o.textContent=t;i.append(o)}i.value=row.rom;i.disabled=!!row.bound;
     i.onchange=()=>{row.rom=i.value;let f=(sensorState.found||[]).find(x=>x.rom===i.value);if(f&&!row.primary)row.bus=f.bus;$('sensor_'+row.key+'_status').textContent=sensorStatusText(row);markSensorDirty()};
    }else{i.type=type;if(type==='checkbox')i.checked=!!row.enabled;else i.value=row[key]??'';if(type==='number'){i.min=-5;i.max=5;i.step=.01}if(key==='offset'){i.inputMode='decimal';i.placeholder='z. B. +6,5';}if(key==='name')i.maxLength=32;i.oninput=markSensorDirty;i.onchange=markSensorDirty;}
    l.append(document.createTextNode(label),i);grid.append(l);
-  }card.append(grid);root.append(card);
+  }card.append(grid);
+  if(row.bound)addReplacement(card,row,s);
+  root.append(card);
  }
 }
 async function loadSensorManager(force=false){
@@ -369,15 +441,16 @@ function sensorPayload(){
   if((row.primary&&!name)||(enabled&&(!name||(!row.primary&&!rom))))throw Error('Bitte aktivierten Fühlern einen Namen und eine Adresse zuordnen.');
   let effective=rom||(row.primary?row.effectiveRom:'');if(enabled&&effective){if(seen.has(effective))throw Error('Ein Fühler ist mehreren aktiven Kanälen zugeordnet.');seen.add(effective)}
   if(row.primary){const p=row.key;result[p+'Name']=name;result[p+'Enabled']=enabled;result[p+'Rom']=rom;result[p==='water'?'offW':'offA']=offset;}
+  else if(row.proposed&&!enabled)result.extraSensors.push({enabled:false,bus:0,rom:'',name:'',offset:0});
   else result.extraSensors.push({enabled,bus,rom,name,offset});
  }return result;
 }
-$('sensorForm').onsubmit=async e=>{e.preventDefault();try{const desired=sensorPayload();await api('/api/config',desired);const stored=await api('/api/config');for(const key of ['offW','offA']){if(!Number.isFinite(Number(stored[key]))||Math.abs(Number(stored[key])-desired[key])>0.005)throw Error('Korrektur '+key+' wurde nicht zuverlässig gespeichert.')}for(let i=0;i<desired.extraSensors.length;i++){if(Math.abs(Number(stored.extraSensors?.[i]?.offset)-desired.extraSensors[i].offset)>0.005)throw Error('Zusatzfühlerkorrektur '+(i+1)+' wurde nicht zuverlässig gespeichert.')}sensorManagerDirty=false;sensorManagerLoaded=false;settingsLoaded=false;await loadSensorManager(true);await refresh();msg('Sensoren gespeichert. Aktive Fühler erscheinen im Dashboard.')}catch(e){msg(e.message,true)}};
+$('sensorForm').onsubmit=async e=>{e.preventDefault();try{const desired=sensorPayload();await api('/api/config',desired);const stored=await api('/api/config');for(const key of ['offW','offA']){if(!Number.isFinite(Number(stored[key]))||Math.abs(Number(stored[key])-desired[key])>0.005)throw Error('Korrektur '+key+' wurde nicht zuverlässig gespeichert.')}for(let i=0;i<desired.extraSensors.length;i++){if(Math.abs(Number(stored.extraSensors?.[i]?.offset)-desired.extraSensors[i].offset)>0.005)throw Error('Korrektur Fühler '+(i+3)+' wurde nicht zuverlässig gespeichert.')}sensorManagerDirty=false;sensorManagerLoaded=false;settingsLoaded=false;await loadSensorManager(true);await refresh();msg('Sensoren gespeichert. Aktive Fühler erscheinen im Dashboard.')}catch(e){msg(e.message,true)}};
 $('reloadSensors').onclick=()=>{if(sensorManagerDirty&&!confirm('Ungespeicherte Sensoränderungen verwerfen und neu laden?'))return;return loadSensorManager(true)};
 $('manageSensors').onclick=()=>showTab('sensors');$('dashSensors').onclick=()=>showTab('sensors');$('systemSensors').onclick=()=>showTab('sensors');
 async function refreshSensors(){
  let s=await api('/api/sensors');sensorState=s;
- $('extraTiles').replaceChildren();if(!state.channels)for(let x of s.extra||[])if(x.enabled){let card=tile(x.name||'Zusatzfühler '+(x.index+1),x.value,'°C');let label=document.createElement('small');label.textContent='IO'+(x.bus?5:4)+' · '+(Number.isFinite(x.value)?'verbunden':x.error||'kein Messwert');card.append(label);$('extraTiles').append(card)}
+ $('extraTiles').replaceChildren();if(!state.channels)for(let x of s.extra||[])if(x.enabled){let card=tile(x.name||'Fühler '+(x.index+3),x.value,'°C');let label=document.createElement('small');label.textContent='IO'+(x.bus?5:4)+' · '+(Number.isFinite(x.value)?'verbunden':x.error||'kein Messwert');card.append(label);$('extraTiles').append(card)}
  let active=(s.channels||[]).filter(x=>x.enabled).length,found=s.found||[];$('sensorSummary').textContent=found.length+' Fühler erkannt · '+active+' Kanäle aktiviert';$('sensorOverview').textContent=found.length+' Fühler erkannt · '+active+' aktiviert';
  let rows=[];for(let x of found){let assigned=(s.channels||[]).filter(c=>c.bus===x.bus&&c.rom.toUpperCase()===x.rom.toUpperCase()).map(c=>c.name+(c.enabled?' (aktiv)':' (aus)')).join(', ');rows.push(['IO'+(x.bus?5:4)+' · '+x.rom,(Number.isFinite(x.value)?fmt(x.value)+' °C':'Warte auf Messwert')+' · '+(assigned||'noch nicht aktiviert')])}
  if(!rows.length)rows.push(['Keine DS18B20 erkannt','DQ an IO4 oder IO5 sowie 3V3, GND und Pull-up prüfen']);table($('sensorDiscovery'),rows);$('scanSensors').disabled=!!s.busy;

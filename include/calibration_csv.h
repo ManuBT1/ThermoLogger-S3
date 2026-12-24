@@ -12,9 +12,9 @@ inline std::string change(long t,unsigned long seq,const char* channel,float bef
 }
 // The history has a single FIFO writer. A retry can only concern its tail.
 // Complete torn writes by appending the missing bytes, including the newline.
-template<class FS> bool append(FS& fs,const char* path,const std::string& line){
+template<class FS> bool append(FS& fs,const char* path,const std::string& line,const char* columns=header){
  if(line.empty()||line.back()!='\n'||line.size()>112)return false;
- std::string h=header, suffix;
+ std::string h=columns, suffix;
  auto f=fs.open(path,"a");
  if(!f)return false;
  size_t size=f.size();

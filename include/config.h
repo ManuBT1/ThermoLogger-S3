@@ -6,7 +6,7 @@
 #include "sensor_policy.h"
 struct ExtraSensorConfig {bool enabled;int bus;String rom,name;float offset;ExtraSensorConfig(bool en=false,int b=0,String r="",String n="",float off=0):enabled(en),bus(b),rom(r),name(n),offset(off){}};
 struct Config {
- String waterName="Wasser",airName="Außenluft";
+ String waterName="Fühler 1",airName="Fühler 2";
  bool waterEnabled=true,airEnabled=true;
  String waterRom,airRom;
  ExtraSensorConfig extra[sensor_policy::EXTRA_COUNT];

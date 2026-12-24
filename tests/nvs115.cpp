@@ -31,7 +31,17 @@ struct State{bool sd;};
 State getState(){return {disk.ready};}
 #include "config_functions.inc"
 int main(){
- Config c;c.offW=-0.25;c.offA=1;c.extra[5].offset=2;
+ Config c;
+ clockOK=false;assert(!saveConfig(c,2,"old","new"));clockOK=true;
+ prefs.fail=true;assert(!saveConfig(c,2,"old","new"));prefs.fail=false;
+ assert(saveConfig(c,2,"old","new"));assert(saveConfig(c));
+ flushCalibration();assert(disk.bytes.empty());
+ disk.ready=true;prefs.fail=true;flushCalibration();auto swapped=disk.bytes;
+ assert(swapped.find("epoch_utc;sequence;channel;old_rom;new_rom\n")==0);
+ assert(swapped.find(";1;2;old;new\n")!=String::npos);
+ prefs.fail=false;flushCalibration();assert(disk.bytes==swapped);
+ disk.ready=false;disk.bytes.clear();prefs.value="{}";
+ c.offW=-0.25;c.offA=1;c.extra[5].offset=2;
  clockOK=false;assert(!saveConfig(c)&&prefs.value=="{}");clockOK=true;
  prefs.fail=true;assert(!saveConfig(c)&&cfg.offW==0);prefs.fail=false;
  assert(saveConfig(c));String nv=prefs.value;
