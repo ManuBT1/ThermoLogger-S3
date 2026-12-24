@@ -13,14 +13,23 @@ points=[[start+i*600+300,12+2*math.cos(i/25),6-3*math.sin(i/23),62+4*math.cos(i/
 rows='epoch;ds1;ds2;ds3;ds4;ds5;ds6;t;rh;dew;abs;t;rh;dew;abs\n'+''.join(
     f'{start+(i+1)*600};{15+2*math.sin(i/9)};;;;;;20;{53+4*math.cos(i/16)};9;8;;;;\n' for i in range(144))
 downloads=[]
+requests=[]
+config=dict(waterName='Vorlauf',airName='Außen',offW=1.5,extraSensors=[dict(rom='',bus=0,enabled=False,offset=0,name='') for i in range(6)])
+sensors=dict(waterRom='2800000000000001',airRom='2800000000000002',found=[dict(rom='2800000000000003',pin=4,bus=0,online=True,value=16.5)])
 def mock(route):
     url=route.request.url
     if '/api/' not in url:
         return route.fulfill(content_type='text/html; charset=utf-8',body=html)
+    if 'date=replacements' in url:
+        return route.fulfill(content_type='text/csv',body=f'header\n{start+1234};1;1;2800000000000004;2800000000000001\n')
+    if '/api/sensors/replace' in url:
+        requests.append(route.request.post_data_json)
+        config.update(waterRom=requests[-1]['to'],offW=0)
+        return route.fulfill(json={'saved':True})
     if '/api/download' in url:
         downloads.append(url)
         return route.fulfill(content_type='text/csv',body=rows if 'extra=1' in url else 'epoch;interval;w;a;wl;wh;al;ah;rh;dew\n'+str(start+600)+';10;12;6;;;;;67;4\n')
-    data={'status':status,'rtc':{'good':True},'history':{'from':start,'to':start+86400,'step':600,'points':points}}
+    data={'sensors':sensors,'config':config,'status':status,'rtc':{'good':True},'history':{'from':start,'to':start+86400,'step':600,'points':points}}
     route.fulfill(json=data.get(url.split('/')[-1].split('?')[0],{}))
 
 with sync_playwright() as pw:
@@ -33,6 +42,11 @@ with sync_playwright() as pw:
     p.set_default_timeout(4000)
     legend=p.locator('#legend button')
     expect(legend).to_have_count(2)
+    expect(legend.first).to_contain_text('Wasser · 12,00 °C')
+    expect(p.locator('#additional small')).to_contain_text('Fühler 1 ersetzt')
+    status['water']=0
+    p.evaluate('refresh()')
+    expect(legend.first).to_contain_text('0,00 °C')
     p.locator('#moreCharts').tap()
     for i in [2,4,11,13]:
         p.locator(f'#curveOptions input[value="{i}"]').check()
@@ -65,6 +79,13 @@ with sync_playwright() as pw:
     p.locator('#moreCharts').tap()
     p.locator('#cancelCurves').tap()
     expect(p.locator('#curvePicker')).to_be_hidden()
+    p.locator('#dashSensors').click()
+    expect(p.locator('#sensorCards h2').first).to_have_text('Fühler 1')
+    p.on('dialog',lambda dialog:dialog.accept())
+    p.locator('#sensorCards summary').first.click()
+    p.locator('#sensorCards details button').first.click()
+    expect(p.locator('#sensor_water_offset')).to_have_value('0')
+    assert requests==[dict(number=1,**{'from':sensors['waterRom']},to=sensors['found'][0]['rom'])]
     assert not errors,errors
     browser.close()
     print('Touch selection, overlaid curves, independent legend toggles, time change and rotation OK')
