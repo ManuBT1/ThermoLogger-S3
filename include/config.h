@@ -6,6 +6,8 @@
 #include "sensor_policy.h"
 struct ExtraSensorConfig {bool enabled;int bus;String rom,name;float offset;ExtraSensorConfig(bool en=false,int b=0,String r="",String n="",float off=0):enabled(en),bus(b),rom(r),name(n),offset(off){}};
 struct Config {
+ // RGB per logical DS18B20 slot. -1 follows the current browser theme.
+ int probeColors[8]={-1,-1,-1,-1,-1,-1,-1,-1};
  String waterName="Fühler 1",airName="Fühler 2";
  bool waterEnabled=true,airEnabled=true;
  String waterRom,airRom;
@@ -21,7 +23,12 @@ struct Config {
  int dashboard=33554431,statistics=262143;
  int port=1883;
 };
+inline void colorJson(JsonObject j,const Config& c){
+ JsonArray colors=j.createNestedArray("probeColors");
+ for(int color:c.probeColors)colors.add(color);
+}
 inline void configJson(JsonObject j,const Config& c,bool secrets){
+ colorJson(j,c);
  j["waterName"]=c.waterName;j["airName"]=c.airName;j["waterEnabled"]=c.waterEnabled;j["airEnabled"]=c.airEnabled;
  j["waterRom"]=c.waterRom;j["airRom"]=c.airRom;
  JsonArray extra=j.createNestedArray("extraSensors");for(const auto& s:c.extra){JsonObject x=extra.createNestedObject();x["enabled"]=s.enabled;x["bus"]=s.bus;x["rom"]=s.rom;x["name"]=s.name;x["offset"]=s.offset;}
@@ -32,6 +39,16 @@ inline void configJson(JsonObject j,const Config& c,bool secrets){
 #undef PUT
 }
 inline bool updateConfig(JsonObjectConst j,Config& c){
+ if(j.containsKey("probeColors")){
+  JsonArrayConst colors=j["probeColors"].as<JsonArrayConst>();
+  if(colors.size()!=8)return false;
+  for(int i=0;i<8;i++){
+   if(!colors[i].is<int>())return false;
+   int color=colors[i].as<int>();
+   if(color< -1||color>0xffffff)return false;
+   c.probeColors[i]=color;
+  }
+ }
  if(j.containsKey("extraSensors")){
   if(!j["extraSensors"].is<JsonArrayConst>())return false;JsonArrayConst a=j["extraSensors"].as<JsonArrayConst>();if(a.size()!=sensor_policy::EXTRA_COUNT)return false;
   for(int i=0;i<sensor_policy::EXTRA_COUNT;i++){if(!a[i].is<JsonObjectConst>())return false;auto x=a[i].as<JsonObjectConst>();if(!x["enabled"].is<bool>()||!x["bus"].is<int>()||!x["rom"].is<String>()||!x["name"].is<String>()||!x["offset"].is<float>())return false;c.extra[i]={x["enabled"].as<bool>(),x["bus"].as<int>(),x["rom"].as<String>(),x["name"].as<String>(),x["offset"].as<float>()};}

@@ -6,6 +6,7 @@ Die Einträge sind nach Version absteigend sortiert. **GitHub-Stand** bezeichnet
 
 ## 1.1.7 · Testversion auf Basis von 1.1.6
 
+- Unter „Sensoren“ lässt sich pro Fühler eine Farbe für Kachelrand, Legende und Verlauf speichern. „Standard“ nutzt die Farben des gewählten Modus. Die Farbe bleibt beim Austausch erhalten.
 - Unter „Aktuelle Werte“ öffnet jede Kachel ihren Einzelverlauf. „Zurück zur Auswahl“ stellt die vorherige Ansicht wieder her. Der Hell-Dunkel-Schalter speichert die Einstellung im Browser.
 
 - Die acht DS18B20-Messkanäle heißen in der Verwaltung Fühler 1 bis 8. Vorhandene Namen bleiben erhalten. Die bisherigen Spalten Wasser, Luft und ds1 bis ds6 entsprechen in dieser Reihenfolge den Nummern 1 bis 8. Die thermische Analyse nutzt weiterhin Kanal 1 für Wasser und Kanal 2 für Luft.

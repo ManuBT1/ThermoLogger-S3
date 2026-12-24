@@ -25,6 +25,7 @@ jobs:
       - run: node tests/channels117.cjs
       - run: pip install platformio==6.1.18
       - run: pio run -e s3_cam
+      - run: g++ -std=c++11 -Itests/stubs -Iinclude -I.pio/libdeps/s3_cam/ArduinoJson/src tests/sensor_test.cpp -o /tmp/probes && /tmp/probes
       - name: Simulate NVS with the firmware persistence functions
         run: |
           sed -n '/^bool saveConfig(/,/^struct Acc /p' src/main.cpp | sed '$d;s/String(i+1)/std::to_string(i+1)/g' > /tmp/config_functions.inc
