@@ -86,6 +86,9 @@ with sync_playwright() as pw:
     p.locator('#sensorCards details button').first.click()
     expect(p.locator('#sensor_water_offset')).to_have_value('0')
     assert requests==[dict(number=1,**{'from':sensors['waterRom']},to=sensors['found'][0]['rom'])]
+    status['sd']=False
+    p.reload()
+    expect(legend.first).to_contain_text('0,00 °C')
     assert not errors,errors
     browser.close()
     print('Touch selection, overlaid curves, independent legend toggles, time change and rotation OK')

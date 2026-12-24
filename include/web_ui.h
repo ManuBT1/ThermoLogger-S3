@@ -189,8 +189,9 @@ function legendLabel([name,unit,value]){
  return name+' · '+(Number.isFinite(value)?fmt(value)+' '+unit:'—');
 }
 function updateLegend(connected=true){
- const rows=metricsFor(state);
- for(const b of $('legend').querySelectorAll('button[data-metric]'))b.textContent=connected?legendLabel(rows[b.dataset.metric]):rows[b.dataset.metric][0]+' · —';
+ const rows=metricsFor(state),buttons=[...$('legend').querySelectorAll('button[data-metric]')];
+ if(connected&&buttons.map(b=>b.dataset.metric).join(',')!==curveIds().join(','))return renderLegend();
+ for(const b of buttons)b.textContent=connected?legendLabel(rows[b.dataset.metric]):rows[b.dataset.metric][0]+' · —';
 }
 function renderLegend(){
  const root=$('legend'),rows=metricsFor(state);
@@ -355,7 +356,7 @@ $('saveDiagnosis').onclick=async()=>{try{let data={status:await api('/api/status
 setInterval(()=>{if(!$('system').hidden)refreshHardware().catch(e=>msg(e.message,true))},1000);
 
 let sensorEditors=[],sensorManagerLoaded=false,sensorManagerLoading=false,sensorManagerDirty=false,sensorSignature='',lastRTC={};
-function showTab(tab){for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab==='dash'&&series)redrawCurves();if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
+function showTab(tab){for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
 function sensorRows(config,s){
  let rows=[{key:'water',name:config.waterName||'Fühler 1',enabled:config.waterEnabled!==false,bus:0,rom:config.waterRom||'',effectiveRom:s.waterRom||'',offset:config.offW||0,primary:true},{key:'air',name:config.airName||'Fühler 2',enabled:config.airEnabled!==false,bus:1,rom:config.airRom||'',effectiveRom:s.airRom||'',offset:config.offA||0,primary:true}];
  for(let i=0;i<6;i++)rows.push({key:'extra'+i,index:i,...(config.extraSensors?.[i]||{enabled:false,bus:0,rom:'',name:'',offset:0}),primary:false});
