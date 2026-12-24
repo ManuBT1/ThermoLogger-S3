@@ -16,6 +16,7 @@ struct String:std::string{
  void toLowerCase(){}
  long toInt(){return atol(c_str());}
 };
+void event(const std::string&){}
 enum {UPLOAD_FILE_START,UPLOAD_FILE_WRITE,UPLOAD_FILE_END,UPLOAD_FILE_ABORTED};
 using esp_ota_handle_t=int;
 struct esp_partition_t{size_t size=0x330000;const char* label="ota_1";} dest;
