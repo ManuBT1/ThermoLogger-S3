@@ -13,11 +13,11 @@ bool validCurveArray(JsonVariantConst value,bool optional,uint32_t& mask){
  if(value.isNull())return optional;
  if(!value.is<JsonArrayConst>())return false;
  JsonArrayConst values=value.as<JsonArrayConst>();
- if(values.size()>18)return false;
+ if(values.size()>25)return false;
  for(JsonVariantConst v:values){
   if(!v.is<int>())return false;
   int i=v.as<int>();
-  if(i<0||i>=18||(mask&(1UL<<i)))return false;
+  if(i<0||i>=25||(mask&(1UL<<i)))return false;
   mask|=1UL<<i;
  }
  return true;

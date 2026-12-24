@@ -35,8 +35,8 @@ input[type=color]{padding:3px;width:62px;height:42px;cursor:pointer}
 <div role="status" id="curveNote"></div>
 <div class="row" id="legend" role="group" aria-label="Zeitreihen ein- und ausblenden"></div>
 <small>Zum Aus- oder Einblenden auf einen Namen tippen.</small>
-<canvas id="chart" aria-label="Temperaturverlauf in Grad Celsius"></canvas><div id="tip"></div><div id="additional"></div>
-<details><summary>Hilfe zu den Kurven</summary><p>Wähle den Zeitraum und tippe auf „Anzeigen“. Über „Weitere Kurven anzeigen“ kannst du aktive Fühler und Messwerte ergänzen. Kurven gleicher Einheit teilen sich ein Diagramm.</p><p>Durchgestrichene Namen sind ausgeblendet. Erneutes Tippen zeigt die Kurve wieder. Die Aufzeichnung läuft unverändert weiter.</p><p>Fehlt ein Fühler? Prüfe unter „Sensoren“ seine Zuordnung oder aktiviere unter „Einstellungen“ den passenden Feuchtesensor. Fehlende Messwerte bleiben als Lücken sichtbar.</p></details></article></section>
+<div id="axisInfo" class="muted"></div><div style="overflow-x:auto"><canvas style="touch-action:pan-x pan-y" id="chart" aria-label="Messwertverlauf"></canvas></div><div id="tip"></div><div id="additional"></div>
+<details><summary>Hilfe zu den Kurven</summary><p>Wähle den Zeitraum und tippe auf „Anzeigen“. Über „Weitere Kurven anzeigen“ kannst du aktive Fühler und Messwerte ergänzen. Temperatur steht links, relative Luftfeuchte rechts auf einer Skala von 0 bis 100 %. Weitere Einheiten erhalten jeweils eine eigene Skala rechts. Kurven gleicher Einheit teilen sich eine Skala.</p><p>Durchgestrichene Namen sind ausgeblendet. Erneutes Tippen zeigt die Kurve wieder. Die Aufzeichnung läuft unverändert weiter.</p><p>Fehlt ein Fühler? Prüfe unter „Sensoren“ seine Zuordnung oder aktiviere unter „Einstellungen“ den passenden Feuchtesensor. Fehlende Messwerte bleiben als Lücken sichtbar.</p></details></article></section>
 <section id="analysis" hidden><article><h2>Abkühlprognose</h2><p class="muted" id="modelInfo">Noch keine Modelldaten.</p><div class="row"><label>Angenommene Außenluft (°C) <input id="scenario" type="number" step="0.5" placeholder="Aktueller Wert"></label><button id="predict">Berechnen</button></div><canvas id="forecast"></canvas><div id="forecastResult"></div><p class="muted">Szenario bei konstanter Außenluft, ohne explizite Sonne, Wind, Wasserzuflüsse oder Eisbildung. Keine Wettervorhersage.</p></article><article><h2>Heizbedarfsabschätzung</h2><div id="heating"></div><small>Empirischer Wärmeverlustkoeffizient; kein Nachweis zur Heizungsdimensionierung.</small></article></section>
 <section id="reports" hidden><article><h2>Statistischer Tagesbericht</h2><div class="row"><input type="date" id="reportDate"><label>Von <select id="reportStart"></select></label><label>Bis <select id="reportStop"></select></label><button id="loadReport">Anzeigen</button><button id="reportCsv">CSV exportieren</button></div><div id="reportBody"></div><div id="probeReport"></div></article><article><h2>Monats- und Jahresvergleich</h2><div class="row"><label>Von <input type="date" id="reportFrom"></label><label>Bis <input type="date" id="reportTo"></label><button id="compare">Vergleichen / CSV</button></div><div id="compareBody"></div><small>Es werden vorhandene Tagesberichte einzeln geladen. Maximal 366 Tage.</small></article></section>
 <section id="files" hidden><article><h2>Rohdaten / CSV</h2><div class="row"><button id="refreshFiles">Dateiliste laden</button><a href="/api/download?date=events">Ereignisprotokoll</a><a href="/api/download?date=calibration-history">Offsetänderungen (CSV)</a><a href="/api/download?date=replacements">Fühlertausch (CSV)</a></div><div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
@@ -123,8 +123,8 @@ async function extraRows(day){
  if(!r.ok)throw Error('Zusatzdaten konnten nicht geladen werden');
  return (await r.text()).split('\n').slice(1).map(l=>l.trim().split(';').map(v=>v===''?NaN:Number(v))).filter(r=>r.length===15&&Number.isFinite(r[0]));
 }
-const darkPalette=['#64c5f6','#ffb866','#72e9b5','#e6a3ff','#ff858c','#c3de64','#ef91bc','#4ee4df','#a5abff','#fac977','#75e29c','#8ab7ff','#f2dc59','#caacff','#ffa38c','#ffd36b','#77d1cf','#ffabb1','#64c5f6','#64c5f6','#64c5f6','#64c5f6','#72e9b5','#e6a3ff','#ffb866'];
-const lightPalette=['#03639a','#994600','#007752','#762cb0','#b52637','#5c7400','#a5256a','#006e70','#4245b1','#925200','#227741','#1c59a0','#866000','#65378f','#ae4521','#875900','#007479','#ad3464',...Array(7).fill('#03639a')];
+const darkPalette=['#64c5f6','#ffb866','#72e9b5','#e6a3ff','#ff858c','#c3de64','#ef91bc','#4ee4df','#a5abff','#fac977','#75e29c','#8ab7ff','#f2dc59','#caacff','#ffa38c','#ffd36b','#77d1cf','#ffabb1','#ffd179','#d2a2eb','#9fb0ff','#79dad5','#ff8bd2','#c9adff','#ffada0'];
+const lightPalette=['#03639a','#994600','#007752','#762cb0','#b52637','#5c7400','#a5256a','#006e70','#4245b1','#925200','#227741','#1c59a0','#866000','#65378f','#ae4521','#875900','#007479','#ad3464','#936100','#885089','#3546b6','#006369','#b51672','#6e50ae','#ad3337'];
 let palette=darkPalette;
 function probeIndex(i){return i<2?i:i>=4&&i<10?i-2:-1}
 function rgbHex(n){return '#'+n.toString(16).padStart(6,'0')}
@@ -162,7 +162,7 @@ $('restoreView').onclick=()=>{
 };
 function isHidden(i){return solo===null?hiddenCurves.has(i):soloHidden}
 
-let selectedCurves=null,solo=null,soloHidden=false,hiddenCurves=new Set(),curveJob=0,lastChartSave=null,curvesLoaded=false,curveSaveQueue=Promise.resolve();const curveStoreKey='thermologger.curves.v1';try{const saved=JSON.parse(localStorage.getItem(curveStoreKey)||'null');if(Array.isArray(saved?.selected))selectedCurves=new Set(saved.selected.filter(i=>Number.isInteger(i)&&i>=0&&i<18));if(Array.isArray(saved?.hidden))hiddenCurves=new Set(saved.hidden.filter(i=>Number.isInteger(i)&&i>=0&&i<18));}catch(e){}
+let selectedCurves=null,solo=null,soloHidden=false,hiddenCurves=new Set(),curveJob=0,lastChartSave=null,curvesLoaded=false,curveSaveQueue=Promise.resolve();const curveStoreKey='thermologger.curves.v1';try{const saved=JSON.parse(localStorage.getItem(curveStoreKey)||'null');if(Array.isArray(saved?.selected))selectedCurves=new Set(saved.selected.filter(i=>Number.isInteger(i)&&i>=0&&i<25));if(Array.isArray(saved?.hidden))hiddenCurves=new Set(saved.hidden.filter(i=>Number.isInteger(i)&&i>=0&&i<25));}catch(e){}
 function persistCurves(){
  const data={selected:selectedCurves?[...selectedCurves]:null,hidden:[...hiddenCurves]};
  try{localStorage.setItem(curveStoreKey,JSON.stringify(data))}catch(e){}
@@ -171,20 +171,20 @@ function persistCurves(){
 }
 async function loadSavedCurves(){
  const saved=await api('/api/curves');
- selectedCurves=Array.isArray(saved.selected)?new Set(saved.selected.filter(i=>Number.isInteger(i)&&i>=0&&i<18)):null;
- hiddenCurves=new Set(Array.isArray(saved.hidden)?saved.hidden.filter(i=>Number.isInteger(i)&&i>=0&&i<18):[]);
+ selectedCurves=Array.isArray(saved.selected)?new Set(saved.selected.filter(i=>Number.isInteger(i)&&i>=0&&i<25)):null;
+ hiddenCurves=new Set(Array.isArray(saved.hidden)?saved.hidden.filter(i=>Number.isInteger(i)&&i>=0&&i<25):[]);
  curvesLoaded=true;
 }
 function curveIds(){
  if(solo!==null)return [solo];
  const rows=metricsFor(state);
- return ordered(state).filter(i=>i<18&&(i<2||rows[i][3])&&(selectedCurves?selectedCurves.has(i):i<2&&visible(i)));
+ return ordered(state).filter(i=>i<25&&(i<2||rows[i][3])&&(selectedCurves?selectedCurves.has(i):i<2&&visible(i)));
 }
 function openPicker(){
  const box=$('curveOptions'),rows=metricsFor(state),ids=curveIds();
  box.replaceChildren();
  for(const i of ordered(state)){
-  if(i>=18||i>=2&&!rows[i][3])continue;
+  if(i>=25||i>=2&&!rows[i][3])continue;
   const label=document.createElement('label'),check=document.createElement('input');
   label.className='check';check.type='checkbox';check.value=String(i);
   check.checked=ids.includes(i);
@@ -212,44 +212,46 @@ $('applyCurves').onclick=async()=>{
 };
 $('cancelCurves').onclick=closePicker;
 $('curveSettings').onclick=()=>showTab('settings');
+function curveAxes(lines,points){
+ const axes=new Map();
+ lines.forEach(({unit,color},i)=>{
+  if(!axes.has(unit))axes.set(unit,{unit,color,lo:Infinity,hi:-Infinity,count:0});
+  const axis=axes.get(unit);
+  axis.count++;
+  for(const row of points){
+   const v=row[i+1];
+   if(Number.isFinite(v)){axis.lo=Math.min(axis.lo,v);axis.hi=Math.max(axis.hi,v)}
+  }
+ });
+ for(const a of axes.values()){
+  if(a.unit==='%'){a.lo=0;a.hi=100;a.precision=0;continue}
+  if(!Number.isFinite(a.lo)){a.lo=0;a.hi=1}
+  const padding=Math.max((a.hi-a.lo)*.06,a.lo===a.hi?1:.001);
+  const step=Math.pow(10,Math.floor(Math.log10((a.hi-a.lo+2*padding)/5)));
+  a.lo=Math.floor((a.lo-padding)/step)*step;
+  a.hi=Math.ceil((a.hi+padding)/step)*step;
+  a.precision=Math.max(1,Math.min(5,1-Math.floor(Math.log10((a.hi-a.lo)/5))));
+ }
+ return [...axes.values()].sort((a,b)=>{
+  const rank=u=>u==='°C'?0:u==='%'?1:2;
+  return rank(a.unit)-rank(b.unit);
+ });
+}
 function redrawCurves(){
  if(!series)return;
- const rows=metricsFor(state),ids=curveIds(),plots=$('additional');
- plots.replaceChildren();
- $('tip').textContent='Diagramm berühren, um Messwerte abzulesen.';
- for(const unit of ['°C','%','g/m³','K','kWh/K','K/h','hPa']){
-  const group=ids.filter(i=>rows[i][1]===unit);
-  const active=group.filter(i=>!isHidden(i));
-  let canvas=$('chart'),tip=$('tip');
-  if(unit==='°C'){
-   canvas.hidden=tip.hidden=!group.length;
-   if(!group.length)continue;
-  }else{
-   if(!group.length)continue;
-   const h=document.createElement('h3');
-   h.textContent=unit==='%'?'Relative Luftfeuchte (%)':unit==='g/m³'?'Absolute Feuchte (g/m³)':rows[group[0]][0]+' ('+unit+')';
-   canvas=document.createElement('canvas');canvas.setAttribute('aria-label',h.textContent);
-   tip=document.createElement('div');tip.className='muted';plots.append(h,canvas,tip);
-  }
-  const lines=active.map(i=>({label:rows[i][0],color:lineColor(i)}));
-  const points=series.points.map((r,k)=>[r[0],...active.map(i=>i<2?r[i+1]:series.extra?.[i]?.[k])]);
-  draw(canvas,{...series,points,unit,lines,tip});
-  if(unit==='°C'){
-   if(series.swapError)tip.textContent='Tauschprotokoll nicht verfügbar.';
-   const ctx=canvas.getContext('2d');
-   ctx.save();ctx.textAlign='left';ctx.setLineDash([4,4]);
-   for(const swap of series.swaps||[]){
-    const id=swap.number<=2?swap.number-1:swap.number+1;
-    if(!active.includes(id))continue;
-    const x=43+(swap.time-series.from)/(series.to-series.from)*(canvas.clientWidth-55);
-    ctx.strokeStyle=ctx.fillStyle=lineColor(id);ctx.beginPath();ctx.moveTo(x,15);ctx.lineTo(x,canvas.clientHeight-30);ctx.stroke();
-    ctx.fillText('↻ '+swap.number,x,12);
-    const note=document.createElement('small');note.textContent=dateText(swap.time)+' · Fühler '+swap.number+' ersetzt · '+swap.from+' → '+swap.to;
-    plots.append(note);
-   }
-   ctx.restore();
-  }
+ const rows=metricsFor(state),active=curveIds().filter(i=>!isHidden(i));
+ const lines=active.map(i=>({label:rows[i][0],color:lineColor(i),unit:rows[i][1]}));
+ const points=series.points.map((r,k)=>[r[0],...active.map(i=>i<2?r[i+1]:series.extra?.[i]?.[k])]);
+ const tip=$('tip'),canvas=$('chart'),notes=$('additional');
+ notes.replaceChildren();
+ tip.textContent=series.swapError?'Tauschprotokoll nicht verfügbar.':'Diagramm berühren, um Messwerte abzulesen.';
+ const swaps=(series.swaps||[]).filter(s=>active.includes(s.number<=2?s.number-1:s.number+1));
+ for(const swap of swaps){
+  const note=document.createElement('small');
+  note.textContent=dateText(swap.time)+' · Fühler '+swap.number+' ersetzt · '+swap.from+' → '+swap.to;
+  notes.append(note);
  }
+ draw(canvas,{...series,points,lines,tip,swaps});
 }
 function legendLabel([name,unit,value]){
  return name+' · '+(Number.isFinite(value)?fmt(value)+' '+unit:'—');
@@ -278,10 +280,11 @@ function renderLegend(){
 }
 async function loadCurves(){
  const job=++curveJob,s=series,ids=curveIds(),note=$('curveNote');
- renderLegend();redrawCurves();
+ renderLegend();
  note.textContent=ids.length?'':'Über „Weitere Kurven anzeigen“ Messwerte auswählen.';
  if(!s.extra)s.extra={};
  if(ids.includes(2)&&!s.extra[2])s.extra[2]=s.points.map(r=>r[3]);
+ redrawCurves();
  const missing=ids.filter(i=>i>=2&&!s.extra?.[i]);
  if(!missing.length)return;
  note.textContent='Lade zusätzliche Messwerte …';
@@ -370,7 +373,85 @@ $('install').onclick=async()=>{
 };
 
 async function refresh(){try{const oldColors=state.probeColors;state=await api('/api/status');if(JSON.stringify(oldColors)!==JSON.stringify(state.probeColors)&&series){renderLegend();redrawCurves()}if(!curvesLoaded){try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();updateLegend();try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(1)}if(!$('analysis').hidden)predict()}catch(e){updateLegend(false);$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}}
-function draw(canvas,data,forecast=false){if(!data||canvas.clientWidth<10)return;const ratio=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;canvas.width=w*ratio;canvas.height=h*ratio;let ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);canvas.onpointerdown=canvas.onpointermove=null;let p=data.points,lines=data.lines||[{color:lineColor(0)},{color:lineColor(1)}],values=p.flatMap(r=>r.slice(1)).filter(Number.isFinite);ctx.font='11px system-ui';ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--muted');if(!values.length){ctx.fillText(lines.length?'Keine Messdaten im Zeitraum':'Alle Kurven ausgeblendet',12,25);return}let lo=Math.floor(Math.min(...values)-.2),hi=Math.ceil(Math.max(...values)+.2);if(hi-lo<2)hi=lo+2;let x0=43,x1=w-12,y0=15,y1=h-30;let xx=t=>x0+(t-data.from)/(data.to-data.from)*(x1-x0),yy=v=>y1-(v-lo)/(hi-lo)*(y1-y0);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--line');for(let i=0;i<=5;i++){let v=lo+(hi-lo)*i/5,y=yy(v);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.fillText(fmt(v,1)+(data.unit?'':'°'),3,y+4)}let ticks=w<360?1:w<540?2:4;for(let i=0;i<=ticks;i++){let t=data.from+(data.to-data.from)*i/ticks;let label=forecast?Math.round(t)+' h':new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit'}).format(new Date(t*1000));ctx.textAlign=i===0?'left':i===ticks?'right':'center';ctx.fillText(label,xx(t),h-8)}ctx.textAlign='left';for(let col=1;col<=lines.length;col++){ctx.strokeStyle=lines[col-1].color;ctx.lineWidth=2;ctx.beginPath();let open=false;for(let r of p){if(!Number.isFinite(r[col])){open=false;continue}let x=xx(r[0]),y=yy(r[col]);if(open)ctx.lineTo(x,y);else ctx.moveTo(x,y);open=true}ctx.stroke();if(p.filter(r=>Number.isFinite(r[col])).length===1){let r=p.find(r=>Number.isFinite(r[col]));ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(xx(r[0])-2,yy(r[col])-2,4,4)}}canvas.onpointermove=e=>{if(forecast)return;let t=data.from+(e.offsetX-x0)/(x1-x0)*(data.to-data.from);let r=p[Math.max(0,Math.min(p.length-1,Math.floor((t-data.from)/data.step)))];if(r)data.tip.textContent=[dateText(r[0]),...lines.map((l,i)=>l.label+' '+fmt(r[i+1])+' '+data.unit)].join(' · ')};canvas.onpointerdown=canvas.onpointermove;}
+function draw(canvas,data,forecast=false){
+ if(!data||canvas.parentElement.clientWidth<10)return;
+ const p=data.points,lines=data.lines||[0,1].map(i=>({color:lineColor(i),unit:'°C'}));
+ const axes=curveAxes(lines,p),right=axes.filter(a=>a.unit!=='°C');
+ const ctx=canvas.getContext('2d'),css=getComputedStyle(document.documentElement);
+ const muted=css.getPropertyValue('--muted'),grid=css.getPropertyValue('--line');
+ ctx.font='12px system-ui';
+ for(const a of axes){
+  a.width=Math.ceil(Math.max(...[a.unit==='%'?'% r. F.':a.unit,fmt(a.lo,a.precision),fmt(a.hi,a.precision)].map(s=>ctx.measureText(s).width)))+15;
+ }
+ const x0=axes.find(a=>a.unit==='°C')?.width||10,margin=right.reduce((n,a)=>n+a.width,8);
+ if(!forecast){
+  canvas.style.minWidth=(x0+margin+165)+'px';
+  const names=axes.map(a=>a.unit==='°C'?'Links: Temperatur (°C)':a.unit==='%'?'Rechts: relative Luftfeuchte (%)':'Rechts: '+a.unit);
+  canvas.setAttribute('aria-label','Messwertverlauf. '+names.join('. '));
+  $('axisInfo').textContent=names.join(' · ');
+ }
+ const w=canvas.clientWidth,h=canvas.clientHeight,ratio=devicePixelRatio||1;
+ if(w<10)return;
+ canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio);
+ canvas.onpointerdown=canvas.onpointermove=null;
+ ctx.font='12px system-ui';ctx.fillStyle=muted;
+ if(!lines.length){ctx.fillText('Alle Kurven ausgeblendet',12,25);return}
+ const x1=w-margin,y0=30,y1=h-30;
+ const xx=t=>x0+(t-data.from)/(data.to-data.from)*(x1-x0);
+ ctx.strokeStyle=grid;
+ for(let j=0;j<=5;j++){
+  const y=y1-(y1-y0)*j/5;
+  ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+ }
+ let edge=x1;
+ for(const a of axes){
+  const left=a.unit==='°C',x=left?x0:edge,label=x+(left?-6:6);
+  if(!left)edge+=a.width;
+  ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
+  ctx.textAlign=left?'right':'left';ctx.fillStyle=a.count===1?a.color:muted;
+  ctx.font='bold 11px system-ui';ctx.fillText(a.unit==='%'?'% r. F.':a.unit,label,14);
+  ctx.font='12px system-ui';ctx.fillStyle=muted;
+  for(let j=0;j<=5;j++)ctx.fillText(fmt(a.lo+(a.hi-a.lo)*j/5,a.precision),label,y1-(y1-y0)*j/5+4);
+ }
+ const ticks=Math.max(1,Math.min(5,Math.floor((x1-x0)/115)));
+ const dateFmt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ ctx.font='11px system-ui';
+ for(let i=0;i<=ticks;i++){
+  const t=data.from+(data.to-data.from)*i/ticks;
+  ctx.textAlign=i===0?'left':i===ticks?'right':'center';
+  ctx.fillText(forecast?Math.round(t)+' h':dateFmt.format(new Date(t*1000)),xx(t),h-8);
+ }
+ ctx.textAlign='left';ctx.lineWidth=2;
+ let hasData=false;
+ lines.forEach((line,i)=>{
+  const a=axes.find(axis=>axis.unit===line.unit);
+  ctx.strokeStyle=ctx.fillStyle=line.color;ctx.beginPath();
+  let open=false;
+  for(let k=0;k<p.length;k++){
+   const v=p[k][i+1];
+   if(!Number.isFinite(v)){open=false;continue}
+   const x=xx(p[k][0]),y=y1-(v-a.lo)/(a.hi-a.lo)*(y1-y0);
+   if(open)ctx.lineTo(x,y);
+   else{ctx.moveTo(x,y);if(!Number.isFinite(p[k+1]?.[i+1]))ctx.fillRect(x-2,y-2,4,4)}
+   open=hasData=true;
+  }
+  ctx.stroke();
+ });
+ if(!hasData){ctx.fillStyle=muted;ctx.fillText('Keine Messdaten im Zeitraum',x0+5,y0+22);return}
+ if(forecast)return;
+ ctx.lineWidth=1;ctx.setLineDash([4,4]);
+ for(const swap of data.swaps){
+  const x=xx(swap.time);
+  ctx.strokeStyle=ctx.fillStyle=lineColor(swap.number<=2?swap.number-1:swap.number+1);
+  ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
+  ctx.fillText('↻ '+swap.number,Math.min(x,x1-22),14);
+ }
+ canvas.onpointerdown=canvas.onpointermove=e=>{
+  if(e.offsetX<x0||e.offsetX>x1)return;
+  const r=p[Math.min(p.length-1,Math.floor((e.offsetX-x0)/(x1-x0)*(data.to-data.from)/data.step))];
+  if(r)data.tip.textContent=[dateText(r[0]),...lines.map((l,i)=>l.label+' '+fmt(r[i+1])+' '+l.unit)].join(' · ');
+ };
+}
 async function loadReplacements(data){
  data.swaps=[];
  try{

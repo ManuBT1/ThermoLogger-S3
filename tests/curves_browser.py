@@ -53,7 +53,8 @@ with sync_playwright() as pw:
     p.locator('#applyCurves').tap()
     expect(legend).to_have_count(6)
     p.wait_for_function('series.extra?.[4][0]===15 && series.extra[2][0]===66')
-    expect(p.locator('#additional canvas')).to_have_count(2)
+    expect(p.locator('#additional canvas')).to_have_count(0)
+    expect(p.locator('#axisInfo')).to_have_text('Links: Temperatur (°C) · Rechts: relative Luftfeuchte (%) · Rechts: g/m³')
     assert len(downloads)==1
     before=p.locator('#chart').evaluate('c=>c.toDataURL()')
     legend.nth(1).tap()

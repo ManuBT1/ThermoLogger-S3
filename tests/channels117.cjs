@@ -41,3 +41,9 @@ for(let id=0;id<25;id++){
 }
 scope.solo=null;assert.deepEqual([...scope.curveIds()],[0,5]);assert(scope.isHidden(5));
 console.log('25 individual curves, derived values and saved selection OK');
+const axes=vm.runInNewContext(js.slice(js.indexOf('function curveAxes('),js.indexOf('function redrawCurves('))+';curveAxes');
+const mixed=axes(['g/m³','%','°C','%','hPa'].map(unit=>({unit})),[[1,8,35,-6,77,1020],[2,9,null,1,80,1030]]);
+assert.equal(mixed.map(x=>x.unit).join(','),'°C,%,g/m³,hPa');
+assert.equal(mixed[1].lo,0);assert.equal(mixed[1].hi,100);assert.equal(mixed[1].count,2);
+assert(mixed[0].lo< -6&&mixed[0].hi<3&&mixed[2].hi<10&&mixed[3].lo>1000);
+console.log('Independent scales and shared relative humidity axis OK');

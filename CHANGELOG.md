@@ -6,6 +6,7 @@ Die Einträge sind nach Version absteigend sortiert. **GitHub-Stand** bezeichnet
 
 ## 1.1.7 · Testversion auf Basis von 1.1.6
 
+- Der Messwertverlauf zeigt alle Kurven im selben Diagramm. Temperatur steht links, relative Luftfeuchte und weitere Einheiten rechts.
 - Unter „Sensoren“ lässt sich pro Fühler eine Farbe für Kachelrand, Legende und Verlauf speichern. „Standard“ nutzt die Farben des gewählten Modus. Die Farbe bleibt beim Austausch erhalten.
 - Unter „Aktuelle Werte“ öffnet jede Kachel ihren Einzelverlauf. „Zurück zur Auswahl“ stellt die vorherige Ansicht wieder her. Der Hell-Dunkel-Schalter speichert die Einstellung im Browser.
 
