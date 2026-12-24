@@ -27,7 +27,7 @@
 #include "thermal.h"
 #include "web_ui.h"
 
-constexpr char VERSION[]="1.1.5";
+constexpr char VERSION[]="1.1.6";
 constexpr char TZ[]="CET-1CEST,M3.5.0,M10.5.0/3";
 constexpr time_t VALID_EPOCH=1704067200; // 2024-01-01
 constexpr time_t MAX_EPOCH=2145916799; // 2037; Arduino 2.x time_t compatibility
@@ -190,7 +190,8 @@ void loggerTask(void*){
  }else{slot=0;aw=Acc();aa=Acc();ah=Acc();ad=Acc();for(auto& x:channels)x=Acc();for(auto& x:rawTemps)x=Acc();}
  serviceSensorScan(converting);
  if(!converting&&ms-lastRequest>=uint32_t(c.measure)*1000){lastRequest=ms;dsW.requestTemperatures();dsA.requestTemperatures();conversion=millis();converting=true;}
- if(converting&&ms-conversion>=800){converting=false;float w=c.waterEnabled?readRom(dsW,effectiveRom(c,0)):NAN,a=c.airEnabled?readRom(dsA,effectiveRom(c,1)):NAN,rh=NAN;readExtraSensors(c);
+ // Sample time after both requests. The loop timestamp may predate conversion.
+ if(converting&&uint32_t(millis()-conversion)>=800U){converting=false;float w=c.waterEnabled?readRom(dsW,effectiveRom(c,0)):NAN,a=c.airEnabled?readRom(dsA,effectiveRom(c,1)):NAN,rh=NAN;readExtraSensors(c);
  float ch[14];
  {Lock g(stateMu);for(int i=0;i<6;i++){ch[i]=sensors.extra[i].value;if(slot)rawTemps[i+2].add(sensors.extra[i].raw);}}
  for(int b=0;b<2;b++){

@@ -4,6 +4,10 @@
 
 Die Einträge sind nach Version absteigend sortiert. **GitHub-Stand** bezeichnet das Datum des verlinkten Commits. Ein gesondertes Veröffentlichungsdatum ist für diese Einträge nicht belegt.
 
+## 1.1.6 · Testversion
+
+Der Logger wartet nach dem Messbefehl auf beiden 1-Wire-Bussen mindestens 800 ms, bevor er die DS18B20 ausliest. Ein älterer Zeitstempel konnte die Wartezeit überspringen. Kalibrierwerte und Messdateien bleiben unverändert.
+
 ## 1.1.5 · Veröffentlicht am 23.12.2026
 
 **Kalibrierung und CSV-Export**

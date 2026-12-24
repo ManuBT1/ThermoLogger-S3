@@ -1,0 +1,57 @@
+name: Firmware 1.1.6 build
+on:
+  push:
+    branches: ['fix/1.1.6-sensor-timing']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tests/conversion116.py
+      - run: g++ -std=c++11 -Wall -Werror tests/cal115.cpp -o /tmp/cal115 && /tmp/cal115
+      - run: node tests/export115.js
+      - run: pip install platformio==6.1.18
+      - run: pio run -e s3_cam
+      - name: Simulate NVS with the firmware persistence functions
+        run: |
+          sed -n '/^bool saveConfig(/,/^struct Acc /p' src/main.cpp | sed '$d;s/String(i+1)/std::to_string(i+1)/g' > /tmp/config_functions.inc
+          g++ -std=c++11 -I/tmp -I.pio/libdeps/s3_cam/ArduinoJson/src tests/nvs115.cpp -o /tmp/nvs115
+          /tmp/nvs115
+      - uses: actions/checkout@v4
+        with:
+          ref: b9192ae3d3e9f0f7b62ddb3ddd8ff198dd3e33a8
+          path: fallback
+          persist-credentials: false
+      - run: pio run -d fallback -e s3_cam
+      - name: Check both ESP32-S3 OTA images
+        run: |
+          mkdir ota
+          cp .pio/build/s3_cam/firmware.bin ota/ThermoLogger-S3-1.1.6.bin
+          cp fallback/.pio/build/s3_cam/firmware.bin ota/ThermoLogger-S3-1.1.5.bin
+          cd ota
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          for v in ['1.1.5','1.1.6']:
+              data=Path(f'ThermoLogger-S3-{v}.bin').read_bytes()
+              assert 65536 <= len(data) <= 0x330000
+              assert data[0]==0xe9 and int.from_bytes(data[12:14],'little')==9
+              assert data[23]==1 and hashlib.sha256(data[:-32]).digest()==data[-32:]
+              assert b'ThermoLogger-S3/rollback-v1/8MB' in data and v.encode()+b'\0' in data
+              print(v,len(data))
+          PY
+          sha256sum *.bin | tee SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThermoLogger-1.1.6-OTA
+          path: ota/
+          if-no-files-found: error
