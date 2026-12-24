@@ -16,6 +16,8 @@ jobs:
         with:
           python-version: '3.11'
       - run: python tests/conversion116.py
+      - run: node tests/patch_1_1_3_test.cjs
+      - run: node tests/patch_1_1_4_test.cjs
       - run: g++ -std=c++11 -Wall -Werror tests/cal115.cpp -o /tmp/cal115 && /tmp/cal115
       - run: node tests/export115.js
       - run: pip install platformio==6.1.18

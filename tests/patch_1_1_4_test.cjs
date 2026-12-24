@@ -7,12 +7,13 @@ const html=fs.readFileSync('include/web_ui.h','utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 assert(script,'Embedded browser script missing');
 new vm.Script(script,{filename:'thermologger-1.1.4.js'});
-assert(main.includes('VERSION[]="1.1.4"'));
+assert(main.includes('VERSION[]="1.1.6"'));
 for(const path of [
   'web.on("/api/curves",HTTP_GET,curvesGet)',
   'web.on("/api/curves",HTTP_POST,curvesPost)',
-  'handleWeb();serviceTrial();'
+  'handleWeb();', 'serviceTrial();'
 ])assert(main.includes(path),`Missing firmware integration: ${path}`);
+assert.match(main, /void loop\(\)\{[^}]*handleWeb\(\);.*?serviceTrial\(\);/s);
 assert(main.includes('prefs.getString("config","")!=out'),'NVS config must be read back');
 assert(ota.includes('if(!healthy()){trialHealthySince=0;return;}'),'Unhealthy firmware must never be confirmed');
 assert(ota.includes('uint32_t(now-trialHealthySince)<5000'),'Health must persist before confirmation');
