@@ -19,3 +19,25 @@ for(const scan of [found,found.slice().reverse()]){
 env.fetch=async()=>({ok:true,text:async()=>'header\n123;3;8;2800000000000000;2800000000000001\n124;4;1;AA;B'});
 const data={from:120,to:150};
 env.loadReplacements(data).then(()=>{assert.equal(data.swaps.length,1);assert.equal(data.swaps[0].number,8);console.log('Legend, bus changes, offline slot, spare probe, CSV OK')});
+const fn=js.slice(js.indexOf('function derived('),js.indexOf('async function additional('));
+const derived=vm.runInNewContext(fn+';derived');
+const windowRows=[];
+for(let n=0;n<5;n++){
+ const row=[3600*n,10,20+n,8,0,0,0,0,50,0,120,120,120,120,2];
+ assert.equal(derived(18,row,[]),12+n);
+ assert.equal(derived(19,row,[]),2.326);
+ const slope=derived(20,row,windowRows);
+ if(n>=3)assert.equal(slope,1);
+ else assert(Number.isNaN(slope));
+ assert(derived(22,row,[])>4);
+ assert(derived(24,row,[])>0);
+}
+const scope={state:{},selectedCurves:new Set([0,5]),hiddenCurves:new Set([5]),ordered:()=>[0,1,5],metricsFor:()=>Array(25).fill(['','','',true]),visible:()=>true,solo:null,soloHidden:false};
+vm.runInNewContext(['curveIds','isHidden'].map(name=>js.match(new RegExp('function '+name+'\\([^)]*\\)\\{[^}]*\\}'))[0]).join('\n'),scope);
+for(let id=0;id<25;id++){
+ scope.solo=id;
+ assert.deepEqual([...scope.curveIds()],[id]);
+ assert(!scope.isHidden(id));
+}
+scope.solo=null;assert.deepEqual([...scope.curveIds()],[0,5]);assert(scope.isHidden(5));
+console.log('25 individual curves, derived values and saved selection OK');
