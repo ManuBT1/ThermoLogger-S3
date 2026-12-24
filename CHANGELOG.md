@@ -4,6 +4,15 @@
 
 Die Einträge sind nach Version absteigend sortiert. **GitHub-Stand** bezeichnet das Datum des verlinkten Commits. Ein gesondertes Veröffentlichungsdatum ist für diese Einträge nicht belegt.
 
+## 1.1.7 · Testversion auf Basis von 1.1.6
+
+- Die acht DS18B20-Messkanäle heißen in der Verwaltung Fühler 1 bis 8. Vorhandene Namen bleiben erhalten. Die bisherigen Spalten Wasser, Luft und ds1 bis ds6 entsprechen in dieser Reihenfolge den Nummern 1 bis 8. Die thermische Analyse nutzt weiterhin Kanal 1 für Wasser und Kanal 2 für Luft.
+- Die Legende zeigt den aktuellen Messwert, auch wenn ein historischer Zeitraum ausgewählt ist. Ein Strich steht für einen fehlenden Wert.
+- Für einen Austausch den neuen Fühler am bisherigen Bus anschließen, die Suche starten und einen aktuellen Rohwert abwarten. Unter dem bisherigen Kanal „Fühler ersetzen“ öffnen, die freie Adresse wählen und bestätigen. Den Ersatz vorher nicht als eigenen Kanal aktivieren. Nummer, Aktivierung, Name und Historie bleiben erhalten. Die Korrektur startet bei 0 K.
+- Ein anderer IO-Anschluss ändert bei gleicher ROM-Adresse die Kanalnummer nicht. Für die Erkennung die Suche starten oder den nächsten Scan abwarten.
+- Ein Austausch erfordert gültige Gerätezeit. Das Gerät puffert das Protokoll im NVS und schreibt es auf SD in replacements.csv (UTC in Sekunden, Sequenz, Kanalnummer, alte und neue ROM). Nach der Übertragung sind die Markierungen beim nächsten Laden des Diagramms sichtbar. Vor einem Downgrade den Export prüfen.
+- Abgeschlossene Intervalle bleiben unverändert. Im laufenden Intervall verwirft der betroffene Kanal die bisherigen Teilwerte, damit kein Mittelwert aus zwei Fühlern entsteht. Fehlende Werte werden nicht rekonstruiert.
+
 ## 1.1.6 · Testversion
 
 Der Logger wartet nach dem Messbefehl auf beiden 1-Wire-Bussen mindestens 800 ms, bevor er die DS18B20 ausliest. Ein älterer Zeitstempel konnte die Wartezeit überspringen. Kalibrierwerte und Messdateien bleiben unverändert.

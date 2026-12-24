@@ -16,6 +16,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python tests/conversion116.py
+      - run: python tests/replace117.py
       - run: python tests/ota_test.py
       - run: node tests/patch_1_1_3_test.cjs
       - run: node tests/patch_1_1_4_test.cjs
