@@ -1,0 +1,1 @@
+c823fc55ab4c32dea6fba8d04c32fd109f18de653281cf090ad7b61dd728c384  ThermoLogger-S3-1.1.6.bin
