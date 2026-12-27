@@ -54,7 +54,7 @@ template<class R> std::string values(const R& row){
  std::string out=b;
  for(int i=0;i<10;i++){
   float corrected=i==0?row.w:i==1?row.a:i<8?row.channels[i-2]:row.channels[i==8?6:10];
-  float off=i<8?row.offsets[i]:0;
+  float off=row.offsets[i];
   if(std::isfinite(corrected)&&std::isfinite(row.raw[i]))
    snprintf(b,sizeof b,";%.6f;%.9g;%.6f",row.raw[i],off,corrected);
   else snprintf(b,sizeof b,";;%.9g;",off);

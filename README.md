@@ -1,3 +1,11 @@
+# ThermoLogger S3 · 1.1.8 (OTA-Kandidat)
+
+[OTA-Anleitung, Checkliste und Einschränkungen](docs/OTA-1.1.8.md) · [GitHub Actions](https://github.com/ManuBT1/ThermoLogger-S3/actions/workflows/firmware-118-check.yml) · [Änderungsprotokoll](CHANGELOG.md)
+
+Der neue Stand enthält die überarbeitete echte Geräteoberfläche mit Standortwetter, Heizkurve, Bivalenzanzeige, Sensorverwaltung und reduzierter Zeichenauflösung. Die GitHub-Action baut die S3-App-BIN und Rückfall-BIN mit SHA-256. Die Online-/Heizungsberechnung läuft im Browser und steuert keine Anlage. Die Hardwareabnahme bleibt offen. Der frühere 1.1.5-Stand ist nachfolgend archiviert.
+
+---
+
 # ThermoLogger S3 · 1.1.5
 
 Temperaturlogger für den ESP32-S3 mit Weboberfläche, SD-Aufzeichnung und Kalibrierungshistorie.

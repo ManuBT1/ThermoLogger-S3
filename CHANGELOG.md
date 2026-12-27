@@ -4,6 +4,15 @@
 
 Die Einträge sind nach Version absteigend sortiert. **GitHub-Stand** bezeichnet das Datum des verlinkten Commits. Ein gesondertes Veröffentlichungsdatum ist für diese Einträge nicht belegt.
 
+## 1.1.8 · OTA-Kandidat
+
+- Reale Geräteoberfläche aus der Testumgebung übernommen (ohne simulierte Daten und Test-Schalter).
+- Zwei mitlaufende Einstellungsbuttons, Hilfetexte und Sensor-Aktivierung getrennt von Dashboard-Anzeige.
+- DHT22 IO15: Name, Temperatur/Feuchte-Anzeige, gültigkeitsgeprüfte Korrekturen und bestätigter Austausch bei gleicher Messreihe. Temperatur-Rohwerte und Korrekturen im bestehenden CSV-Format; Änderungshistorie bleibt im persistenten Puffer.
+- Online-Wetter, auswählbare Flussmessstellen, Heizgrenztemperatur mit Presets/Freieingabe, Steilheit und Parallelverschiebung als Regler, thermische Leistung, Bivalenzschwellen getrennt nach Luft/Wasser. Soll/Ist aus Archiv, Vorlauffühler frei zuordnen.
+- Auflösung der Dashboard-Zeichnung an die verfügbare Breite angepasst. Fehlende Messwerte und vorhandene Extremwerte bleiben sichtbar; physisches Archiv unverändert. Online-Werte getrennt von Messdaten.
+- GitHub CI mit Hosttests, OTA-Abbildprüfung, Rückfall-BIN 1.1.7 und Browserregression. GKD-CORS, Hardwareabnahme und automatische Rückkehr am Gerät sind separat zu prüfen.
+
 ## 1.1.7 · Testversion auf Basis von 1.1.6
 
 - Der Messwertverlauf zeigt alle Kurven im selben Diagramm. Temperatur steht links, relative Luftfeuchte und weitere Einheiten rechts.

@@ -19,6 +19,8 @@ struct Config {
  bool humidity=false,rgb=true,ntp=true,ota=false,mqtt=false,predAlarm=true;
  String name="ThermoLogger-S3",apPass,adminPass,mode="ap",ssid,wifiPass,broker,mqttUser,mqttPass,topic="thermologger";
  bool dhtIn=false,dhtOut=false,webOta=false,haControl=false;
+ float offInT=0,offInH=0,offOutT=0,offOutH=0;
+ int dhtGenIn=0,dhtGenOut=0;
  String inside="Innen",outside="Außen",displayOrder="ABCDEFGHIJKLMNOPQRSTUVWXY";
  int dashboard=33554431,statistics=262143;
  int port=1883;
@@ -34,7 +36,7 @@ inline void configJson(JsonObject j,const Config& c,bool secrets){
  JsonArray extra=j.createNestedArray("extraSensors");for(const auto& s:c.extra){JsonObject x=extra.createNestedObject();x["enabled"]=s.enabled;x["bus"]=s.bus;x["rom"]=s.rom;x["name"]=s.name;x["offset"]=s.offset;}
 #define PUT(x) j[#x]=c.x
  PUT(sdMode);PUT(sdProfile);PUT(sdMHz);PUT(spiClk);PUT(spiMiso);PUT(spiMosi);PUT(spiCs);PUT(rgbPin);PUT(rgbType);PUT(rgbOrder);PUT(rgbBrightness);
- PUT(measure);PUT(interval);PUT(alarmDelay);PUT(offW);PUT(offA);PUT(offH);PUT(volume);PUT(target);PUT(cop);PUT(airWarn);PUT(airFrost);PUT(waterWarn);PUT(waterCritical);PUT(waterFrost);PUT(waterHyst);PUT(airHyst);PUT(humidity);PUT(rgb);PUT(ntp);PUT(ota);PUT(mqtt);PUT(predAlarm);PUT(name);PUT(mode);PUT(ssid);PUT(broker);PUT(mqttUser);PUT(topic);PUT(port);PUT(dhtIn);PUT(dhtOut);PUT(webOta);PUT(haControl);PUT(inside);PUT(outside);PUT(displayOrder);PUT(dashboard);PUT(statistics);
+ PUT(measure);PUT(interval);PUT(alarmDelay);PUT(offW);PUT(offA);PUT(offH);PUT(volume);PUT(target);PUT(cop);PUT(airWarn);PUT(airFrost);PUT(waterWarn);PUT(waterCritical);PUT(waterFrost);PUT(waterHyst);PUT(airHyst);PUT(humidity);PUT(rgb);PUT(ntp);PUT(ota);PUT(mqtt);PUT(predAlarm);PUT(name);PUT(mode);PUT(ssid);PUT(broker);PUT(mqttUser);PUT(topic);PUT(port);PUT(dhtIn);PUT(dhtOut);PUT(offInT);PUT(offInH);PUT(offOutT);PUT(offOutH);PUT(dhtGenIn);PUT(dhtGenOut);PUT(webOta);PUT(haControl);PUT(inside);PUT(outside);PUT(displayOrder);PUT(dashboard);PUT(statistics);
  if(secrets){PUT(apPass);PUT(adminPass);PUT(wifiPass);PUT(mqttPass);}
 #undef PUT
 }
@@ -57,7 +59,7 @@ inline bool updateConfig(JsonObjectConst j,Config& c){
  GET(waterName);GET(airName);GET(waterEnabled);GET(airEnabled);
  GET(waterRom);GET(airRom);
  GET(sdMode);GET(sdProfile);GET(sdMHz);GET(spiClk);GET(spiMiso);GET(spiMosi);GET(spiCs);GET(rgbPin);GET(rgbType);GET(rgbOrder);GET(rgbBrightness);
- GET(measure);GET(interval);GET(alarmDelay);GET(offW);GET(offA);GET(offH);GET(volume);GET(target);GET(cop);GET(airWarn);GET(airFrost);GET(waterWarn);GET(waterCritical);GET(waterFrost);GET(waterHyst);GET(airHyst);GET(humidity);GET(rgb);GET(ntp);GET(ota);GET(mqtt);GET(predAlarm);GET(name);GET(mode);GET(ssid);GET(broker);GET(mqttUser);GET(topic);GET(port);GET(dhtIn);GET(dhtOut);GET(webOta);GET(haControl);GET(inside);GET(outside);GET(displayOrder);GET(dashboard);GET(statistics);
+ GET(measure);GET(interval);GET(alarmDelay);GET(offW);GET(offA);GET(offH);GET(volume);GET(target);GET(cop);GET(airWarn);GET(airFrost);GET(waterWarn);GET(waterCritical);GET(waterFrost);GET(waterHyst);GET(airHyst);GET(humidity);GET(rgb);GET(ntp);GET(ota);GET(mqtt);GET(predAlarm);GET(name);GET(mode);GET(ssid);GET(broker);GET(mqttUser);GET(topic);GET(port);GET(dhtIn);GET(dhtOut);GET(offInT);GET(offInH);GET(offOutT);GET(offOutH);GET(dhtGenIn);GET(dhtGenOut);GET(webOta);GET(haControl);GET(inside);GET(outside);GET(displayOrder);GET(dashboard);GET(statistics);
 #undef GET
 #define SECRET(x) if(j.containsKey(#x)){if(!j[#x].is<String>())return false;String s=j[#x].as<String>();if(s.length())c.x=s;}
  SECRET(apPass);SECRET(adminPass);SECRET(wifiPass);SECRET(mqttPass);
@@ -69,6 +71,8 @@ inline bool updateConfig(JsonObjectConst j,Config& c){
   if(n<0||n>=25||(used&(1u<<n)))return false;
   used|=1u<<n;
  }
+ for(float x:{c.offInT,c.offInH,c.offOutT,c.offOutH})if(!std::isfinite(x)||abs(x)>15)return false;
+ if(c.dhtGenIn<0||c.dhtGenOut<0||c.dhtGenIn>1000000||c.dhtGenOut>1000000)return false;
  if(!c.inside.length()||!c.outside.length()||c.inside.length()>32||c.outside.length()>32)return false;
  if(c.sdMode=="external_spi")for(int pin:{c.spiClk,c.spiMiso,c.spiMosi,c.spiCs})
   if((c.dhtIn&&pin==15)||(c.dhtOut&&pin==16))return false;

@@ -25,32 +25,421 @@ input[type=color]{padding:3px;width:62px;height:42px;cursor:pointer}
 .swatches button[data-rgb]{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--rgb)}
 .swatches button[aria-pressed=true]{outline:2px solid var(--text);outline-offset:2px}
 .tile .value{display:block}
-</style></head><body><header><div><h1 id="device">ThermoLogger S3</h1><small>Thermisches Monitoring · Offline</small></div><div id="connection" class="muted">Verbindung …</div><button id="themeSwitch" type="button" role="switch" aria-label="Dunkelmodus" aria-checked="true">Dunkel</button></header><nav id="nav"><button data-tab="dash" class="active">Übersicht</button><button data-tab="analysis">Analyse</button><button data-tab="reports">Tagesberichte</button><button data-tab="files">Messdaten</button><button data-tab="sensors">Sensoren</button><button data-tab="settings">Einstellungen</button><button data-tab="system">System</button></nav><main>
+</style><style>:root{--bg:#0b131e;--panel:#131f2e;--line:#29394a;--text:#f1f6fc;--muted:#a8b8cb;--alt:#1b2b3d;--focus:#50dfc8;--accent:#50dfc8;--wash:#163438;--shadow:0 6px 18px #0209111c}
+:root[data-theme=light]{--bg:#f3f6fa;--panel:white;--line:#d5dfe9;--text:#132639;--muted:#526781;--alt:#edf2f7;--focus:#006e65;--accent:#006e65;--wash:#dff5f0;--shadow:0 4px 14px #14334b08}
+body{font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header,nav,footer{max-width:1232px;padding-inline:28px}
+button,input,select,#moreCharts{background:var(--alt);border:1px solid var(--line);font-size:14px;min-height:40px;padding:8px 13px;color:var(--text);border-radius:9px;max-width:100%}
+button,#moreCharts{font-weight:550;transition:background .16s,border-color .16s,box-shadow .16s;cursor:pointer}
+button:hover,#moreCharts:hover,summary:hover{border-color:var(--focus);color:var(--focus)}
+button.primary,[data-theme=light] button.primary{background:#44dfc5;color:#092723;border-color:transparent;font-weight:650}
+button.primary:hover{background:#6cebd6;color:#082c26}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+svg{vertical-align:middle;flex-shrink:0;pointer-events:none}
+header{padding-block:22px 14px}
+.brand,.tools,.dashhead,.chartHead,.periods,.chartTools,#nav button,#moreCharts,#helpOpen,#dataOpen,#dateButton,.tileIcons,footer,.quick{display:flex;align-items:center;gap:9px}
+.brand{gap:12px}
+h1{font-size:22px;letter-spacing:-.7px}
+h2{font-size:20px;letter-spacing:-.5px}
+h3{font-size:16px}
+.badge,.eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.3px;color:var(--focus)}
+.badge{padding:4px 8px;border-radius:6px;letter-spacing:.7px;background:var(--wash)}
+#themeSwitch,#helpOpen{min-height:40px;background:transparent}
+#themeSwitch{min-width:94px;justify-content:center}
+#themeSwitch:before{color:var(--focus)}
+#nav{flex-wrap:nowrap;overflow-x:auto;border-bottom:1px solid var(--line);gap:22px;scrollbar-width:thin}
+#nav button{color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;white-space:nowrap;min-width:max-content;border-radius:0;padding:13px 3px 12px}
+#nav button:is(.active,:hover){color:var(--focus);background:none;border-color:var(--focus)}
+main{padding-top:26px}
+#message:empty,#extraTiles:empty,#curveNote:empty,#additional:empty{display:none}
+#message:not(:empty),.hint{padding:10px 15px;background:var(--wash);border-radius:10px;margin-bottom:16px}
+.dashhead,.quick{justify-content:space-between;flex-wrap:wrap}
+.dashhead h2{font-size:29px;letter-spacing:-1px;margin:2px 0}
+#dataOpen,#dateButton,footer button{border:0;background:transparent;color:var(--muted);padding-inline:0}
+#dataOpen:hover,#dateButton:hover,footer button:hover{color:var(--focus)}
+.instruction,#tip,#axisInfo,#heatTip,small,.quick p{font-size:13px;color:var(--muted)}
+.instruction{margin:0 0 17px}
+#tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+#tiles .tile{display:flex;flex-direction:column;justify-content:flex-start;background:var(--panel);box-shadow:var(--shadow);border-radius:15px;padding:16px 15px 9px;min-height:160px;gap:0;overflow:hidden}
+.tile:after{display:none}
+#tiles .tile:hover{outline:none;border-color:var(--swatch);color:var(--text)}
+.tileIcons{width:100%;justify-content:space-between;color:var(--swatch);margin-bottom:10px}
+.tileIcons svg:last-child{color:var(--muted);width:15px}
+.tile small{font-weight:500;line-height:1.3;padding:0;min-height:18px}
+.tile .value{color:var(--text);letter-spacing:-1px;font-size:clamp(23px,2.25vw,30px);margin:2px 0 8px;line-height:1.35;font-weight:650}
+.unit{font-size:16px;color:var(--muted);letter-spacing:0;font-weight:450}
+.spark{color:var(--swatch);width:100%;height:37px;display:block;margin:auto 0 0}
+article,dialog{padding:22px;border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px}
+#historyPanel{margin-top:20px}
+#historyPanel:focus{outline:none}
+.chartHead,.chartTools{flex-wrap:wrap;justify-content:space-between}
+#historyPanel .chartHead h2{font-size:21px}
+.periods{gap:2px;background:var(--bg);border-radius:10px;padding:3px}
+.periods button{background:transparent;border:0;color:var(--muted);min-height:34px;padding:6px 12px}
+.periods button[aria-pressed=true]{background:var(--wash);color:var(--focus)}
+.chartTools{margin:5px 0 10px}
+#moreCharts{background:none;color:var(--focus);text-decoration:none;padding:6px 10px;min-height:36px}
+#dateFields,#curvePicker{background:var(--bg);border-radius:10px;padding:16px;margin:10px 0}
+#dateFields{align-items:flex-end}
+#dateFields label{display:grid;gap:5px;font-size:13px}
+#legend{gap:8px;margin:8px 0 14px}
+#legend button{background:none;min-height:36px;display:inline-flex;align-items:center;gap:8px;font-size:13px;border-radius:8px}
+#legend button:before{content:'';display:block;flex-shrink:0;width:9px;height:9px;border-radius:50%;background:var(--swatch)}
+#legend button[aria-pressed=false]:before{background:var(--muted)}
+#axisInfo{margin:0 0 6px}
+#chart,#heatChart{height:310px}
+#tip,#heatTip{padding-block:8px}
+#historyPanel details,.sensor-card details,#heat details:not(.hint){border-top:1px solid var(--line);margin-top:8px;padding-top:5px}
+summary{font-size:14px;line-height:1.5;color:var(--focus);font-weight:550;min-height:38px}
+.hint{margin:14px 0;padding:2px 14px}
+.hint p,dialog p,details p{font-size:14px;max-width:72ch;line-height:1.65;margin:0 0 12px}
+.quick h2,.quick p{margin:0}
+.devices{font-size:13px;color:var(--muted);padding-block:13px}
+.devices .row{gap:16px}
+#connection{display:block;margin-top:6px}
+#fields h2{margin:26px 0 8px;border-top:1px solid var(--line);padding-top:18px}
+.formgrid{gap:17px}
+input[type=checkbox]{min-height:0;accent-color:var(--focus)}
+#sensorForm>article:last-child,#settingsActions{position:sticky;bottom:8px;z-index:2;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 0 24px #0002;padding:12px 16px}
+#sensorSaveState,#settingsSaveState{margin:0;flex:1;font-size:13px;min-width:150px}
+#sensorCards article{scroll-margin-bottom:105px}
+#sensorCards select{max-width:100%}
+p,.row>*,td,small{overflow-wrap:anywhere;min-width:0}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);width:min(540px,92vw);max-height:85dvh;margin:auto;padding:25px}
+dialog::backdrop{background:#041120a1;backdrop-filter:blur(4px)}
+dialog form{float:right}
+dialog form button{font-size:23px;line-height:1;padding:5px 12px}
+dialog details{border-top:1px solid var(--line)}
+dialog h2{padding:5px 35px 5px 0}
+dialog summary{padding:15px 0}
+#sourceDialog small{display:inline-block;margin-top:12px}
+footer{padding-block:3px 28px;gap:20px;flex-wrap:wrap;font-size:13px}
+footer span:first-child{margin-right:auto}
+@media(max-width:1090px){#tiles{grid-template-columns:repeat(3,minmax(0,1fr))}#nav{gap:15px}#tiles .tile{min-height:140px}.tile .value{font-size:26px}}
+@media(max-width:800px){#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding-bottom:10px}#nav button{padding:7px 2px;min-width:0;flex-direction:column;gap:3px;font-size:12px;border-radius:8px;border-bottom:0}#nav button.active{background:var(--wash)}main,header,nav,footer{padding-inline:14px}header{padding-block:14px}main{padding-top:18px}.badge{display:none}article{padding:16px}.dashhead h2{font-size:24px}.dashhead{gap:0}#dataOpen{font-size:12px}.chartHead{align-items:flex-start}#historyPanel .chartHead h2{font-size:19px}}
+@media(max-width:580px){#tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#tiles .tile{padding:12px 12px 6px;min-height:139px}.tile small{font-size:12px}.tile .value{font-size:24px}.tileIcons{margin-bottom:7px}.spark{height:30px}.brand{gap:7px}.brand svg{width:30px;height:30px}h1{font-size:17px;letter-spacing:-.5px}header .tools{gap:5px}#themeSwitch,#helpOpen{font-size:12px;padding:6px 8px;min-width:0;gap:4px}#helpOpen svg{width:15px}#nav button{font-size:11px}.eyebrow{font-size:10px}.instruction{font-size:12px}#dataOpen{min-height:28px;margin-bottom:5px}.periods{width:100%}.periods button{flex:1;font-size:12px;padding-inline:4px}#dateButton{font-size:12px}#moreCharts{font-size:12px;padding-inline:6px}#legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#legend button{padding:7px;line-height:1.45;font-size:12px;text-align:left}#dateFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}#dateFields input,#dateFields select{width:100%;padding-inline:5px;font-size:12px}#historyPanel{padding:13px}#chart,#heatChart{height:242px}footer{gap:8px 15px}footer span:first-child{width:100%}dialog{padding:18px}#sensorForm>article:last-child,#settingsActions{gap:7px}.quick{gap:14px}}
+.configTools{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:16px;background:var(--wash);border-radius:14px}
+.configTools .field{flex:1 1 270px;min-width:0}.configTools select{width:100%;max-width:100%}
+#fields .formgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px}
+.cfgItem{min-width:0}.cfgItem label{font-size:14px;font-weight:600;color:var(--text);line-height:1.45}
+.cfgItem input:not([type=checkbox]),.cfgItem select{width:100%;min-width:0;max-width:100%;font-weight:400}
+.cfgItem input[type=checkbox]{flex-shrink:0}.cfgItem p{font-size:13px;color:var(--muted);line-height:1.55;margin:7px 0 0}
+.noTips .cfgItem p{display:none}#settings h2{scroll-margin-top:85px}
+.heatInputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px;margin:18px 0}
+.heatInputs label,#curveForm>label{display:block;font-weight:600}
+.heatInputs input{display:block;width:100%;margin:6px 0}
+.heatInputs small{display:block;font-weight:400;color:var(--muted)}
+#curvePreview svg{width:100%;max-width:620px;display:block;margin:auto}
+#example,#designInfo{color:var(--accent);font-weight:600}
+#sampleAir{accent-color:var(--accent)}
+#weatherPanel select,#weatherPanel input,#airSource{max-width:100%;min-width:0}
+#weatherPanel .row{margin-bottom:10px}
+#weatherPanel small{color:var(--muted)}
+#weatherNow{color:var(--accent);font-weight:600}
+#wo{padding:9px 14px;background:var(--wash);color:var(--accent);border:1px solid var(--line);border-radius:10px;text-decoration:none}
+#goCooling{display:block;margin-top:12px}
+#cooling{scroll-margin-top:90px}
+#onlineSettings,#weatherPanel{scroll-margin-top:90px}
+#onlineSettings select,#onlineSettings input{max-width:100%;min-width:0}
+#weatherPanel h2,#weatherPanel h3{margin-block:0}
+#weatherPanel h3,#onlineSettings h3{font-size:16px}
+#weatherPanel .onlineGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 16px}
+.onlineCard{display:grid;align-content:space-between;gap:6px;background:var(--alt);border-radius:12px;padding:14px;min-width:0}
+.onlineCard span{font-weight:550;font-size:14px}
+.onlineCard strong{font-size:25px;line-height:1.25;color:var(--accent)}
+.onlineCard strong small{font-size:15px}
+.onlineCard small{font-size:12px}
+#weatherPanel .old{color:var(--text);font-weight:700}
+#weatherPanel .onlineActions{margin-top:12px}
+#weatherPanel #goCooling{margin:0}
+#riverStatus,#weatherNow{font-size:14px}
+@media(max-width:660px){
+#weatherPanel .onlineGrid{grid-template-columns:1fr;gap:6px}
+.onlineCard{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 6px;padding:10px}
+.onlineCard strong{grid-row:1/3;grid-column:2;font-size:20px}
+.onlineCard span{font-size:13px;overflow-wrap:anywhere}
+.onlineCard strong small{font-size:12px}
+}
+#limitPreset{display:block;width:100%;max-width:100%;margin:6px 0;font:inherit;font-weight:400}
+.heatControl{min-width:0}
+.heatInputs .heatControl input[type=range]{appearance:auto;accent-color:var(--accent);height:40px;padding:0;margin:0;border:none;background:transparent;cursor:pointer;touch-action:pan-y}
+.rangeEnds{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:-4px 0 7px}
+#curvePreview{--loadColor:#ffb65c;--bivColor:#c1a8ff}
+:root[data-theme=light] #curvePreview{--loadColor:#a54c00;--bivColor:#6742a5}
+#curvePreview svg{max-width:820px}
+.bivReadout{color:var(--bivColor);text-align:center;font-weight:600}
+#bivSource{width:100%;margin:6px 0;display:block;font:inherit;font-weight:400}
+.bivPanel,#bivDashboard{border-left:3px solid var(--accent);border-radius:8px;background:var(--alt);padding:14px 16px;margin-block:16px}
+.bivPanel strong{display:block;margin-top:6px}
+.bivPanel p{color:var(--accent);margin:5px 0}
+.bivPanel small{color:var(--muted)}
+#comboCard .check{display:flex;align-items:center;gap:10px;background:var(--alt);border-radius:12px;padding:14px;flex-wrap:wrap}
+#comboCard strong,#comboSaved{color:var(--accent)}
+#comboSaved{margin-inline:10px}
+
+#settingsActions{bottom:max(8px,env(safe-area-inset-bottom))}
+#settingsSaveState:empty{display:none}
+#settings input,#settings select,#settings button{scroll-margin-bottom:130px}
+#settingsActions button:disabled{opacity:.6;cursor:wait}
+@media(max-width:540px){#settingsActions{padding:9px}#settingsActions button{padding-inline:8px;flex:1 0 auto}#settingsSaveState{flex-basis:100%}}
+</style></head><body>
+<header>
+<div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#39d8c3"/><path d="M6 22h7l4-12 6 20 4-12 2 4h5" fill="none" stroke="#05282d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="device">ThermoLogger S3</h1><span class="badge">ESP32-S3</span></div>
+<div class="tools"><button id="helpOpen" aria-haspopup="dialog">Hilfe</button><button id="themeSwitch" type="button" role="switch" aria-label="Dunkelmodus" aria-checked="true">Dunkel</button></div>
+</header><nav id="nav"><button data-tab="dash" class="active">Übersicht</button><button data-tab="analysis">Auswertung</button><button data-tab="reports">Tagesberichte</button><button data-tab="files">Messdaten</button><button data-tab="sensors">Sensoren</button><button data-tab="settings">Einstellungen</button><button data-tab="system">System</button></nav><main>
 <div id="alarms" class="notice" hidden></div><div id="message" role="status"></div>
-<section id="dash"><article><div class="row"><strong id="sensorOverview">Sensorstatus wird geladen …</strong><button id="dashSensors">Sensoren verwalten</button><span id="rtcBadge" class="muted">RTC wird geprüft …</span></div></article><h2>Aktuelle Werte</h2><div class="grid" id="tiles"></div><div class="grid" id="extraTiles" style="margin-top:12px"></div><article id="historyPanel" tabindex="-1" style="margin-top:12px"><div class="row" style="margin-bottom:14px"><h2>Messwertverlauf</h2><button id="restoreView" hidden>Zurück zur Auswahl</button></div><div class="row"><button data-period="1">Heute</button><button data-period="7">7 Tage</button><button data-period="30">30 Tage</button><button data-period="90">90 Tage</button></div><div class="row" style="margin:10px 0"><label>Von <input type="date" id="from"></label><label>Uhrzeit <select id="fromTime"><option value="00:00">00:00</option><option value="00:15">00:15</option><option value="00:30">00:30</option><option value="00:45">00:45</option><option value="01:00">01:00</option><option value="01:15">01:15</option><option value="01:30">01:30</option><option value="01:45">01:45</option><option value="02:00">02:00</option><option value="02:15">02:15</option><option value="02:30">02:30</option><option value="02:45">02:45</option><option value="03:00">03:00</option><option value="03:15">03:15</option><option value="03:30">03:30</option><option value="03:45">03:45</option><option value="04:00">04:00</option><option value="04:15">04:15</option><option value="04:30">04:30</option><option value="04:45">04:45</option><option value="05:00">05:00</option><option value="05:15">05:15</option><option value="05:30">05:30</option><option value="05:45">05:45</option><option value="06:00">06:00</option><option value="06:15">06:15</option><option value="06:30">06:30</option><option value="06:45">06:45</option><option value="07:00">07:00</option><option value="07:15">07:15</option><option value="07:30">07:30</option><option value="07:45">07:45</option><option value="08:00">08:00</option><option value="08:15">08:15</option><option value="08:30">08:30</option><option value="08:45">08:45</option><option value="09:00">09:00</option><option value="09:15">09:15</option><option value="09:30">09:30</option><option value="09:45">09:45</option><option value="10:00">10:00</option><option value="10:15">10:15</option><option value="10:30">10:30</option><option value="10:45">10:45</option><option value="11:00">11:00</option><option value="11:15">11:15</option><option value="11:30">11:30</option><option value="11:45">11:45</option><option value="12:00">12:00</option><option value="12:15">12:15</option><option value="12:30">12:30</option><option value="12:45">12:45</option><option value="13:00">13:00</option><option value="13:15">13:15</option><option value="13:30">13:30</option><option value="13:45">13:45</option><option value="14:00">14:00</option><option value="14:15">14:15</option><option value="14:30">14:30</option><option value="14:45">14:45</option><option value="15:00">15:00</option><option value="15:15">15:15</option><option value="15:30">15:30</option><option value="15:45">15:45</option><option value="16:00">16:00</option><option value="16:15">16:15</option><option value="16:30">16:30</option><option value="16:45">16:45</option><option value="17:00">17:00</option><option value="17:15">17:15</option><option value="17:30">17:30</option><option value="17:45">17:45</option><option value="18:00">18:00</option><option value="18:15">18:15</option><option value="18:30">18:30</option><option value="18:45">18:45</option><option value="19:00">19:00</option><option value="19:15">19:15</option><option value="19:30">19:30</option><option value="19:45">19:45</option><option value="20:00">20:00</option><option value="20:15">20:15</option><option value="20:30">20:30</option><option value="20:45">20:45</option><option value="21:00">21:00</option><option value="21:15">21:15</option><option value="21:30">21:30</option><option value="21:45">21:45</option><option value="22:00">22:00</option><option value="22:15">22:15</option><option value="22:30">22:30</option><option value="22:45">22:45</option><option value="23:00">23:00</option><option value="23:15">23:15</option><option value="23:30">23:30</option><option value="23:45">23:45</option></select></label><label>Bis <input type="date" id="to"></label><label>Uhrzeit <select id="toTime"><option value="">Tagesende (00:00 Folgetag)</option><option value="00:00">00:00</option><option value="00:15">00:15</option><option value="00:30">00:30</option><option value="00:45">00:45</option><option value="01:00">01:00</option><option value="01:15">01:15</option><option value="01:30">01:30</option><option value="01:45">01:45</option><option value="02:00">02:00</option><option value="02:15">02:15</option><option value="02:30">02:30</option><option value="02:45">02:45</option><option value="03:00">03:00</option><option value="03:15">03:15</option><option value="03:30">03:30</option><option value="03:45">03:45</option><option value="04:00">04:00</option><option value="04:15">04:15</option><option value="04:30">04:30</option><option value="04:45">04:45</option><option value="05:00">05:00</option><option value="05:15">05:15</option><option value="05:30">05:30</option><option value="05:45">05:45</option><option value="06:00">06:00</option><option value="06:15">06:15</option><option value="06:30">06:30</option><option value="06:45">06:45</option><option value="07:00">07:00</option><option value="07:15">07:15</option><option value="07:30">07:30</option><option value="07:45">07:45</option><option value="08:00">08:00</option><option value="08:15">08:15</option><option value="08:30">08:30</option><option value="08:45">08:45</option><option value="09:00">09:00</option><option value="09:15">09:15</option><option value="09:30">09:30</option><option value="09:45">09:45</option><option value="10:00">10:00</option><option value="10:15">10:15</option><option value="10:30">10:30</option><option value="10:45">10:45</option><option value="11:00">11:00</option><option value="11:15">11:15</option><option value="11:30">11:30</option><option value="11:45">11:45</option><option value="12:00">12:00</option><option value="12:15">12:15</option><option value="12:30">12:30</option><option value="12:45">12:45</option><option value="13:00">13:00</option><option value="13:15">13:15</option><option value="13:30">13:30</option><option value="13:45">13:45</option><option value="14:00">14:00</option><option value="14:15">14:15</option><option value="14:30">14:30</option><option value="14:45">14:45</option><option value="15:00">15:00</option><option value="15:15">15:15</option><option value="15:30">15:30</option><option value="15:45">15:45</option><option value="16:00">16:00</option><option value="16:15">16:15</option><option value="16:30">16:30</option><option value="16:45">16:45</option><option value="17:00">17:00</option><option value="17:15">17:15</option><option value="17:30">17:30</option><option value="17:45">17:45</option><option value="18:00">18:00</option><option value="18:15">18:15</option><option value="18:30">18:30</option><option value="18:45">18:45</option><option value="19:00">19:00</option><option value="19:15">19:15</option><option value="19:30">19:30</option><option value="19:45">19:45</option><option value="20:00">20:00</option><option value="20:15">20:15</option><option value="20:30">20:30</option><option value="20:45">20:45</option><option value="21:00">21:00</option><option value="21:15">21:15</option><option value="21:30">21:30</option><option value="21:45">21:45</option><option value="22:00">22:00</option><option value="22:15">22:15</option><option value="22:30">22:30</option><option value="22:45">22:45</option><option value="23:00">23:00</option><option value="23:15">23:15</option><option value="23:30">23:30</option><option value="23:45">23:45</option></select></label><button id="loadChart">Anzeigen</button></div><div class="row"><a href="#curvePicker" id="moreCharts" aria-controls="curvePicker" aria-expanded="false">Weitere Kurven anzeigen</a></div>
+<section id="dash"><article id="weatherPanel">
+<div class="row"><div style="margin-right:auto"><div class="eyebrow">Digitale Fühler</div><h2>Online-Werte</h2></div>
+<button id="editOnline">Standort und Fluss ändern</button></div>
+<div class="row"><h3 id="weatherTitle" style="margin-right:auto">Standortwetter</h3><a id="wo" target="_blank" rel="noopener noreferrer">WetterOnline ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Außentemperatur</span><strong><b id="airOnline">—</b> <small>°C</small></strong><small id="airOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Luftfeuchte</span><strong><b id="humOnline">—</b> <small>%</small></strong><small id="humOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wind</span><strong><b id="windOnline">—</b> <small>km/h</small></strong><small id="windOnlineTime">Wird abgerufen …</small></div></div>
+<div id="weatherNow" role="status"></div>
+<div class="row"><h3 id="riverTitle" style="margin-right:auto">Fluss</h3><a id="riverLink" target="_blank" rel="noopener noreferrer">Messstelle ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Wassertemperatur</span><strong><b id="waterOnline">—</b> <small>°C</small></strong><small id="waterOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Abfluss</span><strong><b id="flowOnline">—</b> <small>m³/s</small></strong><small id="flowOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wasserstand</span><strong><b id="levelOnline">—</b> <small>cm</small></strong><small id="levelOnlineTime">Wird abgerufen …</small></div></div>
+<div id="riverStatus" role="status"></div><p id="bivDashboard" hidden></p><div class="row onlineActions"><button id="goCooling">Zur Abkühlprognose</button><button id="refreshAll">Aktualisieren</button></div>
+<small>Wettermodell von <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · GeoNames · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Flussmesswerte vom Bayerischen Landesamt für Umwelt, GKD. Alle Zeiten in deutscher Ortszeit.</small></article>
+<div class="dashhead"><div><div class="eyebrow">Lokale Messdaten</div><h2>Aktuelle Werte</h2></div>
+<button id="dataOpen" aria-haspopup="dialog">Gerätezeit</button></div>
+<div class="instruction">Tippe auf eine Kachel für den Einzelverlauf.</div><div class="grid" id="tiles"></div><div class="grid" id="extraTiles" style="margin-top:12px"></div><article id="historyPanel" tabindex="-1"><div class="chartHead"><h2>Messwertverlauf</h2><button id="restoreView" hidden>Zurück zur Auswahl</button><div class="periods"><button data-period="1">1 Tag</button><button data-period="7">7 Tage</button><button data-period="30">30 Tage</button><button data-period="90">90 Tage</button></div></div><div class="chartTools"><button id="dateButton" aria-expanded="false" aria-controls="dateFields">Zeitraum anpassen</button><a href="#curvePicker" id="moreCharts" aria-controls="curvePicker" aria-expanded="false">Kurven wählen</a></div><div class="row" id="dateFields" hidden><label>Von <input type="date" id="from"></label><label>Uhrzeit <select id="fromTime"><option value="00:00">00:00</option><option value="00:15">00:15</option><option value="00:30">00:30</option><option value="00:45">00:45</option><option value="01:00">01:00</option><option value="01:15">01:15</option><option value="01:30">01:30</option><option value="01:45">01:45</option><option value="02:00">02:00</option><option value="02:15">02:15</option><option value="02:30">02:30</option><option value="02:45">02:45</option><option value="03:00">03:00</option><option value="03:15">03:15</option><option value="03:30">03:30</option><option value="03:45">03:45</option><option value="04:00">04:00</option><option value="04:15">04:15</option><option value="04:30">04:30</option><option value="04:45">04:45</option><option value="05:00">05:00</option><option value="05:15">05:15</option><option value="05:30">05:30</option><option value="05:45">05:45</option><option value="06:00">06:00</option><option value="06:15">06:15</option><option value="06:30">06:30</option><option value="06:45">06:45</option><option value="07:00">07:00</option><option value="07:15">07:15</option><option value="07:30">07:30</option><option value="07:45">07:45</option><option value="08:00">08:00</option><option value="08:15">08:15</option><option value="08:30">08:30</option><option value="08:45">08:45</option><option value="09:00">09:00</option><option value="09:15">09:15</option><option value="09:30">09:30</option><option value="09:45">09:45</option><option value="10:00">10:00</option><option value="10:15">10:15</option><option value="10:30">10:30</option><option value="10:45">10:45</option><option value="11:00">11:00</option><option value="11:15">11:15</option><option value="11:30">11:30</option><option value="11:45">11:45</option><option value="12:00">12:00</option><option value="12:15">12:15</option><option value="12:30">12:30</option><option value="12:45">12:45</option><option value="13:00">13:00</option><option value="13:15">13:15</option><option value="13:30">13:30</option><option value="13:45">13:45</option><option value="14:00">14:00</option><option value="14:15">14:15</option><option value="14:30">14:30</option><option value="14:45">14:45</option><option value="15:00">15:00</option><option value="15:15">15:15</option><option value="15:30">15:30</option><option value="15:45">15:45</option><option value="16:00">16:00</option><option value="16:15">16:15</option><option value="16:30">16:30</option><option value="16:45">16:45</option><option value="17:00">17:00</option><option value="17:15">17:15</option><option value="17:30">17:30</option><option value="17:45">17:45</option><option value="18:00">18:00</option><option value="18:15">18:15</option><option value="18:30">18:30</option><option value="18:45">18:45</option><option value="19:00">19:00</option><option value="19:15">19:15</option><option value="19:30">19:30</option><option value="19:45">19:45</option><option value="20:00">20:00</option><option value="20:15">20:15</option><option value="20:30">20:30</option><option value="20:45">20:45</option><option value="21:00">21:00</option><option value="21:15">21:15</option><option value="21:30">21:30</option><option value="21:45">21:45</option><option value="22:00">22:00</option><option value="22:15">22:15</option><option value="22:30">22:30</option><option value="22:45">22:45</option><option value="23:00">23:00</option><option value="23:15">23:15</option><option value="23:30">23:30</option><option value="23:45">23:45</option></select></label><label>Bis <input type="date" id="to"></label><label>Uhrzeit <select id="toTime"><option value="">Tagesende (00:00 Folgetag)</option><option value="00:00">00:00</option><option value="00:15">00:15</option><option value="00:30">00:30</option><option value="00:45">00:45</option><option value="01:00">01:00</option><option value="01:15">01:15</option><option value="01:30">01:30</option><option value="01:45">01:45</option><option value="02:00">02:00</option><option value="02:15">02:15</option><option value="02:30">02:30</option><option value="02:45">02:45</option><option value="03:00">03:00</option><option value="03:15">03:15</option><option value="03:30">03:30</option><option value="03:45">03:45</option><option value="04:00">04:00</option><option value="04:15">04:15</option><option value="04:30">04:30</option><option value="04:45">04:45</option><option value="05:00">05:00</option><option value="05:15">05:15</option><option value="05:30">05:30</option><option value="05:45">05:45</option><option value="06:00">06:00</option><option value="06:15">06:15</option><option value="06:30">06:30</option><option value="06:45">06:45</option><option value="07:00">07:00</option><option value="07:15">07:15</option><option value="07:30">07:30</option><option value="07:45">07:45</option><option value="08:00">08:00</option><option value="08:15">08:15</option><option value="08:30">08:30</option><option value="08:45">08:45</option><option value="09:00">09:00</option><option value="09:15">09:15</option><option value="09:30">09:30</option><option value="09:45">09:45</option><option value="10:00">10:00</option><option value="10:15">10:15</option><option value="10:30">10:30</option><option value="10:45">10:45</option><option value="11:00">11:00</option><option value="11:15">11:15</option><option value="11:30">11:30</option><option value="11:45">11:45</option><option value="12:00">12:00</option><option value="12:15">12:15</option><option value="12:30">12:30</option><option value="12:45">12:45</option><option value="13:00">13:00</option><option value="13:15">13:15</option><option value="13:30">13:30</option><option value="13:45">13:45</option><option value="14:00">14:00</option><option value="14:15">14:15</option><option value="14:30">14:30</option><option value="14:45">14:45</option><option value="15:00">15:00</option><option value="15:15">15:15</option><option value="15:30">15:30</option><option value="15:45">15:45</option><option value="16:00">16:00</option><option value="16:15">16:15</option><option value="16:30">16:30</option><option value="16:45">16:45</option><option value="17:00">17:00</option><option value="17:15">17:15</option><option value="17:30">17:30</option><option value="17:45">17:45</option><option value="18:00">18:00</option><option value="18:15">18:15</option><option value="18:30">18:30</option><option value="18:45">18:45</option><option value="19:00">19:00</option><option value="19:15">19:15</option><option value="19:30">19:30</option><option value="19:45">19:45</option><option value="20:00">20:00</option><option value="20:15">20:15</option><option value="20:30">20:30</option><option value="20:45">20:45</option><option value="21:00">21:00</option><option value="21:15">21:15</option><option value="21:30">21:30</option><option value="21:45">21:45</option><option value="22:00">22:00</option><option value="22:15">22:15</option><option value="22:30">22:30</option><option value="22:45">22:45</option><option value="23:00">23:00</option><option value="23:15">23:15</option><option value="23:30">23:30</option><option value="23:45">23:45</option></select></label><button id="loadChart">Anzeigen</button></div>
 <div id="curvePicker" hidden>
-<strong>Kurven auswählen</strong><p>Die Auswahl wird auf dem ThermoLogger gespeichert und auch im privaten Browser nach einem Neustart wiederhergestellt. Zusatzwerte werden von der SD-Karte gelesen.</p>
+<strong>Kurven auswählen</strong><p>Wähle die Messreihen für das gemeinsame Diagramm. Die Auswahl wird am Gerät gespeichert.</p>
 <div id="curveOptions" class="formgrid"></div>
 <div class="row"><button id="applyCurves" class="primary">Auswahl übernehmen</button><button id="cancelCurves">Abbrechen</button><button id="curveSettings">Zu den Einstellungen</button></div></div>
 <div role="status" id="curveNote"></div>
 <div class="row" id="legend" role="group" aria-label="Zeitreihen ein- und ausblenden"></div>
-<small>Zum Aus- oder Einblenden auf einen Namen tippen.</small>
+
 <div id="axisInfo" class="muted"></div><div style="overflow-x:auto"><canvas style="touch-action:pan-x pan-y" id="chart" aria-label="Messwertverlauf"></canvas></div><div id="tip"></div><div id="additional"></div>
-<details><summary>Hilfe zu den Kurven</summary><p>Wähle den Zeitraum und tippe auf „Anzeigen“. Über „Weitere Kurven anzeigen“ kannst du aktive Fühler und Messwerte ergänzen. Temperatur steht links, relative Luftfeuchte rechts auf einer Skala von 0 bis 100 %. Weitere Einheiten erhalten jeweils eine eigene Skala rechts. Kurven gleicher Einheit teilen sich eine Skala.</p><p>Durchgestrichene Namen sind ausgeblendet. Erneutes Tippen zeigt die Kurve wieder. Die Aufzeichnung läuft unverändert weiter.</p><p>Fehlt ein Fühler? Prüfe unter „Sensoren“ seine Zuordnung oder aktiviere unter „Einstellungen“ den passenden Feuchtesensor. Fehlende Messwerte bleiben als Lücken sichtbar.</p></details></article></section>
-<section id="analysis" hidden><article><h2>Abkühlprognose</h2><p class="muted" id="modelInfo">Noch keine Modelldaten.</p><div class="row"><label>Angenommene Außenluft (°C) <input id="scenario" type="number" step="0.5" placeholder="Aktueller Wert"></label><button id="predict">Berechnen</button></div><canvas id="forecast"></canvas><div id="forecastResult"></div><p class="muted">Szenario bei konstanter Außenluft, ohne explizite Sonne, Wind, Wasserzuflüsse oder Eisbildung. Keine Wettervorhersage.</p></article><article><h2>Heizbedarfsabschätzung</h2><div id="heating"></div><small>Empirischer Wärmeverlustkoeffizient; kein Nachweis zur Heizungsdimensionierung.</small></article></section>
+<details><summary>Hilfe zu den Kurven</summary><p>Tippe auf die Datumsangabe, um einen eigenen Zeitraum einzustellen. Mit „Anzeigen“ übernimmst du ihn. Über „Kurven wählen“ kannst du aktive Fühler und Messwerte ergänzen. Temperatur steht links, relative Luftfeuchte rechts auf einer Skala von 0 bis 100 %. Weitere Einheiten erhalten jeweils eine eigene Skala rechts. Kurven gleicher Einheit teilen sich eine Skala.</p><p>Durchgestrichene Namen sind ausgeblendet. Erneutes Tippen zeigt die Kurve wieder. Die Aufzeichnung läuft unverändert weiter.</p><p> Eine Lücke in der Linie bedeutet, dass für den Zeitraum Messwerte fehlen.</p></details></article>
+<article class="quick"><div><h2>Heizkurve prüfen</h2><p>Wie gut folgt der gemessene Vorlauf dem Sollwert bei wechselnder Außentemperatur?</p></div><button id="goHeat" class="primary">Soll und Ist vergleichen</button></article>
+<article class="devices"><div class="row"><strong id="sensorOverview">Sensorstatus wird geladen …</strong><button id="dashSensors">Sensoren verwalten</button><span id="rtcBadge" class="muted">RTC wird geprüft …</span></div><span id="connection"></span></article>
+</section>
+<section id="analysis" hidden><article id="heat">
+<div class="row"><h2 style="margin:0 auto 0 0">Vorlauf · Soll und Ist</h2><select id="heatRange" aria-label="Zeitraum Vorlauf"><option value="1" selected>24 Stunden</option><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option></select></div>
+<p class="muted" id="heatDates"></p>
+<div class="row" id="heatLegend"><button id="sollLine" aria-pressed="true">Soll</button><button id="istLine" aria-pressed="true">Ist</button><strong id="delta"></strong></div>
+<div style="overflow-x:auto"><canvas id="heatChart"></canvas></div><div class="muted" id="heatTip"></div>
+<label class="field">Ist-Vorlauffühler<select id="heatProbe"></select></label><p id="designInfo"></p><p>Sollwerte werden aus der aufgezeichneten Außenluft berechnet. Wähle den aufgezeichneten Vorlauffühler als Istwert.</p>
+<details open><summary>Heizkurve und Auslegungspunkt</summary><form id="curveForm"><div class="heatInputs"><label>Auslegungsaußentemperatur (°C)<input id="design" type="number" step="any" min="-60" max="25" value="-12" required><small>Bei dieser Außentemperatur gilt die angegebene Heizleistung.</small></label><label>Maximaler Vorlauf (°C)<input id="maximum" type="number" step="any" min="10" max="120" value="50" required><small>Obergrenze und Ausgangswert der Heizkurve am Auslegungspunkt.</small></label><label>Maximale thermische Leistung (kW)<input id="power" type="number" step="any" min="0.001" max="1000000" value="" placeholder="Optional"><small>Für die rechte Achse hier die benötigte Heizleistung des Gebäudes am Auslegungspunkt eintragen. Das Modell rechnet linear bis 0 kW bei der Heizgrenztemperatur. Unterhalb des Auslegungspunkts steigt der Bedarf weiter.</small></label>
+<div><label>Bivalenzumschaltung<select id="bivSource">
+<option value="water" selected>Gewässertemperatur</option>
+<option value="air">Außentemperatur</option></select></label>
+<small>Für die Flusswärmepumpe in Wadendorf gilt die Wassertemperatur der gewählten Messstelle. Die Heizkurve folgt weiterhin der Außenluft.</small></div>
+<label id="waterField">Umschalttemperatur Wasser (°C)<input id="waterLimit" type="number" step="any" value="" placeholder="Optional"><small>Bei oder unter diesem Wert ist die Umschaltschwelle erreicht. Die Messstelle dient als Referenz für die Anzeige.</small></label>
+<label id="airField" hidden>Umschalttemperatur Luft (°C)<input id="bivalent" type="number" step="any" min="-60" value="" placeholder="Optional" disabled><small>Bei oder unter dieser Außentemperatur ist die Umschaltschwelle erreicht. Die Raute zeigt sie auf der Heizkurve.</small></label><div><label>Heizgrenztemperatur<select id="limitPreset">
+<option value="15" selected>15 °C (Altbau)</option>
+<option value="12">12 °C (Neubau)</option>
+<option value="10">10 °C (Niedrigenergiehaus)</option>
+<option value="custom">Eigener Wert</option></select></label>
+<label id="limitCustom" hidden>Eigener Wert (°C)<input id="footAir" type="number" step="any" inputmode="decimal" value="15" required disabled></label>
+<small>Ab dieser Außentemperatur schaltet die Heizung im Modell ab. Mit „Eigener Wert“ kannst du auch Zwischenwerte wie 13,5 °C eingeben.</small></div><label>Minimaler Vorlauf (°C)<input id="footWater" type="number" step="any" min="5" max="100" value="20" required><small>Unter diese Temperatur fällt der Sollwert im Heizbetrieb nicht.</small></label><div class="heatControl"><label>Steilheit (K/K)<input id="slope" type="number" step="any" min="0" max="20" value="1.11111111" required></label>
+<input id="slopeRange" aria-label="Steilheit (K/K) einstellen" type="range" min="0" max="3" step="0.01" value="1.11">
+<div class="rangeEnds" aria-hidden="true"><span id="slopeLow">0</span><span id="slopeHigh">3</span></div>
+<small>So viele Grad sinkt der Vorlauf je Grad Erwärmung draußen. Änderungen an den Temperaturgrenzen setzen die Steilheit auf die Verbindung der beiden Eckpunkte zurück.</small></div><div class="heatControl"><label>Parallelverschiebung (K)<input id="shift" type="number" step="any" min="-50" max="50" value="0" required></label>
+<input id="shiftRange" aria-label="Parallelverschiebung (K) einstellen" type="range" min="-10" max="10" step="0.1" value="0">
+<div class="rangeEnds" aria-hidden="true"><span id="shiftLow">-10</span><span id="shiftHigh">10</span></div>
+<small>Positive Werte erhöhen den Sollwert, negative senken ihn. Minimum und Maximum bleiben wirksam.</small></div></div><div class="bivPanel"><div class="eyebrow">Bivalenzumschaltung · Vorschau</div><strong id="bivReading"></strong><p id="bivResult" role="status"></p><small>Die Anzeige vergleicht den aktuellen Online-Wert mit der Schwelle. Sie steuert keine Anlage.</small></div><div id="curvePreview"></div><label>Außentemperatur prüfen <output id="example"></output><input type="range" id="sampleAir" step="0.1" value="0" style="width:100%"></label>
+<p id="previewText" aria-live="polite"></p><button class="primary" id="applyFoot">Anwenden</button>
+<p class="muted" id="heatFormula" role="status"></p></form></details>
+</article>
+<article id="cooling"><h2>Abkühlprognose · 72 Stunden</h2>
+<p>Modell für einen unbeheizten Wasserspeicher. Starttemperatur und Zeitkonstante können aus dem Logger übernommen oder eingegeben werden. Die Zeitkonstante gibt an, nach wie vielen Stunden bei konstanter Außenluft noch rund 37 % des ursprünglichen Temperaturunterschieds bestehen.</p>
+<div class="heatInputs">
+<label>Außenluft<select id="airSource"><option value="weather">Standortwetter</option><option value="manual">Konstante Temperatur</option></select></label>
+<label id="fixedAir" hidden>Außenluft (°C)<input id="scenario" type="number" step="any" value="0"></label>
+<label>Speicher zu Beginn (°C)<input type="number" min="0" max="100" step="any" id="startWater" placeholder="Messwert oder eingeben"></label>
+<label>Zeitkonstante (h)<input type="number" min="0.1" max="100000" step="any" id="timeConstant" placeholder="Modell oder eingeben"></label></div>
+<button id="predict">Berechnen</button><p id="modelInfo" role="status"></p>
+<div id="coolLegend"><b id="waterKey">━ Speicher</b> · <b id="airKey">━ Außenluft</b></div><canvas id="forecast"></canvas><div id="forecastResult"></div><p class="muted">Ohne Sonne, Wind, Zuflüsse oder Phasenwechsel. Die Rechnung endet bei 0 °C. Keine Prognose für die Wiesent und kein Frostschutzalarm.</p></article><article><h2>Heizbedarfsabschätzung</h2><div id="heating"></div><small>Empirischer Wärmeverlustkoeffizient; kein Nachweis zur Heizungsdimensionierung.</small></article></section>
 <section id="reports" hidden><article><h2>Statistischer Tagesbericht</h2><div class="row"><input type="date" id="reportDate"><label>Von <select id="reportStart"></select></label><label>Bis <select id="reportStop"></select></label><button id="loadReport">Anzeigen</button><button id="reportCsv">CSV exportieren</button></div><div id="reportBody"></div><div id="probeReport"></div></article><article><h2>Monats- und Jahresvergleich</h2><div class="row"><label>Von <input type="date" id="reportFrom"></label><label>Bis <input type="date" id="reportTo"></label><button id="compare">Vergleichen / CSV</button></div><div id="compareBody"></div><small>Es werden vorhandene Tagesberichte einzeln geladen. Maximal 366 Tage.</small></article></section>
 <section id="files" hidden><article><h2>Rohdaten / CSV</h2><div class="row"><button id="refreshFiles">Dateiliste laden</button><a href="/api/download?date=events">Ereignisprotokoll</a><a href="/api/download?date=calibration-history">Offsetänderungen (CSV)</a><a href="/api/download?date=replacements">Fühlertausch (CSV)</a></div><div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
-<section id="settings" hidden><article><h2>Firmware aktualisieren</h2>
-<p>Nur über ein vertrauenswürdiges Netz oder VPN. Web-Update unten aktivieren und speichern. Die SD-Karte und alle aktiven Hauptfühler müssen funktionieren. Nur die App-BIN verwenden. Den Tab nach dem Upload geöffnet lassen. Ohne Bestätigung nach dem Selbsttest startet nach zwei Minuten die vorherige Firmware.</p>
-<div class="row"><input type="file" id="image" accept=".bin"><input id="checksum" placeholder="SHA-256 aus SHA256SUMS.txt" maxlength="64"><button id="install">Update installieren</button></div><p role="status" id="otaInfo"></p></article><article><h2>Sensoren und Anschlüsse</h2><p>Temperaturfühler ein-/ausschalten, Namen vergeben und ihre erkannten Anschlüsse prüfen.</p><button id="manageSensors">Sensorverwaltung öffnen</button></article><article><h2>Gerät neu starten</h2><p>Die Messung wird kurz unterbrochen. Gespeicherte Messdaten und Einstellungen werden nicht gelöscht.</p><button id="restartDevice" type="button">Gerät neu starten</button><p id="restartInfo" role="status"></p></article><article><h2>Konfigurationsbackup</h2><p>JSON-Sicherung ohne Passwörter. Beim Import bleiben bestehende Passwörter erhalten; Messdaten werden nicht verändert.</p><div class="row"><button id="backupConfig" type="button">Konfiguration herunterladen</button><input id="restoreConfigFile" type="file" accept=".json,application/json"><button id="restoreConfig" type="button">Konfiguration importieren</button></div><p id="backupInfo" role="status"></p></article><article><h2>Konfiguration</h2><p class="muted">Netzwerkänderungen lösen einen Neustart aus. Leere Passwortfelder behalten den bisherigen Wert.</p><form id="configForm"><div id="fields"></div><h2>Messwerte und Reihenfolge</h2><p>Die Auswahl ändert nur die Anzeige. Im Messwertverlauf lassen sich über „Weitere Kurven anzeigen“ zusätzliche Reihen auswählen.</p><div id="layout"></div><button class="primary" type="submit">Einstellungen speichern</button></form></article></section>
+<section id="settings" hidden><article id="onlineSettings"><div class="eyebrow">Digitale Fühler</div><h2>Standort und Fluss</h2>
+<h3>Wetterstandort</h3><form id="locationForm" class="row"><select aria-label="Wetterstandort" id="locationPick"></select>
+<input type="search" required minlength="2" placeholder="Ort oder PLZ" aria-label="Ort oder PLZ" id="placeQuery"><button>Ort suchen</button><button type="button" id="retryWeather">Aktualisieren</button></form>
+<div role="status" id="searchInfo"></div>
+<p class="muted">Wähle einen Ort für Wetter und Abkühlprognose. Bei mehreren Suchtreffern öffne die Auswahlliste.</p>
+<h3>Fluss und Messstelle</h3><label class="field">Optionaler GKD-Datenserver (HTTPS)<input type="url" id="riverGateway" placeholder="https://…"><small>Nur erforderlich, wenn der Datenabruf im Browser blockiert wird. Die Adresse bleibt lokal gespeichert.</small></label><select aria-label="Fluss und Messstelle" id="riverPick"></select>
+<p class="muted">Die Messstelle ist unabhängig vom Wetterstandort. Alle drei Flusswerte stammen vom gewählten Pegel. Deine Auswahl wird sofort in diesem Browser gespeichert. Das Messarchiv bleibt unverändert.</p>
+<button class="primary" id="backOnline">Online-Werte anzeigen</button></article><article><h2>Konfiguration</h2><p class="muted">Die Geräteeinstellungen werden dauerhaft gespeichert. Netzwerkänderungen können einen Neustart auslösen. Leere Passwortfelder behalten das bisherige Passwort.</p><div class="configTools"><label class="field">Direkt zum Abschnitt<select id="sectionJump"><option value="">Abschnitt auswählen …</option></select></label><label class="check"><input type="checkbox" checked id="tipsOn">Erklärungen anzeigen</label></div><form id="configForm"><div id="fields"></div><h2>Messwerte und Reihenfolge</h2><p>Mit den Pfeilen verschiebst du einen Messwert nach oben oder unten. „Übersicht“ zeigt seine Kachel, „Statistik“ nimmt ihn in die Standardauswahl für den Verlauf auf. Ausblenden beendet die Aufzeichnung nicht.</p><div id="layout"></div></form></article><article><h2>Firmware aktualisieren</h2>
+<p>Die Firmware ist die Gerätesoftware des ESP32. Nur die passende App-BIN installieren. Am Gerät zuerst unter „Netzwerk / System“ Updates erlauben und speichern. Nur im vertrauenswürdigen Netz oder über VPN aktualisieren. Kopiere die Prüfsumme der gewählten Datei aus SHA256SUMS.txt ins zweite Feld. Die SD-Karte und alle aktiven Hauptfühler müssen funktionieren. Nur die App-BIN verwenden. Den Tab nach dem Upload geöffnet lassen. Ohne Bestätigung nach dem Selbsttest startet nach zwei Minuten die vorherige Firmware.</p>
+<div class="row"><input type="file" id="image" accept=".bin"><input id="checksum" placeholder="SHA-256 aus SHA256SUMS.txt" maxlength="64"><button id="install">Update installieren</button></div><p role="status" id="otaInfo"></p></article><article><h2>Sensoren und Anschlüsse</h2><p>Temperaturfühler ein-/ausschalten, Namen vergeben und ihre erkannten Anschlüsse prüfen.</p><button id="manageSensors">Sensorverwaltung öffnen</button></article><article><h2>Gerät neu starten</h2><p>Die Messung wird kurz unterbrochen. Gespeicherte Messdaten und Einstellungen werden nicht gelöscht.</p><button id="restartDevice" type="button">Gerät neu starten</button><p id="restartInfo" role="status"></p></article><article><h2>Einstellungen sichern und wiederherstellen</h2><p>Lade vor größeren Änderungen deine Einstellungen als JSON-Datei herunter. Mit „Konfiguration importieren“ spielst du sie wieder ein. Passwörter und Messdaten sind in der Sicherung nicht enthalten und bleiben beim Import unverändert.</p><div class="row"><button id="backupConfig" type="button">Konfiguration herunterladen</button><input id="restoreConfigFile" type="file" accept=".json,application/json"><button id="restoreConfig" type="button">Konfiguration importieren</button></div><p id="backupInfo" role="status"></p></article>
+<article id="settingsActions">
+<button type="submit" form="configForm" id="settingsSave" class="primary" disabled>Speichern</button>
+<button type="button" id="settingsBack">Zurück zur Übersicht</button>
+<p id="settingsSaveState" role="status"></p>
+</article></section>
 <section id="system" hidden><article><h2>Zeit und Diagnose</h2><div id="diagnostics"></div><button id="syncTime">Uhrzeit vom Smartphone übernehmen</button><p class="muted">Interne Zeit UTC; Anzeige Europe/Berlin. Bei ungültiger Uhrzeit wird nicht auf SD protokolliert. OTA und MQTT sind optionale lokale Dienste; kein Internetzugriff auf das Gerät freigeben.</p></article>
 <article><h2>SD-Karte prüfen</h2><p>Automatisch: bekannte SDMMC-Profile mit reduziertem Takt, danach SPI für ESPS3 RE:1.0. Eine Karte gilt erst nach einem erfolgreichen Schreib-/Lesetest als bereit. Es wird niemals automatisch formatiert.</p><div class="row"><button id="sdTest">SD Schreib-/Lesetest</button><button id="sdReinit">SD neu initialisieren</button><button id="saveDiagnosis">Diagnose herunterladen</button></div><div id="sdHardware"></div><details><summary>Versuchsprotokoll</summary><pre id="sdTrace"></pre></details><p class="muted">SDHC/FAT32, stabile Versorgung und saubere Kontakte prüfen. Ein Softwaretest kann „keine Karte“, falsche Pins und Kontaktfehler beim fehlgeschlagenen Mount nicht sicher unterscheiden. Nach SPI-Betrieb kann zum Wechsel auf SDMMC ein vollständiges Aus- und Einschalten nötig sein.</p></article>
 <article><h2>RGB-LED prüfen</h2><div id="ledHardware"></div><button id="ledTest">LED-Farbtest starten</button><p>Je 0,8 Sekunden: Rot → Grün → Blau → Weiß → Aus, anschließend wieder die Statusanzeige. Der Test funktioniert auch bei abgeschalteter Status-LED. Bitte die Farben am Gerät beobachten; die LED besitzt keinen Rückkanal.</p></article>
 <article><h2>Sensoranschlüsse</h2><p>Die Sensorverwaltung zeigt jede erkannte ROM-Adresse mit IO4 oder IO5 und aktuellem Rohwert.</p><button id="systemSensors">Sensorverwaltung öffnen</button></article>
 <article><h2>RTC DS3231 prüfen</h2><p id="rtcState">Noch nicht geprüft</p><div id="rtcDetails"></div><div class="row"><button id="rtcTest">RTC prüfen</button><button id="rtcSync">RTC auf Browserzeit stellen</button></div><p class="muted">SDA an IO6, SCL an IO7, Versorgung und Pull-ups nach 3V3. Ein gesetztes OSF zeigt eine frühere Taktunterbrechung; die Batteriespannung kann diese Hardware nicht messen.</p></article></section>
-<section id="sensors" hidden><article><h2>Temperatursensoren</h2><p>Hier werden alle DS18B20 an IO4 und IO5 erkannt. Für eine neue Messreihe den vorgeschlagenen Fühler aktivieren, benennen und speichern. Für einen Austausch am bisherigen Kanal „Fühler ersetzen“ wählen.</p><div class="row"><button id="scanSensors">Fühler suchen</button><button id="reloadSensors">Einstellungen neu laden</button><strong id="sensorSummary"></strong></div><details><summary>Erkannte Fühler und Anschlüsse</summary><div id="sensorDiscovery"></div></details><p class="muted">Die Wärmeanalyse nutzt Fühler 1 und 2. Die Werte der Fühler 3 bis 8 stehen in der ergänzenden CSV-Datei.</p></article><form id="sensorForm"><div id="sensorCards"></div><article><button type="submit" class="primary">Sensoren speichern</button><p id="sensorSaveState" role="status"></p></article></form></section>
-</main><footer>ThermoLogger S3 · Firmware <span id="footerVersion">–</span> · Lokaler Betrieb ohne Cloud</footer><script>
-'use strict';document.getElementById('restartDevice').onclick=async()=>{if(!confirm('ThermoLogger jetzt neu starten?'))return;const b=document.getElementById('restartDevice'),p=document.getElementById('restartInfo');b.disabled=true;try{const r=await fetch('/api/restart',{method:'POST',headers:{'X-Thermo':'restart','Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error(await r.text());p.textContent='Neustart angefordert. Bitte nach kurzer Wartezeit neu verbinden.';setTimeout(()=>{b.disabled=false},15000)}catch(e){p.textContent='Neustart nicht bestätigt: '+e.message;b.disabled=false}}; const $=id=>document.getElementById(id);let sensorState={},state={},series=null,forecastSeries=null,reportData=null,settingsLoaded=false,chartBusy=false,lastDay='';const fmt=(x,n=2)=>Number.isFinite(x)?x.toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';const dateText=t=>t?new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'medium'}).format(new Date(t*1000)):'—';const dt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'});const keyDate=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);function shift(d,n){let t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}function msg(t,bad=false){$('message').textContent=t;$('message').className=bad?'bad':'good'}async function api(url,body){let r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(await r.text());return r.json()}function tile(label,v,unit,klass=''){let d=document.createElement('button');d.type='button';d.className='tile';let a=document.createElement('small');a.textContent=label;let b=document.createElement('span');b.className='value '+klass;b.textContent=fmt(v)+' '+unit;d.append(a,b);return d}function table(el,rows){el.replaceChildren();let t=document.createElement('table');for(let [k,v] of rows){let r=t.insertRow();r.insertCell().textContent=k;let cell=r.insertCell();if(v instanceof Node)cell.append(v);else cell.textContent=v}el.append(t)}function wifiIndicator(s){const connected=s.wifiConnected&&Number.isFinite(s.wifiRssi),v=s.wifiRssi;const level=connected?(v>=-55?4:v>=-67?3:v>=-75?2:1):0;const labels=['Nicht verbunden','Schwach','Mäßig','Gut','Sehr gut'];const wrap=document.createElement('span');wrap.style.cssText='display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap';const bars=document.createElement('span');bars.setAttribute('aria-hidden','true');bars.style.cssText='display:inline-flex;align-items:flex-end;gap:3px;height:20px';for(let i=1;i<=4;i++){const b=document.createElement('span');b.style.cssText='display:inline-block;width:5px;border-radius:2px;height:'+ (4+i*4)+'px;background:currentColor;opacity:'+(i<=level?1:0.2);bars.append(b)}wrap.append(bars,document.createTextNode(labels[level]+(connected?' ('+v+' dBm)':'')));return wrap}function currentDay(){return state.day||keyDate(new Date())}function dates(d){for(let id of ['from','to','reportDate','reportFrom','reportTo','exportFrom','exportTo'])if(!$(id).value)$(id).value=d}const orderDefault='ABCDEFGHIJKLMNOPQRSTUVWXY';
+<section id="sensors" hidden><article><h2>Temperatursensoren</h2><p>Die Suche erkennt DS18B20 an IO4 und IO5. Der DHT22 hat eine eigene Karte. Für eine neue Messreihe den vorgeschlagenen Fühler aktivieren, benennen und speichern. Für einen Austausch am bisherigen Kanal „Fühler ersetzen“ wählen.</p><div class="row"><button id="scanSensors">Fühler suchen</button><button id="reloadSensors">Einstellungen neu laden</button><strong id="sensorSummary"></strong></div><details><summary>Erkannte Fühler und Anschlüsse</summary><div id="sensorDiscovery"></div></details></article><form id="sensorForm">
+<article class="sensor-card" id="comboCard">
+<div class="eyebrow">Kombifühler · DHT22 · IO15</div>
+<h2 id="comboTitle">Innen</h2>
+<label class="field">Eigener Name des DHT22<input id="roomName" maxlength="32" required></label>
+<p id="roomId"></p>
+<p>Welche Messwerte sollen auf der Übersicht erscheinen? Beide stammen vom selben Fühler und haben jeweils einen eigenen Verlauf.</p>
+<div class="row">
+<label class="check"><input type="checkbox" id="comboTemp"> Temperatur <strong id="comboTempValue"></strong></label>
+<label class="check"><input type="checkbox" id="comboHumidity"> Relative Luftfeuchte <strong id="comboHumidityValue"></strong></label>
+</div>
+<p class="muted" id="comboHint">Die Häkchen bestimmen die Anzeige. Beide Messwerte bleiben im Verlauf verfügbar.</p>
+<div class="formgrid">
+<label class="field">Temperaturkorrektur (K)<input id="roomTemp" type="text" required><small id="roomTempRaw"></small></label>
+<label class="field">Feuchtekorrektur (Prozentpunkte)<input id="roomRh" type="text" required><small id="roomRhRaw"></small></label>
+</div>
+<p class="muted">Die Korrektur wird zum Rohwert addiert. Bei 52 % und +3 Prozentpunkten zeigt die Übersicht 55 %. Änderungen werden mit gültiger Gerätezeit ab jetzt protokolliert.</p>
+<button type="submit" class="primary">Sensoren speichern und übernehmen</button>
+<span id="comboSaved" role="status"></span>
+<details id="roomSwap"><summary>Fühler ersetzen</summary>
+<p>Registriere nach dem physischen Austausch einen neuen DHT22 am selben Anschluss. Name und Messreihen bleiben erhalten. Beide Korrekturen starten bei null. Der Logger protokolliert eine neue Wechselnummer.</p>
+
+<button type="button" id="roomReplace">DHT22 ersetzen</button>
+<p id="roomFeedback" role="status"></p></details>
+<details><summary>Tausch und Korrekturen</summary>
+<a href="/api/download?date=replacements">Fühlertausch (CSV)</a> · <a href="/api/download?date=calibration-history">Korrekturen (CSV)</a></details>
+<small>Name, Auswahl, Wechsel und Korrekturen werden am Gerät gespeichert.</small>
+</article><div id="sensorCards"></div><article><button type="submit" class="primary">Sensoren speichern</button><button type="button" id="sensorDashboard">Zur Übersicht</button><p id="sensorSaveState" role="status"></p></article></form></section>
+</main><footer><span>ThermoLogger · Firmware <span id="footerVersion">–</span> · Lokaler Betrieb</span><button id="dataFoot">Datenquellen</button></footer>
+<dialog id="helpDialog" aria-labelledby="helpTitle"><form method="dialog"><button aria-label="Hilfe schließen">×</button></form><h2 id="helpTitle">Hilfe</h2><div id="helpBody"></div></dialog>
+<dialog id="sourceDialog" aria-labelledby="sourceTitle"><form method="dialog"><button aria-label="Datenquellen schließen">×</button></form><h2 id="sourceTitle">Datenstand und Quellen</h2><p>Lokale Messwerte von der SD-Karte, Online-Wetter von Open-Meteo und Flussdaten vom GKD (sofern erreichbar). Online-Daten werden separat angezeigt und nicht als lokale Messwerte archiviert.</p></dialog><script>
+const byId=id=>document.getElementById(id);
+const symbols={
+ dash:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ analysis:'M3 4v16h18 M6 15l4-6 4 3 6-8',
+ reports:'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 14h3 M8 17h7',
+ files:'M5 3h9l5 5v13H5z M14 3v6h5 M9 13h6 M9 17h6',
+ sensors:'M10 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0 M13 16v-6 M4 6h3 M4 10h3',
+ settings:'M3 6h8m4 0h6M3 12h2m4 0h12M3 18h10m4 0h4 M15 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M9 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ system:'M3 4h18v13H3z M8 21h8 M12 17v4 M6 11h3l2-4 3 7 2-3h2',
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3q-1 .4-1 2 M12 17h.01',
+ time:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
+ choose:'M12 5v14 M5 12h14',arrow:'M6 18 18 6 M7 6h11v11',
+ river:'M2 7q2-3 5 0t5 0 5 0 5 0 M2 12q2-3 5 0t5 0 5 0 5 0 M2 17q2-3 5 0t5 0 5 0 5 0',
+ air:'M2 8h11a3 3 0 1 0-3-3 M3 12h16a2 2 0 1 0-2-2 M5 16h9a3 3 0 1 1-3 3',
+ drop:'M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0C19 10 14 6 12 2z M9 14q0 3 3 3',
+ out:'M3 16h18 M3 9h18 M15 3l6 6-6 6',back:'M3 16h18 M3 9h18 M9 10l-6 6 6 6'
+};
+const icon=k=>'<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[k]+'"/></svg>';
+const guidance={
+ dash:['Übersicht','Welche Werte sind echt?','Die lokalen Werte stammen von angeschlossenen Fühlern. Online-Werte sind getrennt und tragen ihre eigene Quellenzeit.','Wie vergleiche ich zwei Kurven?','Öffne „Kurven wählen“, markiere beide Messwerte und übernimm die Auswahl. Tippe auf einen Namen in der Legende, um die Linie vorübergehend auszublenden. Ein weiterer Tipp holt sie zurück.','Was bedeutet der Strich?','Ein Strich bedeutet, dass ein Wert fehlt. Die Linie bleibt an dieser Stelle unterbrochen. Der Taupunkt ist die Temperatur, bei der die Luft beim Abkühlen gesättigt ist.','Wie sehe ich nur einen Wert?','Tippe auf eine Kachel. „Zurück zur Auswahl“ stellt danach die vorherigen Kurven wieder her. Die Kacheln zeigen immer den letzten Datenstand, auch wenn du im Diagramm ein anderes Datum auswählst.'],
+ analysis:['Auswertung','Wie lese ich die Differenz?','Ist minus Soll zeigt die Abweichung in Kelvin. Bei −2 K liegt der gemessene Vorlauf 2 °C unter dem Sollwert. Tippe auf eine Linie, um den Zeitpunkt und beide Werte abzulesen.','Wie ändere ich die Heizkurve?','Unter „Heizkurve und Auslegungspunkt“ kannst du die Temperaturen und die thermische Leistung eingeben. Prüfe den Vorlauf mit dem Schieberegler. „Anwenden“ berechnet Sollwerte neu. Rechts siehst du den geschätzten Heizbedarf des Gebäudes in kW. Für die Bivalenzumschaltung wählst du Gewässer oder Außenluft. Nur eine Luftschwelle lässt sich direkt auf der Außenluftachse markieren. Bei Wasser vergleicht die Vorschau den aktuellen Wert der gewählten Flussmessstelle mit deiner Eingabe. Die Grafik enthält keine gemessene Leistungskennlinie der Wärmepumpe.','Wie funktioniert die Prognose?','Die Oberfläche berechnet die Speichertemperatur stündlich mit dem Standortwetter oder einer festen Außentemperatur. Starttemperatur und Zeitkonstante können eingegeben werden. Die Wiesent-Messung fließt nicht ein.'],
+ reports:['Tagesberichte','Wie vergleiche ich Zeiträume?','Wähle ein Datum und ein Zeitfenster und lade den Bericht. Für einen fairen Vergleich verwende an beiden Tagen dieselben Uhrzeiten.','Was bedeutet Abdeckung?','Die Abdeckung zeigt den Anteil verfügbarer Werte. Bei Lücken fehlen Messungen im Mittelwert. Ein Tag mit wenigen Messungen ist nur eingeschränkt mit einem vollständigen Tag vergleichbar.'],
+ files:['Messdaten','Welche Datei brauche ich?','Die Tagesdatei enthält Wasser, Außenluft und Feuchte. Die Zusatzdatei enthält die weiteren Fühler. In der Kalibrierdatei stehen Rohwert, Korrektur und korrigierter Wert nebeneinander.','Was passiert beim Austausch?','Der Tauschbericht enthält Zeitpunkt, Kanal und beide Fühleradressen. Die Messreihe bleibt unter derselben Nummer. Der Zeitstempel in der Datei zählt Sekunden seit dem 1. Januar 1970 in UTC.'],
+ sensors:['Sensoren','Was ist eine ROM-Adresse?','Sie identifiziert den einzelnen DS18B20. Die Fühlernummer bezeichnet seinen Platz in der Messreihe. Ein neuer Name verändert die Zuordnung nicht.','Wie berechne ich die Korrektur?','Korrektur = Referenzwert minus Rohwert. Zeigt die Referenz 21,0 °C und der Fühler 20,4 °C, trägst du +0,6 K ein. Vergleiche beide am gleichen Ort nach Temperaturausgleich. Prüfe große Abweichungen an einem zweiten Temperaturpunkt.','Wie ersetze ich einen Fühler?','Am bisherigen Kanal wählst du den freien Ersatzfühler und bestätigst. Nummer, Name und Farbe bleiben erhalten. Die Korrektur startet bei 0 K.','Wie ändere ich die Farbe?','Tippe auf einen Farbpunkt oder das Farbfeld für eine eigene Farbe. „Standard“ passt die Farbe an den Hell- oder Dunkelmodus an. Zum Schluss „Sensoren speichern“ wählen.'],
+ settings:['Einstellungen','Was wird gespeichert?','Geräteeinstellungen werden dauerhaft gespeichert. Standort, Heizkurve und Design bleiben in diesem Browser erhalten.','Was ist der Unterschied zwischen Messen und Speichern?','Das Messintervall bestimmt, wie oft der Logger abliest. Das Speicherintervall fasst diese Messungen zusammen. Bei 5 Sekunden und 15 Minuten sind das bis zu 180 Messungen je Speicherwert.','Was ist SPI?','SPI verbindet den ESP32 zum Beispiel mit einem externen SD-Kartenmodul. Das integrierte Kartenlesegerät kann SDMMC nutzen. Die Temperaturfühler haben ihren eigenen 1-Wire-Bus.'],
+ system:['System','Was bedeutet RTC?','Die Echtzeituhr hält die Gerätezeit auch ohne WLAN. Eine falsche Uhrzeit verschiebt die Messungen im Verlauf.','Was bedeutet RAM-Puffer?','Bei einer gestörten SD-Karte kann das Gerät Messungen vorübergehend im Arbeitsspeicher sammeln. Noch nicht auf die Karte geschriebene Daten gehen bei einem Neustart verloren.','Welche Tests kann ich hier machen?','Die Statusanzeigen für SD-Karte, Uhr und LED zeigen die Ergebnisse des ESP32.']
+};
+function changeGuide(tab){
+ const [title,...items]=guidance[tab]||guidance.dash;
+ byId('helpTitle').textContent='Hilfe · '+title;
+ const box=byId('helpBody');box.replaceChildren();
+ for(let i=0;i<items.length;i+=2){
+  const block=document.createElement('details'),head=document.createElement('summary'),p=document.createElement('p');
+  head.textContent=items[i];p.textContent=items[i+1];block.open=i===0;block.append(head,p);box.append(block);
+ }
+ for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');
+}
+function fieldGuide(root,title){
+ const txt=title.startsWith('Messung')?'Messen legt die Abtastrate fest. Speichern legt fest, über wie viele Minuten der Logger den Mittelwert bildet.':title.startsWith('Frost')?'Die Hysterese bestimmt, um wie viele Grad die Temperatur wieder steigen muss, bevor der Alarm endet.':title.startsWith('MQTT')?'Über MQTT kann der Logger Messwerte an Home Assistant senden.':title.startsWith('Netzwerk')?'Netzwerkänderungen können die Verbindung zum Logger unterbrechen.':title.startsWith('Thermische')?'Die Berechnung setzt einen Wasserspeicher voraus. Für die Flusstemperatur der Wiesent ist sie nicht geeignet.':'';
+ if(txt){const p=document.createElement('p');p.className='muted';p.textContent=txt;root.append(p)}
+}
+function selectRange(n){
+ for(const b of document.querySelectorAll('[data-period]'))b.setAttribute('aria-pressed',String(Number(b.dataset.period)===n));
+ byId('dateFields').hidden=true;byId('dateButton').setAttribute('aria-expanded','false');
+}
+function updateDates(){
+ const short=d=>d.split('-').reverse().join('.');
+ byId('dateButton').innerHTML=icon('reports')+short(byId('from').value)+' – '+short(byId('to').value)+' ⌄';
+}
+function decorateTile(card,i,label,u,v,color){
+ card.style.setProperty('--swatch',color);
+ const top=card.querySelector('small'),num=card.querySelector('.value');
+ top.insertAdjacentHTML('beforebegin','<span class="tileIcons">'+icon(['river','air','drop','sensors','out','back'][i]||'sensors')+icon('arrow')+'</span>');
+ num.textContent=fmt(v,2);
+ const unit=document.createElement('span');unit.className='unit';unit.textContent=u;num.append(' ',unit);
+ if(!window.lastDayValues?.[i]||!Number.isFinite(v))return;
+ const vals=window.lastDayValues[i],lo=Math.min(...vals.filter(Number.isFinite)),hi=Math.max(...vals.filter(Number.isFinite));
+ let d='',open=false;
+ vals.forEach((v,k)=>{if(!Number.isFinite(v)){open=false;return}
+ d+=(open?'L':'M')+k*2+' '+(31-26*(v-lo)/(hi-lo||1)).toFixed(2);open=true});
+ if(d)card.insertAdjacentHTML('beforeend','<svg aria-hidden="true" class="spark" viewBox="0 0 192 38" preserveAspectRatio="none"><defs><linearGradient id="wash'+i+'" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>'+(vals.every(Number.isFinite)?'<path fill="url(#wash'+i+')" d="'+d+'L192 38H0Z"/>':'')+'<path d="'+d+'" stroke="currentColor" stroke-width="1.7" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>');
+}
+for(const b of document.querySelectorAll('#nav button'))b.insertAdjacentHTML('afterbegin',icon(b.dataset.tab));
+for(const [id,k] of [['helpOpen','help'],['dataOpen','time'],['moreCharts','choose']])byId(id).insertAdjacentHTML('afterbegin',icon(k));
+changeGuide('dash');
+byId('helpOpen').onclick=()=>byId('helpDialog').showModal();
+byId('dataOpen').onclick=byId('dataFoot').onclick=()=>byId('sourceDialog').showModal();
+byId('dateButton').onclick=()=>{const f=byId('dateFields');f.hidden=!f.hidden;byId('dateButton').setAttribute('aria-expanded',String(!f.hidden))};
+byId('loadChart').addEventListener('click',()=>selectRange(0));
+for(const [key,idx] of Object.entries({reports:1,files:1,sensors:3,settings:1,system:5,analysis:1})){
+ const heading=document.querySelector('#'+key+' h2'),note=document.createElement('details');
+ note.className='hint';note.innerHTML='<summary>'+guidance[key][idx]+'</summary><p>'+guidance[key][idx+1]+'</p>';
+ (key==='analysis'?heading.parentElement:heading).after(note);
+}
+
+const configTips={
+sdMode:['Anschluss der Speicherkarte','Lass „Automatisch“ gewählt. Der ESP32 probiert zuerst die direkte Kartenverbindung (SDMMC), dann die serielle Verbindung (SPI). Für einen separat verkabelten Leser wählst du „Externer SPI-Leser“.'],
+sdProfile:['Kontakte des eingebauten Lesers','„Bekannte Profile prüfen“ sucht die passende Verdrahtung. Wähle nur dann ein festes Profil, wenn du die Platinenversion kennst. Die Zahlen sind die Anschlussnummern am ESP32.'],
+sdMHz:['Übertragungstakt in MHz','Bestimmt die Geschwindigkeit der Kartenverbindung. Bei Lesefehlern kannst du 1 MHz testen. SPI nutzt höchstens 4 MHz. Das Speicherintervall bleibt gleich.'],
+spiClk:['Taktleitung (CLK)','Nur für einen externen Leser. Trage die Nummer des ESP32-Anschlusses ein, der mit CLK oder SCK verbunden ist. Er gibt den Takt vor.'],
+spiMiso:['Daten vom Leser (MISO)','Nur für einen externen Leser. Hier kommt die Anschlussnummer für die Leitung vom Kartenleser zum ESP32 hinein. Am Modul steht oft DO.'],
+spiMosi:['Daten zum Leser (MOSI)','Nur für einen externen Leser. Gib den Anschluss an, über den der ESP32 Daten zur Karte sendet. Am Modul steht oft DI.'],
+spiCs:['Leser auswählen (CS)','Nur für einen externen Leser. Über diesen Anschluss spricht der ESP32 gezielt den Kartenleser an. Am Modul steht CS oder SS.'],
+rgbPin:['Anschluss der Statusleuchte','Beim ESPS3 RE 1.0 ist IO33 vorgesehen. Ändere die Nummer nur, wenn deine Platine die Leuchte an einem anderen Anschluss ansteuert.'],
+rgbType:['Modell der Leuchtdiode','SK6812 und WS2812 sind verschiedene LED-Modelle. Wenn der Farbtest unter „System“ funktioniert, behalte die Auswahl bei.'],
+rgbOrder:['Reihenfolge der Farben','Blinkt beim Farbtest Grün statt Rot und Rot statt Grün? Wechsle zwischen GRB und RGB und teste erneut.'],
+rgbBrightness:['Helligkeit der Statusleuchte','1 ist die niedrigste, 128 die höchste Stufe. Ganz ausschalten kannst du die Leuchte unter „Netzwerk / System“.'],
+dhtIn:['Raumfühler an IO15 einschalten','Nur aktivieren, wenn am Anschluss IO15 ein DHT22 für Temperatur und Luftfeuchte angeschlossen ist.'],
+inside:['Anzeigename des Raumfühlers','Wähle einen eindeutigen Ort, zum Beispiel „Technikraum“. Der Anschluss bleibt IO15.'],
+dhtOut:['Außenfühler an IO16 einschalten','Aktivieren, wenn ein DHT22 an IO16 angeschlossen ist. Ein einfacher Temperaturfühler an IO4 oder IO5 braucht diese Option nicht.'],
+outside:['Anzeigename des Außenfühlers','Zum Beispiel „Nordfassade“. So erkennst du später, wo die Werte erfasst wurden.'],
+measure:['Fühler ablesen alle … Sekunden','Zulässig sind 2 bis 30 Sekunden. Bei 5 Sekunden liest der Logger jeden Fühler zwölfmal pro Minute aus.'],
+interval:['Mittelwert speichern alle … Minuten','Bei 15 Minuten landen vier Mittelwerte pro Stunde auf der Karte. Wähle kürzere Abstände, wenn du schnelle Änderungen im Verlauf sehen möchtest.'],
+humidity:['Zusätzlichen Feuchtefühler SHT31 nutzen','Nur einschalten, wenn ein SHT31 angeschlossen ist. Für einen DHT22 verwendest du die Schalter für innen und außen.'],
+offH:['Feuchte des SHT31 korrigieren','Gib die Differenz in Prozentpunkten ein. Zeigt der Fühler 58 % und die Referenz 60 %, trägst du 2 ein. Ohne Vergleich bei 0 lassen.'],
+volume:['Wasserinhalt des Speichers in m³','1.000 Liter entsprechen 1 m³. Bei unbekanntem Volumen gib 0 ein. Für einen fließenden Bach lässt sich hier kein sinnvoller Speicherinhalt angeben.'],
+target:['Gewünschte Wassertemperatur in °C','Auf welche Temperatur soll das Wasser im Speicher erwärmt werden? Dieser Wert dient der Energieberechnung. Den Vorlauf stellst du separat unter „Auswertung“ ein.'],
+cop:['Wärme pro Kilowattstunde Strom (COP)','Bei COP 3 liefert die Wärmepumpe aus 1 kWh Strom etwa 3 kWh Wärme. Für einen elektrischen Heizstab trägst du 1 ein.'],
+predAlarm:['Frühwarnung bei erwarteter Abkühlung','Warnt, wenn das Modell die kritische Wassertemperatur innerhalb der nächsten 72 Stunden erwartet. Dafür braucht es geeignete Messdaten und eine funktionierende Speicherkarte.'],
+airWarn:['Luft · erste Warnung in °C','Bei 2 °C erhältst du bereits vor dem Gefrierpunkt eine Warnung. Der Wert muss mindestens so hoch sein wie die Luftfrostgrenze.'],
+airFrost:['Luft · Frostgrenze in °C','Bei 0 °C beginnt die Alarmverzögerung, sobald Fühler 2 auf 0 °C oder darunter fällt.'],
+waterWarn:['Wasser · erste Warnung in °C','Höchste der drei Warnstufen für Fühler 1. Bei 4 °C bekommst du frühzeitig einen Hinweis auf die Abkühlung.'],
+waterCritical:['Wasser · kritische Temperatur in °C','Mittlere Schwelle, zum Beispiel 2 °C. Auch die Prognose berechnet, wann das Wasser diese Temperatur erreichen könnte.'],
+waterFrost:['Wasser · Frostgefahr in °C','Niedrigste Schwelle, zum Beispiel 0,5 °C. Die Warnung zeigt die gemessene Temperatur an und erkennt keine Eisbildung.'],
+airHyst:['Luft · Abstand zum Abschalten (K)','Die Hysterese verhindert ständiges Ein- und Ausschalten. Bei 0 °C Frostgrenze und 1 K Abstand endet der Frostalarm erst bei 1 °C.'],
+waterHyst:['Wasser · Abstand zum Abschalten (K)','Gilt für jede Wasserwarnung einzeln. Bei 2 °C Warnschwelle und 0,5 K Abstand endet diese Warnung bei 2,5 °C.'],
+alarmDelay:['Wartezeit vor dem Alarm in Minuten','Bei 5 Minuten muss der Messwert durchgehend auf oder unter der Grenze bleiben. So lösen kurze Ausreißer keinen Alarm aus. 0 bedeutet sofort.'],
+name:['Name des Logger-WLANs','Unter diesem Namen findest du das eigene Funknetz des Loggers auf deinem Handy. Zum Beispiel „ThermoLogger-Muehle“.'],
+mode:['Wie soll der Logger erreichbar sein?','„Nur Access Point“ verbindet dein Handy direkt mit dem Logger. Mit „Access Point + Heim-WLAN“ erreichst du ihn zusätzlich über deinen Router. STA ist die frühere Bezeichnung für den Betrieb als WLAN-Teilnehmer.'],
+ssid:['Name deines Heim-WLANs (SSID)','Nur für die Verbindung zum Router. Übernimm den Netzwerknamen genau so, wie er auf deinem Handy erscheint.'],
+wifiPass:['Passwort deines Heim-WLANs','Damit meldet sich der Logger beim Router an.'],
+apPass:['Passwort für das Logger-WLAN','Mindestens 8 Zeichen. Dieses Passwort fragt dein Handy ab, wenn du es direkt mit dem Funknetz des Loggers verbindest.'],
+adminPass:['Passwort für die Bedienoberfläche','Mindestens 10 Zeichen. Damit meldest du dich im Browser am Logger an. Es ist unabhängig von den beiden WLAN-Passwörtern.'],
+ntp:['Uhr über das Netzwerk stellen (NTP)','Wenn der Logger über den Router einen Zeitserver erreicht, kann er seine Uhr automatisch abgleichen. Ohne Netz kannst du die Uhr unter „System“ stellen.'],
+rgb:['Statusleuchte einschalten','Die farbige Leuchte am ESP32 zeigt den Gerätestatus an. Schaltest du sie aus, läuft die Messung weiter.'],
+webOta:['Updates über den Browser erlauben','Zum Einspielen neuer Gerätesoftware aktivieren und speichern. Nach dem Update kannst du die Funktion wieder abschalten.'],
+mqtt:['Messwerte per MQTT senden','MQTT überträgt Messwerte an einen Nachrichtenserver, zum Beispiel für Home Assistant. Wenn du nur die Logger-Oberfläche nutzt, lass die Option aus.'],
+haControl:['Änderungen aus Home Assistant erlauben','Erlaubt über MQTT Änderungen an Messintervall, Speicherintervall und Wasser-Solltemperatur. Zum reinen Auslesen ausgeschaltet lassen.'],
+broker:['Adresse des Nachrichtenservers','Der MQTT-Server heißt auch Broker. Trage seinen Netzwerknamen oder seine IP-Adresse ein, zum Beispiel 192.168.1.20. Der Port kommt ins nächste Feld.'],
+port:['Anschlussnummer des Servers (Port)','Übernimm den Port aus den Einstellungen deines MQTT-Servers. Häufig ist es 1883.'],
+mqttUser:['Benutzername am MQTT-Server','Verwende den Namen des Kontos, das du auf dem Nachrichtenserver für den Logger eingerichtet hast.'],
+mqttPass:['Passwort am MQTT-Server','Gehört zum MQTT-Benutzerkonto. Auf dem Gerät bleibt ein vorhandenes Passwort bei leerem Feld erhalten.'],
+topic:['Gemeinsamer Nachrichtenpfad (Basistopic)','Unter diesem Namen bündelt der Logger seine Nachrichten. Nutze bei mehreren Loggern unterschiedliche Pfade, zum Beispiel „muehle/keller“ und „muehle/dach“.']
+};
+function describeSetting(id,labelWrap,input){
+ const wrap=document.createElement('div'),tip=document.createElement('p');
+ wrap.className='cfgItem';tip.id='tip_'+id;tip.textContent=configTips[id][1];
+ input.setAttribute('aria-describedby',tip.id);wrap.append(labelWrap,tip);return wrap;
+}
+
+
+'use strict';document.getElementById('restartDevice').onclick=async()=>{if(!confirm('ThermoLogger jetzt neu starten?'))return;const b=document.getElementById('restartDevice'),p=document.getElementById('restartInfo');b.disabled=true;try{const r=await fetch('/api/restart',{method:'POST',headers:{'X-Thermo':'restart','Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error(await r.text());p.textContent='Neustart angefordert. Bitte nach kurzer Wartezeit neu verbinden.';await refresh();setTimeout(()=>{b.disabled=false},15000)}catch(e){p.textContent='Neustart nicht bestätigt: '+e.message;b.disabled=false}}; const $=id=>document.getElementById(id);let sensorState={},state={},series=null,forecastSeries=null,reportData=null,settingsLoaded=false,chartRequest=0,lastChartSave=null,lastDay='';const fmt=(x,n=2)=>Number.isFinite(x)?formatters[n].format(x):'—';
+const formatters=Array.from({length:6},(_,n)=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n}));
+const localDate=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'medium'});
+const dateText=t=>t?localDate.format(t*1000):'—';
+const dt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'});
+const keyDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format;
+const dateFmt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function shift(d,n){let t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}function msg(t,bad=false){$('message').textContent=t;$('message').className=bad?'bad':'good'}async function api(url,body){let r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(await r.text());return r.json()}function tile(label,v,unit,klass=''){let d=document.createElement('button');d.type='button';d.className='tile';let a=document.createElement('small');a.textContent=label;let b=document.createElement('span');b.className='value '+klass;b.textContent=fmt(v)+' '+unit;d.append(a,b);return d}function table(el,rows){el.replaceChildren();let t=document.createElement('table');for(let [k,v] of rows){let r=t.insertRow();r.insertCell().textContent=k;let cell=r.insertCell();if(v instanceof Node)cell.append(v);else cell.textContent=v}el.append(t)}function wifiIndicator(s){const connected=s.wifiConnected&&Number.isFinite(s.wifiRssi),v=s.wifiRssi;const level=connected?(v>=-55?4:v>=-67?3:v>=-75?2:1):0;const labels=['Nicht verbunden','Schwach','Mäßig','Gut','Sehr gut'];const wrap=document.createElement('span');wrap.style.cssText='display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap';const bars=document.createElement('span');bars.setAttribute('aria-hidden','true');bars.style.cssText='display:inline-flex;align-items:flex-end;gap:3px;height:20px';for(let i=1;i<=4;i++){const b=document.createElement('span');b.style.cssText='display:inline-block;width:5px;border-radius:2px;height:'+ (4+i*4)+'px;background:currentColor;opacity:'+(i<=level?1:0.2);bars.append(b)}wrap.append(bars,document.createTextNode(labels[level]+(connected?' ('+v+' dBm)':'')));return wrap}function currentDay(){return state.day||keyDate(new Date())}function dates(d){for(let id of ['from','to','reportDate','reportFrom','reportTo','exportFrom','exportTo'])if(!$(id).value)$(id).value=d}const orderDefault='ABCDEFGHIJKLMNOPQRSTUVWXY';
 function metricsFor(c){
  let rows=[[c.waterName||'Fühler 1','°C',c.water,c.waterEnabled!==false],[c.airName||'Fühler 2','°C',c.air,c.airEnabled!==false],['Luftfeuchte','%',c.rh,c.humidityEnabled],['Taupunkt','°C',c.dew,c.humidityEnabled]];
  for(let i=0;i<6;i++)rows.push([c.probes?.[i]||'Fühler '+(i+3),'°C',c.channels?.[i],!!c.probes?.[i]]);
@@ -66,7 +455,7 @@ function displayTiles(){
   let [label,u,v,on]=rows[i];
   if(on&&((state.dashboard??33554431)&1<<i)){
    const card=tile(label,v,u,i===0?'water':i===1?'air':'');
-   if(probeIndex(i)>=0)card.style.borderLeft='5px solid '+lineColor(i);
+   decorateTile(card,i,label,u,v,lineColor(i));
    card.dataset.tile=i;
    card.title=label+' im Messwertverlauf anzeigen';
    card.onclick=()=>showSingle(i);
@@ -84,7 +473,7 @@ function displayTiles(){
  }
 }
 $('backupConfig').onclick=async()=>{try{const data=await api('/api/config');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='thermologger-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('backupInfo').textContent='Sicherung erstellt (ohne Passwörter).'}catch(e){$('backupInfo').textContent=e.message}};
-$('restoreConfig').onclick=async()=>{const b=$('restoreConfig'),f=$('restoreConfigFile').files[0];if(!f||f.size>8192){$('backupInfo').textContent='Bitte eine JSON-Datei bis 8 KiB auswählen.';return}try{const data=JSON.parse(await f.text());if(!data||Array.isArray(data)||typeof data!=='object'||typeof data.name!=='string'||!Array.isArray(data.extraSensors))throw Error('Keine gültige ThermoLogger-Konfiguration');for(const key of ['apPass','adminPass','wifiPass','mqttPass'])delete data[key];if(!confirm('Gespeicherte Einstellungen überschreiben? Ein Neustart kann erforderlich sein.'))return;b.disabled=true;const result=await api('/api/config',data);$('backupInfo').textContent=result.restart?'Import gespeichert; Gerät startet neu.':'Import gespeichert.';settingsLoaded=false;if(!result.restart)await loadSettings()}catch(e){$('backupInfo').textContent='Import fehlgeschlagen: '+e.message}finally{b.disabled=false}};
+$('restoreConfig').onclick=async()=>{const b=$('restoreConfig'),f=$('restoreConfigFile').files[0];if(!f||f.size>8192){$('backupInfo').textContent='Bitte eine JSON-Datei bis 8 KiB auswählen.';return}try{const data=JSON.parse(await f.text());if(!data||Array.isArray(data)||typeof data!=='object'||typeof data.name!=='string'||!Array.isArray(data.extraSensors))throw Error('Keine gültige ThermoLogger-Konfiguration');for(const key of ['apPass','adminPass','wifiPass','mqttPass'])delete data[key];if(!confirm('Gespeicherte Einstellungen überschreiben? Ein Neustart kann erforderlich sein.'))return;b.disabled=true;const result=await api('/api/config',data);$('backupInfo').textContent=result.restart?'Import gespeichert; Gerät startet neu.':'Import gespeichert.';settingsLoaded=false;if(!result.restart){await refresh();await loadSettings();await chart()}}catch(e){$('backupInfo').textContent='Import fehlgeschlagen: '+e.message}finally{b.disabled=false}};
 let layout=[];
 function editLayout(c){
  const rows=metricsFor({...c,probes:c.extraSensors.map(x=>x.name)});
@@ -162,7 +551,7 @@ $('restoreView').onclick=()=>{
 };
 function isHidden(i){return solo===null?hiddenCurves.has(i):soloHidden}
 
-let selectedCurves=null,solo=null,soloHidden=false,hiddenCurves=new Set(),curveJob=0,lastChartSave=null,curvesLoaded=false,curveSaveQueue=Promise.resolve();const curveStoreKey='thermologger.curves.v1';try{const saved=JSON.parse(localStorage.getItem(curveStoreKey)||'null');if(Array.isArray(saved?.selected))selectedCurves=new Set(saved.selected.filter(i=>Number.isInteger(i)&&i>=0&&i<25));if(Array.isArray(saved?.hidden))hiddenCurves=new Set(saved.hidden.filter(i=>Number.isInteger(i)&&i>=0&&i<25));}catch(e){}
+let selectedCurves=null,solo=null,soloHidden=false,hiddenCurves=new Set(),curveJob=0,curvesLoaded=false,curveSaveQueue=Promise.resolve();const curveStoreKey='thermologger.curves.v1';try{const saved=JSON.parse(localStorage.getItem(curveStoreKey)||'null');if(Array.isArray(saved?.selected))selectedCurves=new Set(saved.selected.filter(i=>Number.isInteger(i)&&i>=0&&i<25));if(Array.isArray(saved?.hidden))hiddenCurves=new Set(saved.hidden.filter(i=>Number.isInteger(i)&&i>=0&&i<25));}catch(e){}
 function persistCurves(){
  const data={selected:selectedCurves?[...selectedCurves]:null,hidden:[...hiddenCurves]};
  try{localStorage.setItem(curveStoreKey,JSON.stringify(data))}catch(e){}
@@ -244,11 +633,11 @@ function redrawCurves(){
  const points=series.points.map((r,k)=>[r[0],...active.map(i=>i<2?r[i+1]:series.extra?.[i]?.[k])]);
  const tip=$('tip'),canvas=$('chart'),notes=$('additional');
  notes.replaceChildren();
- tip.textContent=series.swapError?'Tauschprotokoll nicht verfügbar.':'Diagramm berühren, um Messwerte abzulesen.';
- const swaps=(series.swaps||[]).filter(s=>active.includes(s.number<=2?s.number-1:s.number+1));
+ tip.textContent=series.swapError?'Tauschprotokoll nicht verfügbar.':'Tippe auf die Kurve für Werte zum gewählten Zeitpunkt. Die Legende zeigt den letzten Datenstand.';
+ const swaps=(series.swaps||[]).filter(s=>s.room?active.some(i=>i>=(s.number===9?10:14)&&i<=(s.number===9?13:17)):active.includes(s.number<=2?s.number-1:s.number+1));
  for(const swap of swaps){
   const note=document.createElement('small');
-  note.textContent=dateText(swap.time)+' · Fühler '+swap.number+' ersetzt · '+swap.from+' → '+swap.to;
+  note.textContent=dateText(swap.time)+' · '+(swap.room?'DHT22 (IO'+(swap.number===9?15:16)+')':'Fühler '+swap.number)+' ersetzt · '+swap.from+' → '+swap.to;
   notes.append(note);
  }
  draw(canvas,{...series,points,lines,tip,swaps});
@@ -267,7 +656,7 @@ function renderLegend(){
  for(const i of curveIds()){
   const b=document.createElement('button');
   b.type='button';b.dataset.metric=i;b.textContent=legendLabel(rows[i]);
-  b.style.borderLeft='5px solid '+lineColor(i);
+  b.style.setProperty('--swatch',lineColor(i));
   const mark=()=>b.setAttribute('aria-pressed',String(!isHidden(i)));
   mark();
   b.onclick=()=>{
@@ -281,12 +670,11 @@ function renderLegend(){
 async function loadCurves(){
  const job=++curveJob,s=series,ids=curveIds(),note=$('curveNote');
  renderLegend();
- note.textContent=ids.length?'':'Über „Weitere Kurven anzeigen“ Messwerte auswählen.';
+ note.textContent=ids.length?'':'Über „Kurven wählen“ Messwerte auswählen.';
  if(!s.extra)s.extra={};
  if(ids.includes(2)&&!s.extra[2])s.extra[2]=s.points.map(r=>r[3]);
- redrawCurves();
  const missing=ids.filter(i=>i>=2&&!s.extra?.[i]);
- if(!missing.length)return;
+ if(!missing.length){redrawCurves();return}
  note.textContent='Lade zusätzliche Messwerte …';
  try{
   await additional(s,missing,job);
@@ -372,7 +760,34 @@ $('install').onclick=async()=>{
  }catch(e){out.textContent=e.message}finally{$('install').disabled=false}
 };
 
-async function refresh(){try{const oldColors=state.probeColors;state=await api('/api/status');if(JSON.stringify(oldColors)!==JSON.stringify(state.probeColors)&&series){renderLegend();redrawCurves()}if(!curvesLoaded){try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();updateLegend();try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(1)}if(!$('analysis').hidden)predict()}catch(e){updateLegend(false);$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}}
+let refreshing=false;
+async function refresh(){if(refreshing)return;refreshing=true;try{const oldColors=state.probeColors;state=await api('/api/status');if(JSON.stringify(oldColors)!==JSON.stringify(state.probeColors)&&series){renderLegend();redrawCurves()}if(!curvesLoaded){try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();updateLegend();$('dataOpen').textContent=dateText(state.epoch);try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(7)}if(!$('analysis').hidden)window.redrawHeat?.();}catch(e){updateLegend(false);$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}finally{refreshing=false}}
+// Only drawing uses the reduced series. Keep extrema in time order and
+// separate contiguous runs so an outage never becomes a connecting line.
+function dashboardTrace(rows,col,from,to,width){
+ const bins=Math.floor(width/2);
+ if(bins<1||rows.length<=bins*2||to<=from)return rows;
+ const trace=[],scale=bins/(to-from);
+ let k=0;
+ while(k<rows.length){
+  if(!Number.isFinite(rows[k][col])){
+   trace.push(rows[k++]);
+   while(k<rows.length&&!Number.isFinite(rows[k][col]))k++;
+   continue;
+  }
+  const start=k,bin=Math.floor((rows[k][0]-from)*scale);
+  let min=k,max=k;
+  while(++k<rows.length&&Number.isFinite(rows[k][col])&&Math.floor((rows[k][0]-from)*scale)===bin){
+   if(rows[k][col]<rows[min][col])min=k;
+   if(rows[k][col]>rows[max][col])max=k;
+  }
+  if((start===0||!Number.isFinite(rows[start-1][col]))&&start!==min&&start!==max)trace.push(rows[start]);
+  trace.push(rows[Math.min(min,max)]);
+  if(max!==min)trace.push(rows[Math.max(min,max)]);
+  if((k===rows.length||!Number.isFinite(rows[k][col]))&&k-1!==max&&k-1!==min)trace.push(rows[k-1]);
+ }
+ return trace;
+}
 function draw(canvas,data,forecast=false){
  if(!data||canvas.parentElement.clientWidth<10)return;
  const p=data.points,lines=data.lines||[0,1].map(i=>({color:lineColor(i),unit:'°C'}));
@@ -388,11 +803,15 @@ function draw(canvas,data,forecast=false){
   canvas.style.minWidth=(x0+margin+165)+'px';
   const names=axes.map(a=>a.unit==='°C'?'Links: Temperatur (°C)':a.unit==='%'?'Rechts: relative Luftfeuchte (%)':'Rechts: '+a.unit);
   canvas.setAttribute('aria-label','Messwertverlauf. '+names.join('. '));
-  $('axisInfo').textContent=names.join(' · ');
+  if(canvas.id==='chart')$('axisInfo').textContent=names.join(' · ');
  }
- const w=canvas.clientWidth,h=canvas.clientHeight,ratio=devicePixelRatio||1;
+ const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio||1,canvas.id==="chart"?1.5:Infinity);
  if(w<10)return;
- canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio);
+ const width=Math.floor(w*ratio),height=Math.floor(h*ratio);
+ if(canvas.width!==width)canvas.width=width;
+ if(canvas.height!==height)canvas.height=height;
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+ ctx.clearRect(0,0,w,h);ctx.setLineDash([]);ctx.lineWidth=1;ctx.textAlign='left';
  canvas.onpointerdown=canvas.onpointermove=null;
  ctx.font='12px system-ui';ctx.fillStyle=muted;
  if(!lines.length){ctx.fillText('Alle Kurven ausgeblendet',12,25);return}
@@ -414,25 +833,26 @@ function draw(canvas,data,forecast=false){
   for(let j=0;j<=5;j++)ctx.fillText(fmt(a.lo+(a.hi-a.lo)*j/5,a.precision),label,y1-(y1-y0)*j/5+4);
  }
  const ticks=Math.max(1,Math.min(5,Math.floor((x1-x0)/115)));
- const dateFmt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+
  ctx.font='11px system-ui';
  for(let i=0;i<=ticks;i++){
   const t=data.from+(data.to-data.from)*i/ticks;
   ctx.textAlign=i===0?'left':i===ticks?'right':'center';
   ctx.fillText(forecast?Math.round(t)+' h':dateFmt.format(new Date(t*1000)),xx(t),h-8);
  }
- ctx.textAlign='left';ctx.lineWidth=2;
+ ctx.textAlign='left';ctx.lineWidth=2.2;
  let hasData=false;
  lines.forEach((line,i)=>{
   const a=axes.find(axis=>axis.unit===line.unit);
   ctx.strokeStyle=ctx.fillStyle=line.color;ctx.beginPath();
+  const trace=canvas.id==='chart'?dashboardTrace(p,i+1,data.from,data.to,x1-x0):p;
   let open=false;
-  for(let k=0;k<p.length;k++){
-   const v=p[k][i+1];
+  for(let k=0;k<trace.length;k++){
+   const v=trace[k][i+1];
    if(!Number.isFinite(v)){open=false;continue}
-   const x=xx(p[k][0]),y=y1-(v-a.lo)/(a.hi-a.lo)*(y1-y0);
+   const x=xx(trace[k][0]),y=y1-(v-a.lo)/(a.hi-a.lo)*(y1-y0);
    if(open)ctx.lineTo(x,y);
-   else{ctx.moveTo(x,y);if(!Number.isFinite(p[k+1]?.[i+1]))ctx.fillRect(x-2,y-2,4,4)}
+   else{ctx.moveTo(x,y);if(!Number.isFinite(trace[k+1]?.[i+1]))ctx.fillRect(x-2,y-2,4,4)}
    open=hasData=true;
   }
   ctx.stroke();
@@ -442,9 +862,9 @@ function draw(canvas,data,forecast=false){
  ctx.lineWidth=1;ctx.setLineDash([4,4]);
  for(const swap of data.swaps){
   const x=xx(swap.time);
-  ctx.strokeStyle=ctx.fillStyle=lineColor(swap.number<=2?swap.number-1:swap.number+1);
+  ctx.strokeStyle=ctx.fillStyle=lineColor(swap.room?(swap.number===9?10:14):swap.number<=2?swap.number-1:swap.number+1);
   ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();
-  ctx.fillText('↻ '+swap.number,Math.min(x,x1-22),14);
+  ctx.fillText('↻ '+(swap.room?'DHT':swap.number),Math.min(x,x1-42),14);
  }
  canvas.onpointerdown=canvas.onpointermove=e=>{
   if(e.offsetX<x0||e.offsetX>x1)return;
@@ -453,19 +873,34 @@ function draw(canvas,data,forecast=false){
  };
 }
 async function loadReplacements(data){
- data.swaps=[];
+ data.swapError=false;data.swaps=[];
  try{
   const res=await fetch('/api/download?date=replacements',{cache:'no-store'});
   if(res.status===404)return;
   if(!res.ok)throw Error();
   data.swaps=(await res.text()).split('\n').slice(1).map(line=>{
    const [time,,number,from,to]=line.trim().split(';');
-   return {time:Number(time),number:Number(number),from,to};
-  }).filter(x=>x.to?.length===16&&x.time>=data.from&&x.time<=data.to);
+   return {time:Number(time),number:Number(number),room:Number(number)===9||Number(number)===10,from,to};
+  }).filter(x=>(x.room||x.to?.length===16)&&x.time>=data.from&&x.time<=data.to);
  }catch(e){data.swapError=true}
 }
-async function chart(){if(chartBusy)return;chartBusy=true;try{const saved=state.lastSaved;series=await api('/api/history?from='+$('from').value+'&to='+$('to').value+'&fromTime='+encodeURIComponent($('fromTime').value)+'&toTime='+encodeURIComponent($('toTime').value));await loadReplacements(series);lastChartSave=saved;await loadCurves();msg('')}catch(e){msg(e.message,true)}finally{chartBusy=false}}function setPeriod(n){$('fromTime').value='00:00';$('toTime').value='';$('to').value=currentDay();$('from').value=shift(currentDay(),1-n);chart()}
-function predict(){let s=state,w=s.water,a=$('scenario').value===''?s.air:Number($('scenario').value),k=s.k;let box=$('forecastResult');if(!Number.isFinite(w)||!Number.isFinite(a)||!Number.isFinite(k)||k<=0){$('modelInfo').textContent='Lernphase: mindestens 48 Stunden geeignete Messwerte und positive Modellanpassung. Keine Prognose verfügbar.';box.textContent=Number.isFinite(s.trend6)?'Kurzfristiger linearer Trend: '+fmt(s.trend6,3)+' K/h; extrapoliert in 6 h: '+fmt(w+6*s.trend6)+' °C (keine Frostprognose).':'';$('heating').textContent='Noch kein belastbarer Modellkoeffizient.';let c=$('forecast');c.getContext('2d').clearRect(0,0,c.width,c.height);return}$('modelInfo').textContent='k = '+fmt(k,5)+' h⁻¹ · '+s.modelN+' Trainingsblöcke · Validierung MAE (6 h): '+fmt(s.mae)+' K';let f=h=>a+(w-a)*Math.exp(-k*h);forecastSeries={from:0,to:72,points:Array.from({length:73},(_,i)=>[i,f(i),a])};draw($('forecast'),forecastSeries,true);let critical=s.critical,cross=w<=critical?0:a<critical?Math.log((w-a)/(critical-a))/k:Infinity;table(box,[['In 12 Stunden',fmt(f(12))+' °C'],['In 24 Stunden',fmt(f(24))+' °C'],['In 48 Stunden',fmt(f(48))+' °C'],['In 72 Stunden',fmt(f(72))+' °C'],['Kritischer Grenzwert',fmt(critical)+' °C'],['Unterschreitung',cross===0?'Bereits erreicht':cross<=72?'In '+fmt(cross,1)+' h':'Nicht innerhalb 72 h']]);let H=1.163*s.volume*k,heat=H*Math.max(0,s.target-a);if(s.volume>0)table($('heating'),[['Wasservolumen',fmt(s.volume)+' m³'],['Effektiver Koeffizient',fmt(H*1000,1)+' W/K'],['Solltemperatur',fmt(s.target)+' °C'],['Thermische Leistung',fmt(heat)+' kW'],['Wärmebedarf / Tag',fmt(heat*24)+' kWh'],['Elektrische Leistung (COP '+fmt(s.cop,1)+')',fmt(heat/s.cop)+' kW'],['Strombedarf / Tag',fmt(heat*24/s.cop)+' kWh']]);else $('heating').textContent='Bitte Wasservolumen in den Einstellungen hinterlegen.'}
+async function chart(){
+ updateDates();
+ const request=++chartRequest;
+ const params=new URLSearchParams(Object.fromEntries(['from','to','fromTime','toTime'].map(key=>[key,$(key).value])));
+ try{
+  const saved=state.lastSaved;
+  const next=await api('/api/history?'+params);
+  if(request!==chartRequest)return;
+  await loadReplacements(next);
+  if(request!==chartRequest)return;
+  series=next;lastChartSave=saved;
+  await loadCurves();
+  if(request===chartRequest)msg('');
+ }catch(e){if(request===chartRequest)msg(e.message,true)}
+}
+function setPeriod(n){selectRange(n);$('fromTime').value='00:00';$('toTime').value='';$('to').value=currentDay();$('from').value=shift(currentDay(),1-n);chart()}
+function predict(){window.renderHeat?.();window.coolingForecast?.()}
 const reportLabels={day:'Datum',rows:'Datensätze',hours:'Tagesstunden',coverageW:'Vollständigkeit Wasser (%)',coverageA:'Vollständigkeit Luft (%)',water:'Ø Wasser (°C)',air:'Ø Luft (°C)',wmin:'Min Wasser (°C)',wmax:'Max Wasser (°C)',amin:'Min Luft (°C)',amax:'Max Luft (°C)',rh:'Ø Feuchte (%)',dew:'Ø Taupunkt (°C)',frostHours:'Froststunden (intervallbasiert)',frostDegree:'Frostgradstunden (Kh)',delta:'Änderung Wasser (K)',energy:'Nettoenergieänderung (kWh)',power:'Nettoleistung (kW)',volume:'Volumen (m³)',energySpanHours:'Energiebilanz Zeitraum (h)',complete:'Weitgehend vollständig'};function csvValue(v){return v===null||v===undefined?'':typeof v==='number'?String(v).replace('.',','):typeof v==='boolean'?(v?'Ja':'Nein'):String(v).replace(/[;\r\n]/g,' ')}function save(name,text){let u=URL.createObjectURL(new Blob(['\ufeff',text],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function reportsCsv(rows){
  let labels={...reportLabels};
  if(rows.length===1&&rows[0].from){
@@ -506,8 +941,73 @@ const groups=[['SD-Karte',[
 ['rgbPin','Datenpin','select',[[33,'33: ESPS3 RE:1.0'],[48,'48: anderes Boardlayout']]],
 ['rgbType','LED-Typ (RGB, 24 Bit)','select',[['SK6812_RGB','SK6812-EC20 / SK6812 RGB'],['WS2812_RGB','WS2812 RGB']]],
 ['rgbOrder','Farbreihenfolge','select',['GRB','RGB']],['rgbBrightness','Helligkeit (1–128)','number',1,128]
-]],['DHT22 · Pinbelegung vor Aktivierung prüfen',[['dhtIn','Innen an IO15','check'],['inside','Name innen','text'],['dhtOut','Außen an IO16','check'],['outside','Name außen','text']]],['Messung',[['measure','Messintervall (s)','number',2,30],['interval','Speicherintervall (min)','select',[1,5,10,15,30,60]],['humidity','SHT31 optional aktivieren','check'],['offH','Offset Feuchte (% rF)','number',-15,15,.1]]],['Thermische Analyse',[['volume','Wasservolumen (m³; 0 = unbekannt)','number',0,100000,.01],['target','Solltemperatur (°C)','number',0,50,.1],['cop','COP (1 = Direktheizung)','number',1,10,.1],['predAlarm','Prognosewarnung aktiv','check']]],['Frostalarm',[['airWarn','Luft Vorwarnung (°C)','number',-30,30,.1],['airFrost','Luft Frost (°C)','number',-30,30,.1],['waterWarn','Wasser Vorwarnung (°C)','number',0,50,.1],['waterCritical','Wasser kritisch (°C)','number',0,50,.1],['waterFrost','Wasser Frostgefahr (°C)','number',0,50,.1],['airHyst','Luft Hysterese (K)','number',.1,10,.1],['waterHyst','Wasser Hysterese (K)','number',.1,10,.1],['alarmDelay','Verzögerung (min)','number',0,60]]],['Netzwerk / System',[['name','Gerätename / AP-SSID','text'],['mode','WLAN-Modus','select',[['ap','Nur Access Point'],['both','Access Point + Heim-WLAN'],['sta','AP + Heim-WLAN (bisher STA)']]],['ssid','WLAN SSID','text'],['wifiPass','WLAN Passwort','password'],['apPass','AP Passwort (min. 8)','password'],['adminPass','Web Passwort (min. 10)','password'],['ntp','NTP bei Clientbetrieb','check'],['rgb','RGB-Status-LED','check'],['webOta','Web-Update aktivieren','check']]],['MQTT (optional, lokal)',[['mqtt','MQTT aktivieren','check'],['haControl','Einstellungen über MQTT freigeben','check'],['broker','Broker Host / IP','text'],['port','Broker Port','number',1,65535],['mqttUser','MQTT Benutzer','text'],['mqttPass','MQTT Passwort','password'],['topic','MQTT Basistopic','text']]]];async function loadSettings(){try{let data=await api('/api/config'),root=$('fields');root.replaceChildren();for(let [title,fields] of groups){let h=document.createElement('h2');h.textContent=title;root.append(h);let grid=document.createElement('div');grid.className='formgrid';for(let [id,label,type,min,max,step] of fields){let l=document.createElement('label');l.className=type==='check'?'check':'field';let i=document.createElement(type==='select'?'select':'input');i.id='cfg_'+id;i.dataset.type=type;if(type==='select'){for(let v of min){let o=document.createElement('option');o.value=Array.isArray(v)?v[0]:v;o.textContent=Array.isArray(v)?v[1]:v;i.append(o)}}else{i.type=type==='check'?'checkbox':type;if(type==='number'){i.min=min;i.max=max;i.step=step||1;i.required=true}}if(type==='check'){i.checked=!!data[id];l.append(i,document.createTextNode(label))}else{i.value=type==='password'?'':data[id]??'';l.append(document.createTextNode(label),i)}grid.append(l)}root.append(grid)}editLayout(data);settingsLoaded=true}catch(e){msg(e.message,true)}}$('configForm').onsubmit=async e=>{e.preventDefault();try{let body=layoutBody();for(let [,fields] of groups)for(let [id,,type] of fields){let i=$('cfg_'+id);if(type==='password'&&!i.value)continue;body[id]=type==='check'?i.checked:type==='number'||['interval','sdMHz','rgbPin'].includes(id)?Number(i.value):i.value}let r=await api('/api/config',body);msg(r.restart?'Gespeichert; Gerät startet neu. Bei geänderten Zugangsdaten neu verbinden.':'Gespeichert');settingsLoaded=false}catch(e){msg(e.message,true)}};
-$('nav').onclick=e=>{let tab=e.target.dataset.tab;if(tab)showTab(tab)};document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>setPeriod(Number(b.dataset.period)));$('loadChart').onclick=chart;$('predict').onclick=predict;$('loadReport').onclick=getReport;$('reportCsv').onclick=()=>reportData&&save('Tagesbericht_'+reportData.day+'.csv',reportsCsv([reportData]));$('compare').onclick=compare;$('refreshFiles').onclick=showFiles;$('export').onclick=exportRaw;$('syncTime').onclick=async()=>{if(!confirm('Gerätezeit auf die aktuelle Browserzeit setzen?'))return;try{await api('/api/time',{epoch:Math.floor(Date.now()/1000)});msg('Zeitübernahme angefordert')}catch(e){msg(e.message,true)}};window.addEventListener('resize',()=>{if(!$('dash').hidden)redrawCurves();if(!$('analysis').hidden)predict()});refresh();setInterval(refresh,5000);setInterval(()=>{if(!$('dash').hidden&&state.sd&&state.epoch&&$('to').value===currentDay()&&state.lastSaved!==lastChartSave)chart()},60000);
+]],['DHT22 · Pinbelegung vor Aktivierung prüfen',[['dhtIn','Innen an IO15','check'],['inside','Name innen','text'],['dhtOut','Außen an IO16','check'],['outside','Name außen','text']]],['Messung',[['measure','Messintervall (s)','number',2,30],['interval','Speicherintervall (min)','select',[1,5,10,15,30,60]],['humidity','SHT31 optional aktivieren','check'],['offH','Offset Feuchte (% rF)','number',-15,15,.1]]],['Thermische Analyse',[['volume','Wasservolumen (m³; 0 = unbekannt)','number',0,100000,.01],['target','Solltemperatur (°C)','number',0,50,.1],['cop','COP (1 = Direktheizung)','number',1,10,.1],['predAlarm','Prognosewarnung aktiv','check']]],['Frostalarm',[['airWarn','Luft Vorwarnung (°C)','number',-30,30,.1],['airFrost','Luft Frost (°C)','number',-30,30,.1],['waterWarn','Wasser Vorwarnung (°C)','number',0,50,.1],['waterCritical','Wasser kritisch (°C)','number',0,50,.1],['waterFrost','Wasser Frostgefahr (°C)','number',0,50,.1],['airHyst','Luft Hysterese (K)','number',.1,10,.1],['waterHyst','Wasser Hysterese (K)','number',.1,10,.1],['alarmDelay','Verzögerung (min)','number',0,60]]],['Netzwerk / System',[['name','Gerätename / AP-SSID','text'],['mode','WLAN-Modus','select',[['ap','Nur Access Point'],['both','Access Point + Heim-WLAN'],['sta','AP + Heim-WLAN (bisher STA)']]],['ssid','WLAN SSID','text'],['wifiPass','WLAN Passwort','password'],['apPass','AP Passwort (min. 8)','password'],['adminPass','Web Passwort (min. 10)','password'],['ntp','NTP bei Clientbetrieb','check'],['rgb','RGB-Status-LED','check'],['webOta','Web-Update aktivieren','check']]],['MQTT (optional, lokal)',[['mqtt','MQTT aktivieren','check'],['haControl','Einstellungen über MQTT freigeben','check'],['broker','Broker Host / IP','text'],['port','Broker Port','number',1,65535],['mqttUser','MQTT Benutzer','text'],['mqttPass','MQTT Passwort','password'],['topic','MQTT Basistopic','text']]]];async function loadSettings(){
+ $('settingsSave').disabled=true;
+ $('settingsSaveState').textContent='';
+ try{let data=await api('/api/config'),root=$('fields');root.replaceChildren();const jump=$('sectionJump');jump.options.length=1;
+function addJump(h){h.id='part'+jump.options.length;h.tabIndex=-1;jump.add(new Option(h.textContent,h.id))}
+jump.onchange=()=>{if(jump.value){const dest=$(jump.value);dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'});jump.value=''}};
+$('tipsOn').onchange=()=>root.classList.toggle('noTips',!$('tipsOn').checked);
+for(let [title,fields] of groups){let h=document.createElement('h2');h.textContent=title;root.append(h);addJump(h);fieldGuide(root,title);let grid=document.createElement('div');grid.className='formgrid';for(let [id,label,type,min,max,step] of fields){label=configTips[id][0];let l=document.createElement('label');l.className=type==='check'?'check':'field';let i=document.createElement(type==='select'?'select':'input');i.id='cfg_'+id;i.dataset.type=type;if(type==='select'){for(let v of min){let o=document.createElement('option');o.value=Array.isArray(v)?v[0]:v;o.textContent=Array.isArray(v)?v[1]:v;i.append(o)}}else{i.type=type==='check'?'checkbox':type;if(type==='number'){i.min=min;i.max=max;i.step=step||1;i.required=true}}if(type==='check'){i.checked=!!data[id];l.append(i,document.createTextNode(label))}else{i.value=type==='password'?'':data[id]??'';l.append(document.createTextNode(label),i)}grid.append(describeSetting(id,l,i))}root.append(grid)}for(const h of document.querySelectorAll("#settings article:not(:first-child) h2, #configForm>h2"))addJump(h);editLayout(data);
+ settingsLoaded=true;
+ $('settingsSave').disabled=false;
+ }catch(e){$('settingsSaveState').textContent=e.message;msg(e.message,true)}
+}
+const configForm=$('configForm'),saveState=$('settingsSaveState');
+configForm.addEventListener('invalid',()=>{
+ saveState.textContent='Bitte prüfe die markierten Eingaben.';
+},true);
+const configSaveButton=$('settingsSave'),configBackButton=$('settingsBack');
+configBackButton.onclick=()=>{
+ showTab('dash');
+ window.scrollTo(0,0);
+};
+configForm.onsubmit=async e=>{
+ e.preventDefault();
+ if(configSaveButton.disabled||!settingsLoaded)return;
+ configSaveButton.disabled=configBackButton.disabled=true;
+ saveState.textContent='Wird gespeichert …';
+ try{
+  const body=layoutBody();
+  for(const [,fields] of groups)for(const [id,,type] of fields){
+   const i=$('cfg_'+id);
+   if(type==='password'&&!i.value)continue;
+   body[id]=type==='check'?i.checked:type==='number'||['interval','sdMHz','rgbPin'].includes(id)?Number(i.value):i.value;
+  }
+  const r=await api('/api/config',body);
+  if(!r.restart)await refresh();
+  const status=r.restart?'Gespeichert. Gerät startet neu. Bei geänderten Zugangsdaten neu verbinden.':'Einstellungen gespeichert.';
+  msg(status);
+  saveState.textContent=status;
+  for(const input of configForm.querySelectorAll('input[type="password"]'))input.value='';
+ }catch(err){
+  saveState.textContent=err.message;
+  msg(err.message,true);
+ }finally{
+  configSaveButton.disabled=configBackButton.disabled=false;
+ }
+};
+$('nav').onclick=e=>{let tab=e.target.closest('button')?.dataset.tab;if(tab)showTab(tab)};document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>setPeriod(Number(b.dataset.period)));$('loadChart').onclick=chart;$('predict').onclick=predict;$('loadReport').onclick=getReport;$('reportCsv').onclick=()=>reportData&&save('Tagesbericht_'+reportData.day+'.csv',reportsCsv([reportData]));$('compare').onclick=compare;$('refreshFiles').onclick=showFiles;$('export').onclick=exportRaw;$('syncTime').onclick=async()=>{if(!confirm('Gerätezeit auf die aktuelle Browserzeit setzen?'))return;try{await api('/api/time',{epoch:Math.floor(Date.now()/1000)});msg('Zeitübernahme angefordert')}catch(e){msg(e.message,true)}};
+// The simulation clock is frozen. All writes below trigger explicit refreshes.
+// Live weather and gauge readings have independent refresh schedules.
+let resizeFrame=0;
+window.addEventListener('resize',()=>{
+ if(resizeFrame)return;
+ resizeFrame=requestAnimationFrame(()=>{
+  resizeFrame=0;
+  if(!$('dash').hidden)redrawCurves();
+  if(!$('analysis').hidden){window.redrawHeat?.();window.coolingForecast?.()}
+ });
+});
+// Live logger. Avoid overlapping polling or background work while hidden.
+setInterval(async()=>{
+ if(document.hidden)return;
+ await refresh();
+ if(!$('dash').hidden && series && state.lastSaved && state.lastSaved!==lastChartSave){
+  await chart();
+ }
+ if(!$('system').hidden)await refreshHardware().catch(()=>{});
+},5000);
 
 let lastHardware={},hardwareRefreshing=false;
 async function refreshHardware(){
@@ -523,15 +1023,17 @@ $('sdTest').onclick=()=>runHardware('/api/sd/test','SD-Test');
 $('sdReinit').onclick=()=>runHardware('/api/sd/reinit','SD-Neuinitialisierung');
 $('ledTest').onclick=()=>runHardware('/api/led/test','LED-Test');
 $('saveDiagnosis').onclick=async()=>{try{let data={status:await api('/api/status'),hardware:await api('/api/hardware'),sensors:await api('/api/sensors'),rtc:await api('/api/rtc')};let u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download='ThermoLogger-Diagnose.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);msg('Diagnose gespeichert')}catch(e){msg(e.message,true)}};
-setInterval(()=>{if(!$('system').hidden)refreshHardware().catch(e=>msg(e.message,true))},1000);
+
 
 let sensorEditors=[],sensorManagerLoaded=false,sensorManagerLoading=false,sensorManagerDirty=false,sensorSignature='',lastRTC={};
-function showTab(tab){for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
+function showTab(tab){changeGuide(tab);for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
 function sensorRows(config,s){
  let rows=[{key:'water',name:config.waterName||'Fühler 1',enabled:config.waterEnabled!==false,bus:0,rom:config.waterRom||'',effectiveRom:s.waterRom||'',offset:config.offW||0,primary:true},{key:'air',name:config.airName||'Fühler 2',enabled:config.airEnabled!==false,bus:1,rom:config.airRom||'',effectiveRom:s.airRom||'',offset:config.offA||0,primary:true}];
  for(let i=0;i<6;i++)rows.push({key:'extra'+i,index:i,...(config.extraSensors?.[i]||{enabled:false,bus:0,rom:'',name:'',offset:0}),primary:false});
  rows.forEach((row,i)=>{
-  row.number=i+1;row.color=config.probeColors?.[i]??-1;
+  row.number=i+1;row.metric=i<2?i:i+2;
+  row.onDashboard=!!((config.dashboard??33554431)&(1<<row.metric));
+  row.color=config.probeColors?.[i]??-1;
   row.bound=row.rom||row.effectiveRom||'';
   const actual=s.found?.find(f=>f.rom.toUpperCase()===row.bound.toUpperCase());
   if(actual)row.bus=actual.bus;
@@ -540,7 +1042,57 @@ function sensorRows(config,s){
  for(let f of s.found||[]){if(known.has(f.rom.toUpperCase()))continue;let free=rows.find(x=>!x.primary&&!x.rom);if(!free)continue;Object.assign(free,{rom:f.rom,bus:f.bus,name:free.name||'Fühler '+(free.index+3),proposed:true,enabled:false});known.add(f.rom.toUpperCase())}
  return rows;
 }
-function markSensorDirty(){sensorManagerDirty=true;$('sensorSaveState').textContent='Änderungen noch nicht gespeichert.'}
+function roomEdit(){
+ const read=id=>{
+  const value=$(id).value.trim().replace(',','.');
+  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)||Math.abs(Number(value))>15)throw Error('Korrektur muss zwischen −15 und +15 liegen.');
+  return Number(value)
+ };
+ return {temp:read('roomTemp'),rh:read('roomRh')};
+}
+let roomGeneration=0;
+function renderRoom(config){
+ roomGeneration=config.dhtGenIn||0;
+ $('roomName').value=config.inside||'Innen';
+ $('roomId').textContent='IO15 · Wechselnummer '+roomGeneration;
+ $('roomTemp').value=String(config.offInT??0).replace('.',',');
+ $('roomRh').value=String(config.offInH??0).replace('.',',');
+ $('roomTempRaw').textContent='Temperatur Rohwert '+fmt(state.dhtRaw?.[0],1)+' °C';
+ $('roomRhRaw').textContent='Feuchte Rohwert '+fmt(state.dhtRaw?.[1],1)+' %';
+ $('roomReplace').disabled=!config.dhtIn;
+}
+for(const key of ['roomName','roomTemp','roomRh'])$(key).oninput=markSensorDirty;
+$('roomReplace').onclick=async()=>{
+ const note=$('roomFeedback'),button=$('roomReplace');
+ if(sensorManagerDirty){note.textContent='Bitte zuerst die Sensoränderungen speichern.';return}
+ if(!confirm('Physisch ausgetauschten DHT22 registrieren? Beide Korrekturen werden zurückgesetzt.'))return;
+ button.disabled=true;
+ try{
+  await api('/api/dht-replace',{channel:0,generation:roomGeneration});
+  await loadSensorManager(true);await refresh();
+  if(series){series.extra={};await loadReplacements(series);await loadCurves()}
+  note.textContent='Tausch gespeichert. Die bisherigen Messreihen werden fortgeführt.';
+ }catch(err){note.textContent=err.message}finally{button.disabled=!state.dhtIn}
+};
+const comboFields=['comboTemp','comboHumidity'];
+function updateComboValues(){
+ const active=state.dhtIn;
+ $('comboTempValue').textContent=active?fmt(state.channels?.[6],1)+' °C':'';
+ $('comboHumidityValue').textContent=active?fmt(state.channels?.[7],0)+' %':'';
+}
+function renderCombo(config){
+ renderRoom(config);
+ $('comboTitle').textContent=(config.inside||'Innen')+' · Temperatur und Luftfeuchte';
+ comboFields.forEach((key,i)=>{
+  $(key).checked=!!((config.dashboard??33554431)&(1<<(10+i)));
+  $(key).disabled=!config.dhtIn;
+ });
+ $('comboHint').textContent=config.dhtIn?'Die Häkchen bestimmen die Anzeige. Beide Messwerte bleiben im Verlauf verfügbar.':'Der Raumfühler ist deaktiviert. Du kannst ihn in den Einstellungen unter DHT22 wieder einschalten.';
+ $('comboSaved').textContent='';
+ updateComboValues()
+}
+for(const key of comboFields)$(key).onchange=markSensorDirty;
+function markSensorDirty(){sensorManagerDirty=true;$('comboSaved').textContent='Noch nicht gespeichert.';$('sensorSaveState').textContent='Änderungen noch nicht gespeichert.'}
 function sensorStatusText(row,s=sensorState){
  const channel=(s.channels||[]).find(x=>x.key===row.key),rom=row.rom||row.effectiveRom;
  const f=(s.found||[]).find(x=>x.rom.toUpperCase()===rom.toUpperCase()&&x.bus===row.bus);
@@ -605,9 +1157,9 @@ function renderSensorManager(s){
  for(let row of sensorEditors){if(!row.primary&&!row.rom)continue;
   let card=document.createElement('article');card.className='sensor-card';let head=document.createElement('h2');head.textContent='Fühler '+row.number;card.append(head);
   let stateLine=document.createElement('p');stateLine.id='sensor_'+row.key+'_status';stateLine.className='muted';stateLine.textContent=sensorStatusText(row,s);card.append(stateLine);
-  if(row.proposed){let note=document.createElement('p');note.className='notice';note.textContent='Neu gefunden: Name vergeben, aktivieren und Sensoren speichern.';card.append(note)}
+  if(row.proposed){let note=document.createElement('p');note.className='notice';note.textContent='Neu gefunden. „Aktiv“ schaltet die Dashboard-Kachel automatisch ein. Anschließend „Sensoren speichern“ wählen.';card.append(note)}
   let grid=document.createElement('div');grid.className='formgrid';
-  for(let [key,label,type] of [['enabled','Aktiv / im Dashboard anzeigen','checkbox'],['name','Eigener Name','text'],['rom','Fühler auswählen','select'],['offset','Korrektur (K)','text']]){
+  for(let [key,label,type] of [['enabled','Aktiv','checkbox'],['dashboard','Im Dashboard anzeigen','checkbox'],['name','Eigener Name','text'],['rom','Fühler auswählen','select'],['offset','Korrektur (K)','text']]){
    let l=document.createElement('label');l.className=type==='checkbox'?'check':'field';let i=document.createElement(type==='select'?'select':'input');i.id='sensor_'+row.key+'_'+key;
    if(type==='select'){
     let options=[['',row.primary?(row.bound||'Automatische Zuordnung'):'Keinen Fühler zugeordnet']];
@@ -615,7 +1167,14 @@ function renderSensorManager(s){
     if(row.rom&&!options.some(x=>x[0]===row.rom))options.push([row.rom,row.rom+' · aktuell nicht gefunden']);
     for(let [v,t] of options){let o=document.createElement('option');o.value=v;o.textContent=t;i.append(o)}i.value=row.rom;i.disabled=!!row.bound;
     i.onchange=()=>{row.rom=i.value;let f=(sensorState.found||[]).find(x=>x.rom===i.value);if(f&&!row.primary)row.bus=f.bus;$('sensor_'+row.key+'_status').textContent=sensorStatusText(row);markSensorDirty()};
-   }else{i.type=type;if(type==='checkbox')i.checked=!!row.enabled;else i.value=row[key]??'';if(type==='number'){i.min=-5;i.max=5;i.step=.01}if(key==='offset'){i.inputMode='decimal';i.placeholder='z. B. +6,5';}if(key==='name')i.maxLength=32;i.oninput=markSensorDirty;i.onchange=markSensorDirty;}
+   }else{i.type=type;if(type==='checkbox'){
+    i.checked=key==='enabled'?!!row.enabled:!!row.enabled&&row.onDashboard;
+    if(key==='dashboard')i.disabled=!row.enabled;
+    if(key==='enabled')i.addEventListener('change',()=>{
+     const dash=$('sensor_'+row.key+'_dashboard');
+     dash.disabled=!i.checked;dash.checked=i.checked;
+    });
+   }else i.value=row[key]??'';if(type==='number'){i.min=-5;i.max=5;i.step=.01}if(key==='offset'){i.inputMode='decimal';i.placeholder='z. B. +6,5';}if(key==='name')i.maxLength=32;i.oninput=markSensorDirty;i.onchange=markSensorDirty;}
    l.append(document.createTextNode(label),i);grid.append(l);
   }card.append(grid);addColorPicker(card,row);
   if(row.bound)addReplacement(card,row,s);
@@ -624,27 +1183,46 @@ function renderSensorManager(s){
 }
 async function loadSensorManager(force=false){
  if(sensorManagerLoading||(sensorManagerDirty&&!force))return;sensorManagerLoading=true;
- try{let [config,s]=await Promise.all([api('/api/config'),api('/api/sensors')]);if(sensorManagerDirty&&!force)return;sensorState=s;sensorEditors=sensorRows(config,s);renderSensorManager(s);sensorManagerLoaded=true;sensorManagerDirty=false;sensorSignature=(s.found||[]).map(x=>x.bus+':'+x.rom).sort().join(',');$('sensorSaveState').textContent='Neue Fühler aktivieren und mit „Sensoren speichern“ übernehmen.';}
+ try{let [config,s]=await Promise.all([api('/api/config'),api('/api/sensors')]);if(sensorManagerDirty&&!force)return;sensorState=s;sensorEditors=sensorRows(config,s);renderCombo(config);renderSensorManager(s);sensorManagerLoaded=true;sensorManagerDirty=false;sensorSignature=(s.found||[]).map(x=>x.bus+':'+x.rom).sort().join(',');$('sensorSaveState').textContent='Neue Fühler aktivieren und mit „Sensoren speichern“ übernehmen.';}
  catch(e){msg(e.message,true)}finally{sensorManagerLoading=false}
 }
 function sensorPayload(){
- let result={extraSensors:[],probeColors:sensorEditors.map(row=>row.color??-1)},seen=new Set();
+ let result={dashboard:state.dashboard??33554431,extraSensors:[],probeColors:sensorEditors.map(row=>row.color??-1)},seen=new Set();
  for(let row of sensorEditors){let get=k=>$('sensor_'+row.key+'_'+k);let enabled=get('enabled')?get('enabled').checked:row.enabled,name=(get('name')?get('name').value:row.name).trim(),rom=(get('rom')?get('rom').value:row.rom).trim().toUpperCase(),offsetText=String(get('offset')?get('offset').value:row.offset).trim(),offset=Number(offsetText.replace(',','.'));if(!offsetText||!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(offsetText)||!Number.isFinite(offset)||Math.abs(offset)>15)throw Error('Korrektur muss zwischen −15 und +15 K liegen (Komma oder Punkt möglich).');let bus=row.bus;
+  if(get('dashboard')){
+   const mask=1<<row.metric;
+   if(enabled&&get('dashboard').checked)result.dashboard|=mask;
+   else result.dashboard&=~mask;
+  }
   let found=(sensorState.found||[]).find(x=>x.rom.toUpperCase()===rom);if(found&&!row.primary)bus=found.bus;
   if((row.primary&&!name)||(enabled&&(!name||(!row.primary&&!rom))))throw Error('Bitte aktivierten Fühlern einen Namen und eine Adresse zuordnen.');
   let effective=rom||(row.primary?row.effectiveRom:'');if(enabled&&effective){if(seen.has(effective))throw Error('Ein Fühler ist mehreren aktiven Kanälen zugeordnet.');seen.add(effective)}
   if(row.primary){const p=row.key;result[p+'Name']=name;result[p+'Enabled']=enabled;result[p+'Rom']=rom;result[p==='water'?'offW':'offA']=offset;}
   else if(row.proposed&&!enabled)result.extraSensors.push({enabled:false,bus:0,rom:'',name:'',offset:0});
   else result.extraSensors.push({enabled,bus,rom,name,offset});
- }return result;
+ }
+ const edit=roomEdit();
+ result.inside=$('roomName').value.trim();result.offInT=edit.temp;result.offInH=edit.rh;
+ comboFields.forEach((key,i)=>{
+  const mask=1<<(10+i);
+  if(!$(key).disabled)result.dashboard=$(key).checked?result.dashboard|mask:result.dashboard&~mask;
+ });
+ return result;
 }
-$('sensorForm').onsubmit=async e=>{e.preventDefault();try{const desired=sensorPayload();await api('/api/config',desired);const stored=await api('/api/config');for(const key of ['offW','offA']){if(!Number.isFinite(Number(stored[key]))||Math.abs(Number(stored[key])-desired[key])>0.005)throw Error('Korrektur '+key+' wurde nicht zuverlässig gespeichert.')}for(let i=0;i<desired.extraSensors.length;i++){if(Math.abs(Number(stored.extraSensors?.[i]?.offset)-desired.extraSensors[i].offset)>0.005)throw Error('Korrektur Fühler '+(i+3)+' wurde nicht zuverlässig gespeichert.')}if(desired.probeColors.some((x,i)=>stored.probeColors?.[i]!==x))throw Error('Farben konnten nicht gespeichert werden.');sensorManagerDirty=false;sensorManagerLoaded=false;settingsLoaded=false;await loadSensorManager(true);await refresh();msg('Sensoren gespeichert. Aktive Fühler erscheinen im Dashboard.')}catch(e){msg(e.message,true)}};
+$('sensorForm').onsubmit=async e=>{e.preventDefault();try{const desired=sensorPayload();await api('/api/config',desired);const stored=await api('/api/config');for(const key of ['offW','offA']){if(!Number.isFinite(Number(stored[key]))||Math.abs(Number(stored[key])-desired[key])>0.005)throw Error('Korrektur '+key+' wurde nicht zuverlässig gespeichert.')}for(let i=0;i<desired.extraSensors.length;i++){if(Math.abs(Number(stored.extraSensors?.[i]?.offset)-desired.extraSensors[i].offset)>0.005)throw Error('Korrektur Fühler '+(i+3)+' wurde nicht zuverlässig gespeichert.')}for(const key of ['offInT','offInH'])if(!Number.isFinite(stored[key])||Math.abs(stored[key]-desired[key])>0.005)throw Error('DHT-Korrektur nicht gespeichert.');if(stored.dashboard!==desired.dashboard)throw Error('Dashboard-Auswahl wurde nicht gespeichert.');if(desired.probeColors.some((x,i)=>stored.probeColors?.[i]!==x))throw Error('Farben konnten nicht gespeichert werden.');sensorManagerDirty=false;sensorManagerLoaded=false;settingsLoaded=false;await loadSensorManager(true);await refresh();if(series){series.extra={};await loadReplacements(series);await loadCurves()}
+ const status='Sensoren dauerhaft gespeichert.';
+ $('comboSaved').textContent='Auswahl gespeichert.';$('sensorSaveState').textContent=status;msg(status);
+ }catch(e){$('comboSaved').textContent=e.message;$('sensorSaveState').textContent=e.message;msg(e.message,true)}};
+$('sensorDashboard').onclick=()=>{
+ if(sensorManagerDirty){$('sensorSaveState').textContent='Bitte zuerst „Sensoren speichern“ wählen.';return}
+ showTab('dash');$('tiles').scrollIntoView({block:'center'});
+};
 $('reloadSensors').onclick=()=>{if(sensorManagerDirty&&!confirm('Ungespeicherte Sensoränderungen verwerfen und neu laden?'))return;return loadSensorManager(true)};
 $('manageSensors').onclick=()=>showTab('sensors');$('dashSensors').onclick=()=>showTab('sensors');$('systemSensors').onclick=()=>showTab('sensors');
 async function refreshSensors(){
- let s=await api('/api/sensors');sensorState=s;
+ let s=await api('/api/sensors');sensorState=s;updateComboValues();
  $('extraTiles').replaceChildren();if(!state.channels)for(let x of s.extra||[])if(x.enabled){let card=tile(x.name||'Fühler '+(x.index+3),x.value,'°C');let label=document.createElement('small');label.textContent='IO'+(x.bus?5:4)+' · '+(Number.isFinite(x.value)?'verbunden':x.error||'kein Messwert');card.append(label);$('extraTiles').append(card)}
- let active=(s.channels||[]).filter(x=>x.enabled).length,found=s.found||[];$('sensorSummary').textContent=found.length+' Fühler erkannt · '+active+' Kanäle aktiviert';$('sensorOverview').textContent=found.length+' Fühler erkannt · '+active+' aktiviert';
+ let active=(s.channels||[]).filter(x=>x.enabled).length,found=s.found||[];$('sensorSummary').textContent=found.length+' DS18B20 erkannt · '+active+' aktiv'+(state.dhtIn?' · 1 DHT22 innen':'');$('sensorOverview').textContent=found.length+' DS18B20 erkannt · '+active+' aktiv'+(state.dhtIn?' · 1 DHT22 innen':'');
  let rows=[];for(let x of found){let assigned=(s.channels||[]).filter(c=>c.bus===x.bus&&c.rom.toUpperCase()===x.rom.toUpperCase()).map(c=>c.name+(c.enabled?' (aktiv)':' (aus)')).join(', ');rows.push(['IO'+(x.bus?5:4)+' · '+x.rom,(Number.isFinite(x.value)?fmt(x.value)+' °C':'Warte auf Messwert')+' · '+(assigned||'noch nicht aktiviert')])}
  if(!rows.length)rows.push(['Keine DS18B20 erkannt','DQ an IO4 oder IO5 sowie 3V3, GND und Pull-up prüfen']);table($('sensorDiscovery'),rows);$('scanSensors').disabled=!!s.busy;
  let signature=found.map(x=>x.bus+':'+x.rom).sort().join(',');
@@ -659,4 +1237,403 @@ async function refreshRTC(){
 $('rtcTest').onclick=async()=>{try{await api('/api/rtc/test',{});msg('RTC-Prüfung angefordert. Die Laufprüfung benötigt mehrere Sekunden.');await refreshRTC()}catch(e){msg(e.message,true)}};
 $('rtcSync').onclick=()=>$('syncTime').onclick();
 
+
+(()=>{
+const el=id=>document.getElementById(id);
+const form=el('curveForm'),sample=el('sampleAir');
+const params=()=>({source:el('bivSource').value,...Object.fromEntries(['design','maximum','power','bivalent','waterLimit','footAir','footWater','slope','shift'].map(id=>[id,id==="footAir" && el("limitPreset").value!=="custom" ? Number(el("limitPreset").value) : el(id).valueAsNumber]))});
+let applied=params();
+const number=new Intl.NumberFormat('de-DE',{maximumFractionDigits:4}).format;
+function target(air,c=applied){
+ return air>=c.footAir?null:Math.min(c.maximum,Math.max(c.footWater,c.maximum+c.shift-(air-c.design)*c.slope))
+}
+function loadAt(air,c){
+ return Math.max(0,c.power*(c.footAir-air)/(c.footAir-c.design))
+}
+const sources={};
+const threshold=c=>c.source==='water'?c.waterLimit:c.bivalent;
+const sourceLabel=c=>c.source==='water'?'Gewässer':'Außenluft';
+function switching(c,now=Date.now()/1000){
+ const data=sources[c.source],limit=threshold(c);
+ const label=sourceLabel(c)+' · '+(data?.name||'Online-Wert');
+ const valid=Number.isFinite(data?.value)&&Number.isFinite(data.time)&&now-data.time<=(c.source==='water'?7200:5400)&&data.time<=now+600;
+ const reading=valid?label+' · '+number(data.value)+' °C · '+dateText(data.time).slice(0,-3)+' Uhr':label+' · kein aktueller Wert';
+ if(!Number.isFinite(limit))return {reading,result:'Noch keine Umschalttemperatur eingegeben.'};
+ const prefix='Schwelle '+number(limit)+' °C · ';
+ if(!valid)return {reading,result:prefix+'Keine Bewertung möglich.'};
+ const reached=data.value<=limit;
+ const gap=Math.abs(data.value-limit);
+ return {reading,reached,result:prefix+(reached?'Umschaltschwelle erreicht':'Umschaltschwelle nicht erreicht')+(gap?' · '+number(gap)+' K '+(reached?'darunter':'darüber'):' · genau auf der Schwelle')};
+}
+function showSwitch(){
+ const draft=switching(params()),live=switching(applied);
+ el('bivReading').textContent=draft.reading;
+ el('bivResult').textContent=draft.result;
+ const dash=el('bivDashboard');
+ dash.hidden=!Number.isFinite(threshold(applied));
+ dash.textContent='Bivalenz · '+live.reading+' · '+live.result;
+}
+function summary(c){
+ return 'Auslegung bei '+number(c.design)+' °C außen · '+number(target(c.design,c))+' °C Soll-Vorlauf · Heizgrenztemperatur '+number(c.footAir)+' °C · '+(Number.isFinite(c.power)?number(c.power)+' kW thermisch':'Leistung offen')+(Number.isFinite(threshold(c))?' · Umschaltschwelle '+sourceLabel(c)+' '+number(threshold(c))+' °C':'')
+}
+function syncRanges(){
+ for(const key of ['slope','shift']){
+  const value=el(key).valueAsNumber,range=el(key+'Range');
+  if(!Number.isFinite(value))continue;
+  const extent=Math.max(key==='shift'?10:3,Math.ceil(Math.abs(value)));
+  range.min=key==='shift'?-extent:0;
+  range.max=extent;
+  range.value=value;
+  el(key+'Low').textContent=range.min;
+  el(key+'High').textContent=range.max;
+ }
+}
+function preview(e){
+ const water=el('bivSource').value==='water';
+ el('waterField').hidden=el('waterLimit').disabled=!water;
+ el('airField').hidden=el('bivalent').disabled=water;
+ showSwitch();
+ const input=e?.target.id;
+ const slider=input==='slopeRange'||input==='shiftRange';
+ if(slider)el(input.slice(0,-5)).value=e.target.value;
+ else if(input==='shift'||input==='slope')syncRanges();
+ const custom=el('limitPreset').value==='custom';
+ el('limitCustom').hidden=!custom;
+ el('footAir').disabled=!custom;
+ const c=params(),out=el('previewText'),graph=el('curvePreview');
+ graph.replaceChildren();
+ el('heatFormula').textContent='';
+ if(!form.checkValidity()||c.design>=c.footAir||c.maximum<c.footWater){
+ out.textContent='Prüfe die Eingaben. Die Heizgrenztemperatur muss über der Auslegungstemperatur liegen und der maximale Vorlauf mindestens dem minimalen entsprechen.';
+ return false
+ }
+ if(['limitPreset','footAir','footWater','design','maximum'].includes(e?.target.id)){
+ c.slope=(c.maximum-c.footWater)/(c.footAir-c.design);
+ el('slope').value=+c.slope.toFixed(8);
+ c.slope=el('slope').valueAsNumber
+ }
+ if(!slider && input!=='sampleAir')syncRanges();
+ const hasPower=Number.isFinite(c.power)&&c.power>0,hasBiv=!water&&Number.isFinite(c.bivalent);
+ if(hasBiv&&c.bivalent>=c.footAir){
+  out.textContent='Der Bivalenzpunkt muss unter der Heizgrenztemperatur liegen.';
+  return false
+ }
+ sample.min=Math.floor(Math.min(c.design,hasBiv?c.bivalent:c.design)-3);
+ sample.max=Math.ceil(c.footAir+2);
+ const a=sample.valueAsNumber,t=target(a,c),lo=+sample.min,hi=+sample.max;
+ const x=v=>66+468*(v-lo)/(hi-lo);
+ const ceiling=Math.ceil(c.maximum/10)*10;
+ const y=v=>248-200*v/ceiling;
+ const peak=hasPower?loadAt(lo,c):1;
+ const scale=10**Math.floor(Math.log10(peak));
+ const top=Math.ceil(peak/scale*2)*scale/2;
+ const py=v=>248-200*v/top;
+ const kw=v=>number(+v.toPrecision(4));
+ const readout=v=>number(v)+' °C außen · '+number(target(v,c))+' °C Vorlauf'+(hasPower?' · '+kw(loadAt(v,c))+' kW Heizbedarf':'');
+ el('example').textContent=number(a)+' °C';
+ out.textContent=(t===null?'Heizung aus'+(hasPower?' · 0 kW':''):readout(a))+' · '+summary(c);
+ // A clipped straight line changes direction only at its two limits.
+ const pts=[lo,c.footAir-1e-8];
+ if(c.slope>0){
+  for(const level of [c.maximum,c.footWater]){
+   const air=c.design+(c.maximum+c.shift-level)/c.slope;
+   if(air>lo&&air<c.footAir)pts.push(air);
+  }
+  pts.sort((a,b)=>a-b);
+ }
+ const ticks=Array.from({length:5},(_,i)=>i/4);
+ const marks=[c.design,c.footAir];
+ for(let v=Math.ceil(lo/5)*5;v<hi;v+=5)if(marks.every(m=>Math.abs(x(m)-x(v))>55))marks.push(v);
+ const bx=hasBiv?x(c.bivalent):0,by=hasBiv?(hasPower?py(loadAt(c.bivalent,c)):y(target(c.bivalent,c))):0;
+ graph.innerHTML=`<svg viewBox="0 0 600 310" role="img" aria-label="Soll-Vorlauf in Grad Celsius${hasPower?', geschätzte Heizleistung in Kilowatt':''}${hasBiv?', Bivalenzpunkt bei '+readout(c.bivalent):''}" fill="currentColor" font-size="16">
+ <text x="12" y="23" fill="var(--accent)">Vorlauf (°C)</text>
+ ${hasPower?'<text x="588" y="23" text-anchor="end" fill="var(--loadColor)">Heizleistung (kW)</text>':''}
+ ${ticks.map(f=>`<path stroke="var(--line)" d="M66 ${y(f*ceiling)}H534"/><text x="57" y="${y(f*ceiling)+5}" text-anchor="end" fill="var(--accent)">${number(f*ceiling)}</text>${hasPower?`<text x="541" y="${y(f*ceiling)+5}" fill="var(--loadColor)" font-size="${kw(f*top).length>6?11:15}">${kw(f*top)}</text>`:''}`).join('')}
+ <path stroke="currentColor" opacity=".4" fill="none" d="M66 48V248H534${hasPower?'V48':''}"/>
+ ${marks.map(v=>`<path stroke="currentColor" opacity=".3" stroke-dasharray="4 4" d="M${x(v)} 48V254"/><text x="${x(v)}" y="273" text-anchor="middle">${number(v)}</text>`).join('')}
+ <text x="300" y="302" text-anchor="middle">Außentemperatur (°C)</text>
+ <polyline stroke="var(--accent)" stroke-width="3.5" fill="none" points="${pts.map(v=>x(v)+','+y(target(v,c))).join(' ')}"/>
+ <circle cx="${x(c.design)}" cy="${y(target(c.design,c))}" r="5" fill="var(--accent)"/>
+ ${hasPower?`<path stroke="var(--loadColor)" stroke-width="3" fill="none" d="M66 ${py(peak)}L${x(c.footAir)} 248H534"/><circle cx="${x(c.design)}" cy="${py(c.power)}" r="5" fill="var(--loadColor)"/>`:''}
+ <path stroke="currentColor" opacity=".65" d="M${x(a)} 48V248"/>
+ ${t===null?'':`<circle cx="${x(a)}" cy="${y(t)}" r="5" stroke="currentColor" fill="var(--accent)"/>`}
+ ${hasPower?`<circle cx="${x(a)}" cy="${py(loadAt(a,c))}" r="5" stroke="currentColor" fill="var(--loadColor)"/>`:''}
+ ${hasBiv?`<g stroke="var(--bivColor)" stroke-width="2.5"><path stroke-dasharray="6 4" d="M${bx} 40V248"/><path fill="var(--bivColor)" d="M${bx} ${by-7}l7 7-7 7-7-7Z"/></g>`:''}</svg>
+ ${hasBiv?`<p class="bivReadout">◆ Bivalenzpunkt · ${readout(c.bivalent)}</p>`:''}
+ ${hasPower?'':'<p class="muted">Trage die thermische Leistung am Auslegungspunkt ein, um die rechte kW-Achse einzublenden.</p>'}`;
+ return true
+}
+form.oninput=preview;
+window.updateBivalence=(source,name,value,time)=>{
+ sources[source]={name,value,time};
+ showSwitch();
+};
+setInterval(()=>{if(!document.hidden)showSwitch()},60000);
+preview();
+
+let history=null,heatJob=0,heatKey='';
+const heatVisible=[true,true];
+function redrawHeat(){
+ if(el('analysis').hidden||!history)return;
+ const {data,actual}=history,points=[],lines=[],enabled=[],names=['Soll','Ist'],colors=[lineColor(0),lineColor(1)];
+ for(let i=0;i<2;i++){
+  const b=el(i?'istLine':'sollLine');b.style.borderLeft='5px solid '+colors[i];
+  b.textContent=names[i];b.setAttribute('aria-pressed',String(heatVisible[i]));
+  if(heatVisible[i]){lines.push({label:names[i],unit:'°C',color:colors[i]});enabled.push(i)}
+ }
+ for(let k=0;k<data.points.length;k++){const r=data.points[k],goal=Number.isFinite(r[2])?target(r[2]):null;points.push([r[0],...enabled.map(i=>i?actual[k]:goal)])}
+ const r=data.points.at(-1),goal=r&&Number.isFinite(r[2])?target(r[2]):null,measured=actual.at(-1);
+ el('delta').textContent=Number.isFinite(measured)&&Number.isFinite(goal)?'Ist − Soll '+fmt(measured-goal,1)+' K':'Kein gemeinsamer aktueller Messwert';
+ el('heatDates').textContent=dateText(data.from)+' – '+dateText(data.to);
+ el('designInfo').textContent=summary(applied);
+ el('heatTip').textContent='Soll aus archivierter Außenluft; Ist aus gewähltem Messkanal.';
+ draw(el('heatChart'),{...data,points,lines,tip:el('heatTip'),swaps:[]});
+}
+async function renderHeat(){
+ if(el('analysis').hidden||!state.day)return;
+ const select=el('heatProbe'),old=select.value||localStorageSafe('tl.heatProbe')||'4';
+ select.replaceChildren(new Option('Kein Messkanal','none'));
+ metricsFor(state).forEach((r,i)=>{if((i<2||i>=4&&i<10||i===10||i===14)&&r[3])select.add(new Option(r[0],i))});
+ select.value=[...select.options].some(o=>o.value===old)?old:'none';
+ const key=[state.day,state.lastSaved,el('heatRange').value,select.value].join(':');
+ if(key===heatKey&&history){redrawHeat();return}
+ const job=++heatJob;heatKey=key;history=null;
+ el('heatTip').textContent='Messdaten werden geladen …';
+ try{
+  const data=await api('/api/history?from='+shift(state.day,1-Number(el('heatRange').value))+'&to='+state.day);
+  const channel=select.value==='none'?-1:Number(select.value),actual=Array(data.points.length).fill(null);
+  if(channel===0||channel===1)data.points.forEach((p,k)=>actual[k]=p[channel+1]);
+  else if(channel>=4){
+   const sum=new Float64Array(actual.length),count=new Uint32Array(actual.length);
+   for(let d=keyDate(new Date(data.from*1000));d<=keyDate(new Date((data.to-1)*1000));d=shift(d,1)){
+    if(job!==heatJob)return;
+    for(const row of await extraRows(d)){const k=Math.floor((row[0]-1-data.from)/data.step);if(k>=0&&k<actual.length&&Number.isFinite(row[channel-3])){sum[k]+=row[channel-3];count[k]++}}
+   }
+   for(let k=0;k<actual.length;k++)if(count[k])actual[k]=sum[k]/count[k];
+  }
+  if(job===heatJob){history={data,actual};redrawHeat()}
+ }catch(e){if(job===heatJob)el('heatTip').textContent=e.message}
+}
+function localStorageSafe(key){try{return localStorage.getItem(key)}catch{return null}}
+window.renderHeat=renderHeat;window.redrawHeat=redrawHeat;
+el('heatRange').onchange=renderHeat;
+el('heatProbe').onchange=()=>{try{localStorage.setItem('tl.heatProbe',el('heatProbe').value)}catch{}renderHeat()};
+['sollLine','istLine'].forEach((id,i)=>el(id).onclick=()=>{heatVisible[i]=!heatVisible[i];redrawHeat()});
+const stored=localStorageSafe('tl.heating');
+if(stored)try{
+ const c=JSON.parse(stored);
+ for(const id of ['design','maximum','power','bivalent','waterLimit','footAir','footWater','slope','shift'])if(Number.isFinite(c[id]))el(id).value=c[id];
+ el('limitPreset').value=[15,12,10].includes(c.footAir)?String(c.footAir):'custom';
+ el('bivSource').value=c.source==='water'?'water':'air';
+ if(preview())applied=params();
+}catch{}
+form.onsubmit=e=>{
+ e.preventDefault();if(!preview())return;
+ applied=params();try{localStorage.setItem('tl.heating',JSON.stringify(applied))}catch{}
+ showSwitch();el('heatFormula').textContent='Heizkurve übernommen (in diesem Browser gespeichert).';redrawHeat()
+};
+el('goHeat').onclick=()=>{showTab('analysis');el('heat').scrollIntoView()};
+})();
+
+(()=>{
+const stations=[
+ ['Wiesent · Hollfeld','hollfeld-24240503'],
+ ['Pegnitz · Güntersthal','guentersthal-24222002'],
+ ['Regnitz · Pettstadt','pettstadt-24208806']
+];
+const pick=$('riverPick'),keys=['waterOnline','flowOnline','levelOnline'];
+stations.forEach(([name,id])=>pick.add(new Option(name,id)));
+try{const saved=localStorage.getItem('tl.river');if(stations.some(s=>s[1]===saved))pick.value=saved}catch{}
+const hourBerlin=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'});
+function parseRow(html){
+ const clean=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;|&#8239;/gi,' ').replace(/\s+/g,' ');
+ const rows=clean.matchAll(/(\d{2})\.(\d{2})\.(\d{4}) (\d{1,2}):(\d{2})(?::\d\d)?(?: Uhr)?\s*\|?\s*(-?\d+(?:[,.]\d+)?)(?![\d.:])/g);
+ let best=null;
+ for(const [,d,m,y,h,min,v] of rows){
+ const utc=Date.UTC(+y,m-1,+d,+h,+min);
+ const time=[1,2].map(k=>utc-k*3600000).find(t=>+hourBerlin.format(t)===+h&&t<=Date.now()+600000)/1000;
+ if(time>0&&(!best||time>best.time))best={time,value:Number(v.replace(',','.'))}
+ }
+ return best
+}
+
+const metrics=['wassertemperatur','abfluss','wasserstand'];
+async function onlineRiver(id){
+ return Promise.all(metrics.map(async metric=>{
+  try{
+   const url='https://www.gkd.bayern.de/de/fluesse/'+metric+'/regnitz/'+id+'/messwerte/tabelle';
+   const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+   return response.ok?parseRow(await response.text()):null;
+  }catch{return null}
+ }));
+}
+const gateway=$('riverGateway');
+try{gateway.value=localStorage.getItem('tl.riverGateway')||''}catch{}
+gateway.onchange=()=>{
+ try{
+  if(gateway.value&&new URL(gateway.value).protocol!=='https:')throw Error('HTTPS erforderlich');
+  localStorage.setItem('tl.riverGateway',gateway.value);
+  loadRiver()
+ }catch(e){$('riverStatus').textContent='Gültige HTTPS-Adresse eingeben.'}
+};
+let seq=0;
+async function loadRiver(){
+ const n=++seq,id=pick.value;
+ $('riverTitle').textContent=stations[pick.selectedIndex][0];
+ window.updateBivalence('water',$('riverTitle').textContent);
+ $('riverLink').href='https://www.gkd.bayern.de/de/fluesse/wassertemperatur/regnitz/'+id+'/messwerte';
+ $('riverStatus').textContent='';
+ keys.forEach(k=>{$(k).textContent='—';$(k+'Time').textContent='Wird abgerufen …';$(k+'Time').className=''});
+ let rows=[];
+ try{
+ if(gateway.value){
+  const base=new URL(gateway.value);
+  if(base.protocol!=='https:'||base.username||base.password)throw Error('Ungültiger Datenserver');
+  const response=await fetch(new URL('river/'+id,base.href.replace(/\/?$/,'/')),{credentials:'omit',signal:AbortSignal.timeout(20000),referrerPolicy:'no-referrer'});
+  if(response.ok)rows=await response.json();
+ }else rows=await onlineRiver(id);
+ }catch{}
+ if(n!==seq)return;
+ let missing=0;
+ keys.forEach((key,i)=>{
+ const item=rows?.[i],stamp=$(key+'Time');
+ if(!Number.isFinite(item?.value)||!Number.isFinite(item.time)||item.time>Date.now()/1000+600){
+ stamp.textContent='Nicht verfügbar';missing++;return
+ }
+ const old=Date.now()/1000-item.time>7200;
+ $(key).textContent=fmt(item.value,[1,3,0][i]);
+ stamp.className=old?'old':'';
+ stamp.textContent=(old?'Veraltet · ':'')+dateText(item.time).slice(0,-3)+' Uhr'
+ });
+ window.updateBivalence('water',$('riverTitle').textContent,rows?.[0]?.value,rows?.[0]?.time);
+ if(missing)$('riverStatus').textContent='Online-Abruf nicht verfügbar (Internet oder CORS). Messstelle über den Link prüfen.'
+}
+pick.onchange=()=>{try{localStorage.setItem('tl.river',pick.value)}catch{}loadRiver()};
+window.loadRiver=loadRiver;loadRiver();setInterval(()=>{if(!document.hidden)loadRiver()},900000);window.addEventListener('online',loadRiver)
+})();
+
+(()=>{
+const pick=$('locationPick'),info=$('weatherNow'),search=$('searchInfo');
+const places=[
+ {name:'Wadendorf · Plankenfels',town:'Plankenfels',latitude:49.89746,longitude:11.32889},
+ {name:'Bayreuth',latitude:49.945,longitude:11.57},
+ {name:'Hollfeld',latitude:49.937,longitude:11.292},
+ {name:'Berlin',latitude:52.52,longitude:13.41}
+];
+function add(p){
+ let index=places.findIndex(x=>x.latitude===p.latitude&&x.longitude===p.longitude);
+ if(index<0){index=places.length;places.push(p)}
+ if(!pick.options[index])pick.add(new Option(p.name,index));
+ return index
+}
+places.forEach(add);
+try{
+ const saved=JSON.parse(localStorage.getItem('tl.weather'));
+ if(saved?.name&&Number.isFinite(saved.latitude)&&Number.isFinite(saved.longitude))pick.value=add(saved)
+}catch{}
+let weather=null,request=0,query=0;
+const place=()=>places[pick.selectedIndex];
+async function get(url){
+ const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000),referrerPolicy:'no-referrer'});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ return r.json()
+}
+$('locationForm').onsubmit=async e=>{
+ e.preventDefault();
+ const q=++query,term=$('placeQuery').value.trim();
+ search.textContent='Suche läuft …';
+ try{
+ const data=await get('https://geocoding-api.open-meteo.com/v1/search?language=de&count=12&name='+encodeURIComponent(term));
+ if(q!==query)return;
+ const ids=(data.results||[]).map(r=>add({name:[r.name,r.admin3,r.admin1,r.country_code].filter(Boolean).join(' · '),town:r.name,latitude:r.latitude,longitude:r.longitude}));
+ if(ids.length===1){pick.value=ids[0];load()}
+ search.textContent=ids.length>1?'Mehrere Treffer. Bitte im Standortmenü auswählen.':ids.length?'Standort übernommen.':'Kein Treffer. Bitte Ortsnamen prüfen.'
+ }catch{if(q===query)search.textContent='Ortssuche nicht erreichbar. Die gespeicherten Orte bleiben auswählbar.'}
+};
+const ids=['airOnline','humOnline','windOnline'];
+async function load(){
+ const id=++request,p=place();
+ try{localStorage.setItem('tl.weather',JSON.stringify(p))}catch{}
+ const slug=(p.town||p.name).toLowerCase().replaceAll('ä','ae').replaceAll('ö','oe').replaceAll('ü','ue').replaceAll('ß','ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ $('wo').href='https://www.wetteronline.de/'+(slug?'wetter/'+slug:'');
+ $('weatherTitle').textContent='Wetter · '+p.name;
+ ids.forEach(key=>{$(key).textContent='—';$(key+'Time').textContent='Wird abgerufen …'});
+ window.updateBivalence('air',p.name);
+ weather=null;info.textContent='Wetter wird geladen …';update();
+ try{
+ const data=await get('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:p.latitude,longitude:p.longitude,current:'temperature_2m,relative_humidity_2m,wind_speed_10m',hourly:'temperature_2m',forecast_days:5,timeformat:'unixtime'}));
+ if(id!==request)return;
+ const c=data.current,h=data.hourly,now=Date.now()/1000;
+ if(!Number.isFinite(c.time)||Math.abs(c.time-now)>5400||!Number.isFinite(c.temperature_2m))throw Error('Daten veraltet oder unvollständig');
+ const i=h.time.findIndex(t=>t>c.time);
+ const temps=[c.temperature_2m];
+ for(let k=1;k<=72;k++){
+ const j=i+k,a=h.temperature_2m[j-1],b=h.temperature_2m[j],t=c.time+k*3600;
+ if(!Number.isFinite(a)||!Number.isFinite(b)||h.time[j]-h.time[j-1]!==3600||t<h.time[j-1]||t>h.time[j])throw Error('Stundenwerte unvollständig');
+ temps.push(a+(b-a)*(t-h.time[j-1])/3600)
+ }
+ weather={temps,time:c.time};
+ window.updateBivalence('air',p.name,c.temperature_2m,c.time);
+ info.textContent='';
+ [c.temperature_2m,c.relative_humidity_2m,c.wind_speed_10m].forEach((value,i)=>{
+ const key=ids[i];$(key).textContent=fmt(value,i===1?0:1);
+ $(key+'Time').textContent=Number.isFinite(value)?dateText(c.time).slice(0,-3)+' Uhr':'Kein Wert'
+ })
+ }catch(err){if(id===request){
+ ids.forEach(key=>$(key+'Time').textContent='Nicht verfügbar');
+ info.textContent='Wetter für '+p.name+' nicht verfügbar. Erneut abrufen oder eine konstante Temperatur für die Prognose wählen.'
+ }}
+ if(id===request)update()
+}
+function simulate(start,tau,temps){
+ const points=[[0,start,temps[0]]];
+ let w=start;
+ for(let h=1;h<=72;h++){
+ const air=(temps[h-1]+temps[h])/2;
+ if(w!==null)w=air+(w-air)*Math.exp(-1/tau);
+ if(w<=0)w=null; points.push([h,w,temps[h]]);
+ }
+ return points
+}
+function update(){if(!$('analysis').hidden)predict()}
+window.coolingForecast=()=>{
+ if(!$('startWater').dataset.edited&&Number.isFinite(state.water))$('startWater').value=state.water;
+ if(!$('timeConstant').dataset.edited&&Number.isFinite(state.k)&&state.k>0)$('timeConstant').value=1/state.k;
+ const manual=$('airSource').value==='manual',start=$('startWater').valueAsNumber,tau=$('timeConstant').valueAsNumber,air=$('scenario').valueAsNumber;
+ $('fixedAir').hidden=!manual;
+ const note=$('modelInfo'),canvas=$('forecast'),box=$('forecastResult'),heat=$('heating');
+ canvas.hidden=$('coolLegend').hidden=true;box.replaceChildren();heat.textContent='Für die Berechnung fehlen Eingaben.';forecastSeries=null;
+ if(!manual&&(!weather||Math.abs(Date.now()/1000-weather.time)>5400)){note.textContent=info.textContent+' Für die Rechnung werden 72 aktuelle Stundenwerte benötigt.';return}
+ if(!(start>0&&start<=100&&tau>=0.1&&tau<=100000)||manual&&!Number.isFinite(air)){note.textContent='Bitte eine Starttemperatur über 0 bis 100 °C, eine positive Zeitkonstante ab 0,1 h und gültige Außenluftwerte angeben.';return}
+ const temps=manual?Array(73).fill(air):weather.temps;
+ const points=simulate(start,tau,temps);
+ note.textContent=(manual?'Konstant '+fmt(air,1)+' °C':place().name+' · ab '+dateText(weather.time)+' Uhr (Berlin)')+' · Beispielrechnung ohne Heizung';
+ canvas.hidden=$('coolLegend').hidden=false;
+ $('waterKey').style.color=lineColor(0);$('airKey').style.color=lineColor(1);
+ forecastSeries={from:0,to:72,points};draw(canvas,forecastSeries,true);
+ const rows=[12,24,48,72].map(h=>['Nach '+h+' h',points[h][1]===null?'Modellgrenze erreicht':fmt(points[h][1],1)+' °C']);
+ const threshold=state.waterCritical??2,hit=points.findIndex(p=>p[1]===null||p[1]<=threshold);
+ rows.push(['Schwelle '+fmt(threshold,1)+' °C',hit<0?'In 72 h nicht erreicht':hit===0?'Bereits erreicht':'Innerhalb von '+hit+' h']);
+ table(box,rows);
+ const H=1.163*state.volume/tau;
+ if(H>0&&Number.isFinite(state.target)){
+ const energy=temps.slice(1,25).reduce((s,t,i)=>s+H*Math.max(0,state.target-(temps[i]+t)/2),0);
+ const results=[['Speicher',fmt(state.volume,2)+' m³'],['Solltemperatur halten',fmt(state.target,1)+' °C'],['Wärmeverlustkoeffizient',fmt(H*1000,1)+' W/K'],['Wärmebedarf für 24 h',fmt(energy,2)+' kWh']];
+ if(state.cop>0)results.push(['Strombedarf bei COP '+fmt(state.cop,1),fmt(energy/state.cop,2)+' kWh']);
+ table(heat,results)
+ }
+};
+pick.onchange=()=>{query++;search.textContent='';load()};
+$('retryWeather').onclick=load;
+$('refreshAll').onclick=()=>{load();window.loadRiver()};
+$('editOnline').onclick=()=>{showTab('settings');$('onlineSettings').scrollIntoView()};
+$('backOnline').onclick=()=>{showTab('dash');$('weatherPanel').scrollIntoView()};
+$('airSource').onchange=update;
+$('goCooling').onclick=()=>{showTab('analysis');$('cooling').scrollIntoView()};
+for(const key of ['startWater','timeConstant'])$(key).oninput=()=>$(key).dataset.edited='1';
+load();setInterval(()=>{if(!document.hidden)load()},1800000);
+window.addEventListener('online',load);
+})();
+
+refresh();
 </script></body></html>)TLHTML";

@@ -8,7 +8,7 @@ assert(js,'Embedded web UI script missing');
 new vm.Script(js,{filename:'web_ui.js'});
 const cpp=fs.readFileSync('src/main.cpp','utf8');
 const cfg=fs.readFileSync('include/config.h','utf8');
-assert(cpp.includes('VERSION[]="1.1.7"'));
+assert(cpp.includes('VERSION[]="1.1.8"'));
 assert(html.includes('Firmware <span id="footerVersion">–</span>'));
 assert(js.includes("$('footerVersion').textContent=state.version||'unbekannt'"));
 assert(cfg.includes('abs(c.offW)<=15&&abs(c.offA)<=15'));
@@ -21,7 +21,7 @@ assert(fn,'sensorPayload not found');
 function payload(value){
   const row={key:'water',name:'Wasser',enabled:true,bus:0,rom:'',effectiveRom:'',offset:0,primary:true};
   const fields={enabled:{checked:true},name:{value:'Wasser'},rom:{value:''},offset:{value}};
-  const context={sensorEditors:[row],sensorState:{found:[]},$:id=>fields[id.replace('sensor_water_','')],Set,Number,String,Error,Math};
+  const context={state:{},sensorEditors:[row],sensorState:{found:[]},roomEdit:()=>({temp:0,rh:0}),comboFields:[], $:id=>id==='roomName'?{value:'Innen'}:fields[id.replace('sensor_water_','')],Set,Number,String,Error,Math};
   return vm.runInNewContext(fn+';sensorPayload()',context);
 }
 for(const input of ['+6,5','+6.5','6,5','6.5'])assert.equal(payload(input).offW,6.5,input);

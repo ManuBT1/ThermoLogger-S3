@@ -31,7 +31,7 @@ int main(){
   reboot.failVerify=true;assert(!append(reboot,"x",b));
   reboot.ready=true;assert(append(reboot,"x",b)&&reboot.bytes==first+b);
  }
- struct {long t=1798000000;float w=1.75,a=NAN,channels[14]={},offsets[8]={-0.25},raw[10]={2,NAN};} r;
+ struct {long t=1798000000;float w=1.75,a=NAN,channels[14]={},offsets[10]={-0.25},raw[10]={2,NAN};} r;
  r.raw[8]=r.channels[6]=12;r.raw[9]=r.channels[10]=-5;
  auto s=values(r);
  assert(s.find("1798000000;2.000000;-0.25;1.750000;;0;")==0);

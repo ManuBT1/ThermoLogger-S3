@@ -7,12 +7,12 @@
 #undef main
 using String=std::string;
 struct Config {
- float offW=0,offA=0,offH=0;
+ float offW=0,offA=0,offH=0,offInT=0,offInH=0,offOutT=0,offOutH=0;
  struct Extra {float offset=0;} extra[6];
 } cfg;
 Config getCfg(){return cfg;}
 void configJson(JsonObject j,const Config& c,bool){
- j["offW"]=c.offW;j["offA"]=c.offA;j["offH"]=c.offH;
+ j["offInT"]=c.offInT;j["offInH"]=c.offInH;j["offOutT"]=c.offOutT;j["offOutH"]=c.offOutH;j["offW"]=c.offW;j["offA"]=c.offA;j["offH"]=c.offH;
  for(auto& x:c.extra)j["ds"+std::to_string(&x-c.extra)]=x.offset;
 }
 bool configOK=true,clockOK=true;
