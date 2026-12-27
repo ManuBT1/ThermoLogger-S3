@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: error
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,7 +83,11 @@ jobs:
       - name: Install browser test runner
         run: |
           pip install playwright==1.51.0
-          python -m playwright install --with-deps chromium
+          if command -v google-chrome >/dev/null; then
+            echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            python -m playwright install --with-deps chromium
+          fi
       - name: Touch and desktop tests against firmware UI
         run: python tests/curves_browser.py
   candidate:
