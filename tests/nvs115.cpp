@@ -58,6 +58,11 @@ int main(){
  assert(disk.bytes.find(";2;air;0;1\n")!=String::npos);
  assert(disk.bytes.find(";3;ds6;0;2\n")!=String::npos);
  assert(std::count(disk.bytes.begin(),disk.bytes.end(),'\n')==4);
+ disk.bytes.clear();prefs.value="{}";cfg=Config();c=cfg;
+ c.offInT=.5;c.offInH=-3;clockOK=false;assert(!saveConfig(c));clockOK=true;assert(saveConfig(c));
+ flushCalibration();flushCalibration();
+ assert(disk.bytes.find(";1;dht_in_c;0;0.5\n")!=String::npos);
+ assert(disk.bytes.find(";2;dht_in_rh;0;-3\n")!=String::npos);
  disk.ready=false;
  for(int i=0;i<200;i++){
   nv=prefs.value;c.offW=i%2;

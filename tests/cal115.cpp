@@ -32,10 +32,10 @@ int main(){
   reboot.ready=true;assert(append(reboot,"x",b)&&reboot.bytes==first+b);
  }
  struct {long t=1798000000;float w=1.75,a=NAN,channels[14]={},offsets[10]={-0.25},raw[10]={2,NAN};} r;
- r.raw[8]=r.channels[6]=12;r.raw[9]=r.channels[10]=-5;
+ r.raw[8]=12;r.channels[6]=12.5;r.offsets[8]=.5;r.raw[9]=r.channels[10]=-5;
  auto s=values(r);
  assert(s.find("1798000000;2.000000;-0.25;1.750000;;0;")==0);
- assert(s.find(";12.000000;0;12.000000;-5.000000;0;-5.000000\n")!=std::string::npos);
+ assert(s.find(";12.000000;0.5;12.500000;-5.000000;0;-5.000000\n")!=std::string::npos);
  assert(std::count(s.begin(),s.end(),';')==30);
  std::cout<<first.size()+1<<" cut positions, SD offline, replay, verify failure, CSV passed\n";
  return 0;

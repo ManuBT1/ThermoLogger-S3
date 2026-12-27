@@ -1,0 +1,105 @@
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const html=fs.readFileSync('include/web_ui.h','utf8');
+const js=html;
+const fields={};
+for(const m of html.matchAll(/<input[^>]* id="(\w+)"[^>]*?value="([^"]*)"/g)){
+ fields[m[1]]={value:m[2],get valueAsNumber(){return this.value===""?NaN:Number(this.value)}}
+}
+const opts=Array.from(html.split('id="limitPreset">')[1].split('</select>')[0].matchAll(/value="([^"]+)"/g),m=>m[1]);
+assert.deepEqual(opts,['15','12','10','custom']);
+Object.assign(fields,{limitPreset:{value:opts[0]},limitCustom:{},curveForm:{checkValidity:()=>true},curvePreview:{replaceChildren(){}},heatFormula:{},example:{},previewText:{}});
+for(const key of ["shiftLow","shiftHigh","slopeLow","slopeHigh"])fields[key]={};
+Object.assign(fields,{bivSource:{value:'air'},waterField:{},airField:{},bivReading:{},bivResult:{},bivDashboard:{}});
+const ctx={el:id=>fields[id],window:{},setInterval(){},dateText:()=> '01.01.26, 12:00:00'};
+vm.runInNewContext(js.slice(js.indexOf('const form='),js.indexOf('let history=null,heatJob=0'))+';this.params=params;this.loadAt=loadAt;',ctx);
+for(const value of [...opts,'10','custom']){
+ fields.limitPreset.value=value;
+ if(value==='custom')fields.footAir.value='13.5';
+ assert.ok(ctx.preview({target:{id:'limitPreset'}}));
+ const c=ctx.params(),limit=value==='custom'?13.5:+value;
+ assert.equal(c.footAir,limit);
+ assert.equal(fields.limitCustom.hidden,value!=='custom');
+ assert.equal(ctx.target(limit,c),null);
+ assert.ok(ctx.target(limit-.1,c)>0);
+ assert.equal(ctx.target(-12,c),50);
+ assert.ok(Math.abs(c.slope-30/(12+limit))<1e-7);
+}
+fields.footAir.value='-12';
+assert.equal(ctx.preview({target:{id:'footAir'}}),false);
+console.log('Heating presets, custom input, validation and cutoffs passed');
+fields.footAir.value='13.5';
+for(const [kind,value] of [['shift',-2.4],['slope',0.85]]){
+ const slider=fields[kind+'Range'];
+ slider.value=String(value);
+ assert.ok(ctx.preview({target:{id:kind+'Range',value:slider.value}}));
+ assert.equal(ctx.params()[kind],value);
+ assert.ok(fields.curvePreview.innerHTML.includes('polyline'));
+}
+assert.ok(Math.abs(ctx.target(0,ctx.params())-37.4)<1e-8);
+for(const [kind,value] of [['shift',-14],['slope',3.65]]){
+ fields[kind].value=String(value);
+ assert.ok(ctx.preview({target:{id:kind}}));
+ const slider=fields[kind+'Range'];
+ assert.equal(+slider.value,value);
+ assert.ok(slider.min<=value && value<=slider.max);
+}
+fields.limitPreset.value='12';
+ctx.preview({target:{id:'limitPreset'}});
+assert.equal(+fields.slopeRange.value,1.25);
+console.log('Slider input, calculation, numeric sync and preset sync passed');
+fields.limitPreset.value='15';
+fields.bivalent.value='-2';
+assert.ok(ctx.preview({target:{id:'limitPreset'}}));
+assert.match(fields.curvePreview.innerHTML,/Bivalenzpunkt · -2 °C/);
+assert.doesNotMatch(fields.curvePreview.innerHTML,/Heizleistung \(kW\)/);
+fields.power.value='10';
+assert.ok(ctx.preview({target:{id:'power'}}));
+const cfg=ctx.params();
+assert.equal(ctx.loadAt(-12,cfg),10);
+assert.equal(ctx.loadAt(1.5,cfg),5);
+assert.equal(ctx.loadAt(15,cfg),0);
+assert.equal(ctx.loadAt(18,cfg),0);
+assert.equal(ctx.loadAt(-2,cfg),170/27);
+assert.match(fields.curvePreview.innerHTML,/6,296 kW/);
+assert.match(fields.curvePreview.innerHTML,/Heizleistung \(kW\)/);
+assert.doesNotMatch(fields.curvePreview.innerHTML,/NaN|Infinity/);
+fields.bivalent.value='15';
+assert.equal(ctx.preview(),false);
+fields.bivalent.value='';
+assert.ok(ctx.preview());
+assert.doesNotMatch(fields.curvePreview.innerHTML,/Bivalenzpunkt/);
+console.log('Heating load and bivalence checks passed');
+assert.match(html,/value="water" selected>Gewässertemperatur/);
+fields.bivalent.value='-2';
+fields.bivSource.value='water';
+fields.waterLimit.value='4';
+const now=Date.now()/1000;
+const update=ctx.window.updateBivalence;
+update('air','Wadendorf',-8,now);
+update('water','Wiesent · Hollfeld',7,now);
+assert.ok(ctx.preview());
+assert.equal(fields.bivalent.disabled,true);
+assert.equal(ctx.switching(ctx.params()).reached,false);
+assert.doesNotMatch(fields.curvePreview.innerHTML,/Bivalenzpunkt/);
+const before=ctx.target(-8,ctx.params());
+update('water','Wiesent · Hollfeld',4,now);
+assert.equal(ctx.switching(ctx.params()).reached,true);
+update('air','Wadendorf',10,now);
+assert.equal(ctx.switching(ctx.params()).reached,true);
+assert.equal(ctx.target(-8,ctx.params()),before);
+update('water','Wiesent · Hollfeld',3,now-7300);
+assert.equal(ctx.switching(ctx.params()).reached,undefined);
+update('water','Pegnitz');
+assert.equal(ctx.switching(ctx.params()).reached,undefined);
+fields.waterLimit.value='16';
+assert.ok(ctx.preview());
+fields.bivSource.value='air';
+assert.ok(ctx.preview());
+assert.equal(fields.waterLimit.disabled,true);
+assert.match(fields.curvePreview.innerHTML,/Bivalenzpunkt · -2 °C/);
+assert.equal(ctx.switching(ctx.params()).reached,false);
+update('air','Wadendorf',-3,now);
+assert.equal(ctx.switching(ctx.params()).reached,true);
+console.log('Independent water and air thresholds, stale readings, source changes passed');

@@ -24,6 +24,7 @@ jobs:
       - run: node tests/export115.js
       - run: node tests/channels117.cjs
       - run: node tests/dashboard118.cjs
+      - run: node tests/heating118.mjs
       - run: node --check gateway/server.mjs
       - run: pip install platformio==6.1.18
       - run: pio run -e s3_cam
@@ -70,9 +71,34 @@ jobs:
           path: ota/
           if-no-files-found: error
 
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Install browser test runner
         run: |
           pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
       - name: Touch and desktop tests against firmware UI
         run: python tests/curves_browser.py
+  candidate:
+    needs: [build, browser]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ThermoLogger-1.1.8-OTA
+      - name: Publish explicitly labelled prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create "v1.1.8-rc.${GITHUB_RUN_NUMBER}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ThermoLogger S3 1.1.8 OTA-Kandidat" --notes "Kompilierung, Software- und Browserregression bestanden. Hardware-Abnahme und GKD-Livezugriff offen. Vor Installation docs/OTA-1.1.8.md lesen. Nur s3_cam mit passendem OTA-Rollback-Bootloader. Enthält App-BIN, 1.1.7 als Rückfallversion und SHA-256." ThermoLogger-S3-1.1.8.bin ThermoLogger-S3-1.1.7.bin SHA256SUMS.txt
