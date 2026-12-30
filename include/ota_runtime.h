@@ -12,7 +12,31 @@ extern "C" bool verifyRollbackLater(){return true;}
 // It is not a digital signature. Trust the distributor of the checksum.
 const char family[]="ThermoLogger-S3/rollback-v1/8MB";
 bool trial=false,knownLoader=false,apStarted=false;
-uint32_t trialHealthySince=0;
+#include "probation.h"
+Probation probation;
+bool checking=false;
+volatile uint32_t lastWebOK=0;
+void monitorHTTP(void*){
+ unsigned failures=0;
+ for(;;){
+  delay(20000);
+  WiFiClient probe;
+  bool ok=false;
+  if(probe.connect(WiFi.softAPIP(),80,3000)){
+   probe.print("GET /healthz HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+   const uint32_t start=millis();
+   while(!probe.available()&&millis()-start<8000)delay(50);
+   if(probe.available()){
+    probe.setTimeout(2);
+    String line=probe.readStringUntil('\n');
+    ok=line.startsWith("HTTP/1.1 200 ")||line.startsWith("HTTP/1.0 200 ");
+   }
+  }
+  probe.stop();
+  if(ok){lastWebOK=millis();failures=0;}
+  else if(++failures>=3){esp_restart();}
+ }
+}
 esp_timer_handle_t deadline;
 String hexDigest(const uint8_t* bytes){
  char hex[65];
@@ -36,11 +60,12 @@ bool checkLoader(){
 void startTrial(){
  esp_ota_img_states_t state;
  trial=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK&&state==ESP_OTA_IMG_PENDING_VERIFY;
+ checking=trial;
  if(trial){
   esp_timer_create_args_t args={};
   args.callback=[](void*){esp_restart();};
   args.name="trial";
-  if(esp_timer_create(&args,&deadline)!=ESP_OK||esp_timer_start_once(deadline,120000000)!=ESP_OK)esp_restart();
+  if(esp_timer_create(&args,&deadline)!=ESP_OK||esp_timer_start_once(deadline,90000000000ULL)!=ESP_OK)esp_restart();
  }
  knownLoader=checkLoader();
 }
@@ -54,28 +79,20 @@ bool healthy(){
 // Wi-Fi reconnection or the user staying logged in after an OTA reboot.
 // Never confirm a failed self-test: the bootloader must still be able to roll back.
 void serviceTrial(){
- if(!trial)return;
- const uint32_t now=millis();
- if(!healthy()){trialHealthySince=0;return;}
- if(!trialHealthySince)trialHealthySince=now;
- if(now<15000||uint32_t(now-trialHealthySince)<5000)return;
- if(esp_ota_mark_app_valid_cancel_rollback()==ESP_OK){
-  if(deadline)esp_timer_stop(deadline);
-  trial=false;
-  event(String("OTA automatisch bestätigt nach Geräteselbsttest: ")+VERSION);
+ if(!checking)return;
+ uint32_t now=millis(),webOK=lastWebOK;
+ bool ok=healthy()&&webOK&&now-webOK<45000;
+ if(trial&&now>=120000&&!ok)esp_restart();
+ if(ok)trial=false;
+ if(probation.sample(now,ok)&&esp_ota_mark_app_valid_cancel_rollback()==ESP_OK){
+  esp_timer_stop(deadline);checking=false;
+  event(String("OTA nach 24 Stunden bestätigt: ")+VERSION);
  }
 }
 void confirmTrial(){
  if(!auth())return;
- if(trial&&millis()>15000&&healthy()&&web.header("X-Thermo")=="confirm"){
-  if(esp_ota_mark_app_valid_cancel_rollback()==ESP_OK){
-   esp_timer_stop(deadline);
-   trial=false;
-   event(String("OTA Selbsttest bestätigt: ")+VERSION);
-  }
- }
  StaticJsonDocument<256> d;
- d["pending"]=trial;d["slot"]=esp_ota_get_running_partition()->label;
+ d["pending"]=checking;d["slot"]=esp_ota_get_running_partition()->label;
  d["firmware"]=VERSION;d["boot"]=getState().restarts;
  jsonResponse(d);
 }
@@ -83,13 +100,17 @@ bool canUpdate(){
  auto next=esp_ota_get_next_update_partition(nullptr);
  auto here=esp_ota_get_running_partition();
  return next&&here&&next->address!=here->address&&next->size==0x330000&&here->size==next->size
-        &&getCfg().webOta&&!trial&&!restartRequested&&healthy();
+        &&getCfg().webOta&&!checking&&!restartRequested&&healthy();
 }
 void otaReadinessGet(){
  if(!auth())return;
- StaticJsonDocument<384> d;
+ StaticJsonDocument<768> d;
+ d["secondsLeft"]=checking?probation.remaining(millis()):0;
+ d["fallback"]=esp_ota_check_rollback_is_possible();
+ d["lan"]=WiFi.status()==WL_CONNECTED?WiFi.localIP().toString():String("");
+ d["webOK"]=lastWebOK&&millis()-lastWebOK<45000;
  d["firmware"]=VERSION;d["safeWebOtaReady"]=canUpdate();
- d["target"]=family;d["knownLoader"]=knownLoader;d["pending"]=trial;
+ d["target"]=family;d["knownLoader"]=knownLoader;d["pending"]=checking;
  d["slot"]=esp_ota_get_running_partition()->label;d["boot"]=getState().restarts;
  jsonResponse(d);
 }
