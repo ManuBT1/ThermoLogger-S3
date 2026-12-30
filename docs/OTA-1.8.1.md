@@ -1,0 +1,13 @@
+# ThermoLogger-S3 1.8.1 – Archiv, Testkandidat
+
+Basis 1.1.8 (2c45321). Für s3_cam mit passender 8-MB-Partitionierung und geprüftem Rollback-Bootloader. Vor OTA SD und Konfiguration sichern, SHA256SUMS prüfen, Hinweise in OTA-1.1.8.md beachten. Kein automatischer Geräte-Rollout. Zuerst mit einer separaten Karte testen.
+
+Unter Rohdaten / CSV das Langzeitarchiv öffnen. Die neuen Dateien unter /arc1 beginnen mit der ersten Messung nach Installation bei gültiger Uhr. Die alten Tages-CSV, Kalibrier- und Tauschprotokolle bleiben unverändert und werden nicht bereinigt. Es gibt keine nachträgliche Rekonstruktion aus gröberen Intervallen.
+
+* .r enthält Einzelmessungen samt logischer Kanalzuordnung, Rohwerten und Offsets. Die Kanalmaske folgt der Reihenfolge der 18 Messspalten ab Bit 0. Gerätewechsel über das separate Tauschprotokoll zuordnen.
+* .t enthält abgeschlossene 600-Sekunden-Fenster nach UTC. Das nächste Fenster schließt das vorherige ab. Keine künstlichen Messungen bei Ausfällen. valid_pct bezieht sich auf erfasste Versuche aktiver Kanäle, keine Aussage über stromlose Zeiten.
+* .d enthält dauerhaft abgeschlossene lokale Kalendertage (Europe/Berlin). Monats- und Jahreswerte werden aus diesen Tagen mit den tatsächlichen Stichprobenzahlen gewichtet. Laufende Perioden sind unvollständig. Zeitstempel im Export sind Unix-Sekunden, bei Statistiken der Periodenbeginn.
+* Je CSV zwei Kalenderjahre ab geradem Jahr. Der synchrone Webserver bearbeitet einen Download zur Zeit. Andere Webzugriffe warten. Große Rohdatenexports können lange dauern. Bei Abbruch erneut herunterladen. Keine Updates während eines Exports starten.
+* Automatische Bereinigung standardmäßig aus. Nach Freigabe werden nur geprüfte neue Archivtage nach Ablauf von zwei bzw. zehn Kalenderjahren entfernt. Uhrzeit vor Aktivierung prüfen. Keine Wiederherstellung gelöschter Details aus der Statistik. Bei beschädigter Prüfsumme Karte sichern und untersuchen.
+* 95 % Belegung pausiert das neue Archiv, die bisherige Aufzeichnung läuft unabhängig weiter. 12 Messungen RAM-Puffer, danach zählen verlorene Messungen bis zum Neustart hoch. Freien Platz regelmäßig kontrollieren. Bei 5 Sekunden Messabstand rund 2,42 GB für 2 Jahre Einzelmessungen plus 240 MB für 10 Jahre Zehnminutenwerte, zusätzlich bisherige CSV, Dateisystem und Reserve.
+* Vor produktiver Nutzung prüfen: Messungen bei 60-Minuten-CSV, Neustart im Fenster, Karte entfernen/wieder einsetzen, Tageswechsel, Zeitumstellung, langsamer Client, Verbindungsabbruch und fast volle Karte. Für Daten nach 2037 muss die bisherige Zeitgrenze der Plattform zuvor migriert werden.

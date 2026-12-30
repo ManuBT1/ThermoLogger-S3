@@ -249,7 +249,24 @@ footer span:first-child{margin-right:auto}
 <button id="predict">Berechnen</button><p id="modelInfo" role="status"></p>
 <div id="coolLegend"><b id="waterKey">━ Speicher</b> · <b id="airKey">━ Außenluft</b></div><canvas id="forecast"></canvas><div id="forecastResult"></div><p class="muted">Ohne Sonne, Wind, Zuflüsse oder Phasenwechsel. Die Rechnung endet bei 0 °C. Keine Prognose für die Wiesent und kein Frostschutzalarm.</p></article><article><h2>Heizbedarfsabschätzung</h2><div id="heating"></div><small>Empirischer Wärmeverlustkoeffizient; kein Nachweis zur Heizungsdimensionierung.</small></article></section>
 <section id="reports" hidden><article><h2>Statistischer Tagesbericht</h2><div class="row"><input type="date" id="reportDate"><label>Von <select id="reportStart"></select></label><label>Bis <select id="reportStop"></select></label><button id="loadReport">Anzeigen</button><button id="reportCsv">CSV exportieren</button></div><div id="reportBody"></div><div id="probeReport"></div></article><article><h2>Monats- und Jahresvergleich</h2><div class="row"><label>Von <input type="date" id="reportFrom"></label><label>Bis <input type="date" id="reportTo"></label><button id="compare">Vergleichen / CSV</button></div><div id="compareBody"></div><small>Es werden vorhandene Tagesberichte einzeln geladen. Maximal 366 Tage.</small></article></section>
-<section id="files" hidden><article><h2>Rohdaten / CSV</h2><div class="row"><button id="refreshFiles">Dateiliste laden</button><a href="/api/download?date=events">Ereignisprotokoll</a><a href="/api/download?date=calibration-history">Offsetänderungen (CSV)</a><a href="/api/download?date=replacements">Fühlertausch (CSV)</a></div><div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
+<section id="files" hidden>
+<article>
+<h2>Langzeitarchiv</h2>
+<form action="/api/archive" method="get" class="row">
+<label>Zeitraum<select id="archiveYear" name="year" required></select></label>
+<label>Auflösung<select name="level">
+<option value="ten">10 Minuten</option><option value="raw">Einzelmessungen</option>
+<option value="day">Tag</option><option value="month">Monat</option><option value="year">Jahr</option>
+</select></label><button type="submit" class="primary">CSV herunterladen</button>
+</form>
+<p class="muted">Jede CSV umfasst bis zu zwei Kalenderjahre ab Beginn der Archivierung. Einzelmessungen können sehr große Dateien ergeben.</p>
+<div class="row"><strong id="archiveStatus" role="status"></strong><button id="archiveRefresh" type="button">Status aktualisieren</button></div>
+<details><summary>Speicher und Aufbewahrung</summary>
+<p id="archiveMemory"></p>
+<p>Bei aktiver Bereinigung werden geprüfte Einzelmessungen nach zwei Jahren und 10-Minuten-Werte nach zehn Jahren gelöscht. Tages-, Monats- und Jahreswerte bleiben dauerhaft erhalten. Ohne Bereinigung kann die SD-Karte volllaufen.</p>
+<button type="button" disabled id="archiveCleanup">Bereinigung prüfen</button>
+</details></article>
+<article><h2>Rohdaten / CSV</h2><div class="row"><button id="refreshFiles">Dateiliste laden</button><a href="/api/download?date=events">Ereignisprotokoll</a><a href="/api/download?date=calibration-history">Offsetänderungen (CSV)</a><a href="/api/download?date=replacements">Fühlertausch (CSV)</a></div><div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
 <section id="settings" hidden><article id="onlineSettings"><div class="eyebrow">Digitale Fühler</div><h2>Standort und Fluss</h2>
 <h3>Wetterstandort</h3><form id="locationForm" class="row"><select aria-label="Wetterstandort" id="locationPick"></select>
 <input type="search" required minlength="2" placeholder="Ort oder PLZ" aria-label="Ort oder PLZ" id="placeQuery"><button>Ort suchen</button><button type="button" id="retryWeather">Aktualisieren</button></form>
@@ -1026,7 +1043,42 @@ $('saveDiagnosis').onclick=async()=>{try{let data={status:await api('/api/status
 
 
 let sensorEditors=[],sensorManagerLoaded=false,sensorManagerLoading=false,sensorManagerDirty=false,sensorSignature='',lastRTC={};
-function showTab(tab){changeGuide(tab);for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
+async function archiveStatus(change=false){
+ const status=$('archiveStatus'),toggle=$('archiveCleanup'),refreshButton=$('archiveRefresh');
+ if(refreshButton.disabled)return;
+ const enable=toggle.dataset.active!=='true';
+ if(change&&enable&&!confirm('Automatische Bereinigung einschalten? Einzelmessungen über zwei Jahre und 10-Minuten-Werte über zehn Jahre können unwiderruflich gelöscht werden.'))return;
+ refreshButton.disabled=toggle.disabled=true;
+ status.textContent='Archiv wird geprüft …';
+ $('archiveMemory').textContent='';
+ try{
+  if(change){
+   const response=await fetch('/api/archive/cleanup',{method:'POST',headers:{'X-Thermo':enable?'enable':'disable'}});
+   if(!response.ok)throw Error(await response.text());
+  }
+  const s=await api('/api/archive/status');
+  if(typeof s.cleanup!=='boolean')throw Error('Archivstatus unvollständig');
+  const usage=Number.isFinite(s.usedPct)?Math.round(s.usedPct)+' % belegt':'Belegung unbekannt';
+  status.textContent=(s.paused?'Archiv pausiert · ':'')+'SD-Karte '+usage+' · Bereinigung '+(s.cleanup?'aktiv':'aus');
+  status.className=s.paused||s.usedPct>=90?'bad':'';
+  $('archiveMemory').textContent='Freier RAM '+Math.floor(s.freeHeap/1024)+' KiB · Größter freier Block '+Math.floor(s.largest/1024)+' KiB · Verlorene Messungen '+s.lost+' · Fehler '+s.errors;
+  toggle.dataset.active=String(s.cleanup);
+  toggle.textContent=s.cleanup?'Bereinigung ausschalten':'Bereinigung einschalten';
+  toggle.disabled=false;
+ }catch(e){status.textContent='Archivstatus unbekannt · '+e.message;status.className='bad'}
+ finally{refreshButton.disabled=false}
+}
+function openArchive(){
+ const years=$('archiveYear');
+ if(!years.options.length){
+  const current=Math.min(2036,Math.max(2020,new Date().getFullYear()));
+  for(let y=current-current%2;y>=2020;y-=2)years.add(new Option(y+' – '+(y+1),String(y)));
+  $('archiveRefresh').onclick=()=>archiveStatus();
+  $('archiveCleanup').onclick=()=>archiveStatus(true);
+ }
+ return archiveStatus();
+}
+function showTab(tab){changeGuide(tab);if(tab==='files')openArchive();for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
 function sensorRows(config,s){
  let rows=[{key:'water',name:config.waterName||'Fühler 1',enabled:config.waterEnabled!==false,bus:0,rom:config.waterRom||'',effectiveRom:s.waterRom||'',offset:config.offW||0,primary:true},{key:'air',name:config.airName||'Fühler 2',enabled:config.airEnabled!==false,bus:1,rom:config.airRom||'',effectiveRom:s.airRom||'',offset:config.offA||0,primary:true}];
  for(let i=0;i<6;i++)rows.push({key:'extra'+i,index:i,...(config.extraSensors?.[i]||{enabled:false,bus:0,rom:'',name:'',offset:0}),primary:false});
