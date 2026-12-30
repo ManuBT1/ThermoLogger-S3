@@ -59,7 +59,7 @@ struct Stream {
     if(n%sizeof(T)||f.read((uint8_t*)rows,n)!=n)return false;
    }
    for(size_t i=0;i<n/sizeof(T);i++)if(!valid(rows[i])||!emit(rows[i]))return false;
-   pos+=n;delay(1);
+   pos+=n;if(pos%32768<sizeof rows)delay(1);
   }while(pos<total);
   return true;
  }
@@ -68,7 +68,7 @@ void downloadCSV(){
  if(!auth())return;
  String level=web.arg("level"),year=web.arg("year");int y=year.toInt();
  bool raw=level=="raw",ten=level=="ten";
- if(y<2020||y>2036||y%2||year!=String(y)||(!raw&&!ten&&level!="day"&&level!="month"&&level!="year")){
+ if(y<2024||y>2036||y%2||year!=String(y)||(!raw&&!ten&&level!="day"&&level!="month"&&level!="year")){
   error(400,"Ungültiger Archivblock");return;
  }
  if(!getState().sd||busy()){error(503,"Archiv derzeit nicht verfügbar");return;}
@@ -85,7 +85,7 @@ void downloadCSV(){
   out.buf+=";";out.buf+=names[i];out.buf+="_raw;";out.buf+=names[i];out.buf+="_offset";
  }
  out.buf+="\n";Block group={};String key;
- for(time_t t=dayStart(year+"-01-01");t&&validTime(t);){
+ for(time_t t=y==2024?VALID_EPOCH:dayStart(year+"-01-01");t&&validTime(t);){
   String d=dayKey(t);if(d.substring(0,4).toInt()>y+1||d>dayKey(time(nullptr)))break;
   bool ok;
   if(raw)ok=out.visit<Sample>(path(d,'r'),[&](const Sample& s){return out.sample(s);});

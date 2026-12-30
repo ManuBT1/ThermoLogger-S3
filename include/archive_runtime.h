@@ -139,12 +139,12 @@ void worker(void*){
   String today=dayKey(now);
   if(!paused){
    Sample s;bool wrote=xQueueReceive(inbox,&s,0)==pdTRUE;
-   if(wrote&&!writer.append(s)){++lost;++errors;}
+   if(wrote&&!writer.append(s)){++lost;++errors;wrote=false;}
    if(live.day.length()&&live.day!=today){
     if(!live.run(now)){++errors;live.day="";}
-   }else if(wrote||(!live.day.length()&&writer.day==today)){
+   }else if(writer.day==today&&(wrote||!live.day.length())){
     if((live.day.isEmpty()&&!live.openDay(today))||!live.run(now)){++errors;live.day="";}
-   }else if(live.day.length()&&live.last+uint32_t(1)<writer.last){
+   }else if(live.day.length()&&live.last<writer.last){
     if(!live.run(now)){++errors;live.day="";}
    }
    if(old.day.length()){if(!old.run(now)){++errors;old.day="";}continue;}
@@ -158,9 +158,11 @@ void worker(void*){
   scan=millis();String d=dayKey(cursor);
   if(d>=today){cursor=VALID_EPOCH;continue;}
   cursor=nextDay(cursor);
-  if(d==live.day||d==writer.day)continue;
+  if(d==live.day||(d==writer.day&&d==today))continue;
   bool raw=fs.exists(path(d,'r'));
-  if(!fs.exists(path(d,'d'))){
+  File check=fs.open(path(d,'d'),FILE_READ);
+  bool done=check&&check.size()==sizeof(Block);check.close();
+  if(!done){
    if(raw&&!paused&&!old.openDay(d)){++errors;old.day="";}
   }else if(cleanup&&!reading&&expired(dateNum(d),dateNum(today),raw?2:10)&&(raw||fs.exists(path(d,'t')))){
    verify=Verify();verify.day=d;verify.raw=raw;
@@ -170,6 +172,9 @@ void worker(void*){
 void start(){
  cleanup=prefs.getBool("arcClean",false);
  inbox=xQueueCreate(12,sizeof(Sample));
- if(!inbox||xTaskCreatePinnedToCore(worker,"archive",12288,nullptr,1,nullptr,0)!=pdPASS)++errors;
+ if(!inbox||xTaskCreatePinnedToCore(worker,"archive",12288,nullptr,1,nullptr,0)!=pdPASS){
+  if(inbox)vQueueDelete(inbox);
+  inbox=nullptr;++errors;
+ }
 }
 }

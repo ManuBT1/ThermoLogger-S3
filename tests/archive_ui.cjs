@@ -10,7 +10,7 @@ const context={$:id=>el[id],Date:class{getFullYear(){return 2027}},Option:functi
 vm.runInNewContext(html.slice(html.indexOf('async function archiveStatus('),html.indexOf('function showTab(tab)')),context);
 (async()=>{
  await context.openArchive();await context.openArchive();
- assert.deepEqual(el.archiveYear.options.map(o=>o.value),['2026','2024','2022','2020']);
+ assert.deepEqual(el.archiveYear.options.map(o=>o.value),['2026','2024']);
  assert.match(el.archiveStatus.textContent,/pausiert.*95 %/);
  assert.match(el.archiveMemory.textContent,/Verlorene Messungen 3/);
  await el.archiveCleanup.onclick();assert.equal(requests.length,0);

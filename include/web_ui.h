@@ -1071,8 +1071,8 @@ async function archiveStatus(change=false){
 function openArchive(){
  const years=$('archiveYear');
  if(!years.options.length){
-  const current=Math.min(2036,Math.max(2020,new Date().getFullYear()));
-  for(let y=current-current%2;y>=2020;y-=2)years.add(new Option(y+' – '+(y+1),String(y)));
+  const current=Math.min(2036,Math.max(2024,new Date().getFullYear()));
+  for(let y=current-current%2;y>=2024;y-=2)years.add(new Option(y+' – '+(y+1),String(y)));
   $('archiveRefresh').onclick=()=>archiveStatus();
   $('archiveCleanup').onclick=()=>archiveStatus(true);
  }

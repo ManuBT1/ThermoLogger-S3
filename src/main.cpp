@@ -272,7 +272,32 @@ void report(){if(!auth())return;if(!getState().sd){error(503,"SD nicht verfügba
   doc["from"]=a;doc["to"]=b;jsonResponse(doc);return;
  }
  web.send(200,"application/json",result);}
-void fileList(){if(!auth())return;if(!getState().sd){error(503,"SD nicht verfügbar");return;}String out="[";bool first=true;{Lock g(sdMu);File dir=storageFS().open("/data");if(dir){File f=dir.openNextFile();while(f){String n=f.name();int slash=n.lastIndexOf('/');if(slash>=0)n=n.substring(slash+1);if(n.endsWith(".csv")&&dayValid(n.substring(0,n.length()-4))){if(!first)out+=",";first=false;out+='"';out+=n.substring(0,n.length()-4);out+='"';}f.close();f=dir.openNextFile();}dir.close();}}out+="]";web.send(200,"application/json",out);}
+void fileList(){
+ if(!auth())return;
+ if(!getState().sd||journal::busy()){error(503,"Speicher derzeit nicht verfügbar");return;}
+ web.setContentLength(CONTENT_LENGTH_UNKNOWN);web.send(200,"application/json","");
+ String out="[";bool first=true;
+ File dir;uint32_t gen;
+ {Lock g(sdMu);gen=storage.generation();dir=storageFS().open("/data");}
+ while(dir){
+  bool done=false;
+  {
+   Lock g(sdMu);
+   if(gen!=storage.generation()){web.client().stop();return;}
+   for(int i=0;i<24;i++){
+    File f=dir.openNextFile();if(!f){done=true;dir.close();break;}
+    String n=f.name();int slash=n.lastIndexOf('/');if(slash>=0)n=n.substring(slash+1);
+    if(n.endsWith(".csv")&&dayValid(n.substring(0,n.length()-4))){
+     if(!first)out+=",";first=false;out+='"';out+=n.substring(0,10);out+='"';
+    }
+   }
+  }
+  if(out.length()){web.sendContent(out);out="";}
+  if(done||!web.client().connected())break;
+  delay(1);
+ }
+ web.sendContent("]");web.sendContent("");
+}
 void download(){if(!auth())return;String name=web.arg("date");bool events=name=="events";bool swaps=name=="replacements",changes=swaps||name=="calibration-history";if(!events&&!changes&&!dayStart(name)){error(400,"Ungültiges Datum");return;}if(!getState().sd){error(503,"SD nicht verfügbar");return;}String path=swaps?"/replacements.csv":changes?"/calibration-history.csv":events?"/events.log":web.arg("calibration")=="1"?calibrationPath(name):web.arg("extra")=="1"?extraPath(name):rawPath(name);size_t size=0;uint32_t generation=0;{Lock g(sdMu);generation=storage.generation();File f=storageFS().open(path);if(f){size=f.size();f.close();}}if(!size){error(404,"Keine Datei");return;}web.sendHeader("Content-Disposition","attachment; filename=\""+name+(changes?".csv":events?".log":web.arg("calibration")=="1"?"-calibration.csv":web.arg("extra")=="1"?"-extra.csv":".csv")+"\"");web.setContentLength(size);web.send(200,events?"text/plain":"text/csv","");size_t pos=0;uint8_t buf[2048];WiFiClient client=web.client();client.setTimeout(2);while(pos<size&&client.connected()){size_t got=0;{Lock g(sdMu);if(generation!=storage.generation())break;File f=storageFS().open(path);if(f&&f.seek(pos)){int k=f.read(buf,std::min(sizeof buf,size-pos));if(k>0)got=k;}f.close();}if(!got||client.write(buf,got)!=got)break;pos+=got;delay(1);}}
 void configGet(){if(!auth())return;DynamicJsonDocument d(8192);configJson(d.to<JsonObject>(),getCfg(),false);jsonResponse(d);}
 extern bool discover;

@@ -16,6 +16,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: g++ -std=c++11 -Wall -Werror tests/archive.cpp -o /tmp/archive && /tmp/archive
+      - run: python tests/archive_storage.py
       - run: node tests/archive_ui.cjs
       - run: python tests/conversion116.py
       - run: python tests/replace117.py
