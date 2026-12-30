@@ -12,12 +12,17 @@ extern "C" bool verifyRollbackLater(){return true;}
 // It is not a digital signature. Trust the distributor of the checksum.
 const char family[]="ThermoLogger-S3/rollback-v1/8MB";
 bool trial=false,knownLoader=false,apStarted=false;
+#ifndef TL_RESCUE
 #include "probation.h"
 Probation probation;
 bool checking=false;
 volatile uint32_t lastWebOK=0;
 void monitorHTTP(void*){
  unsigned failures=0;
+ Preferences count;
+ bool saved=count.begin("tlwatch",false);
+ uint8_t attempts=saved?count.getUChar("attempts",0):0;
+ uint32_t recovered=millis();
  for(;;){
   delay(20000);
   WiFiClient probe;
@@ -33,11 +38,23 @@ void monitorHTTP(void*){
    }
   }
   probe.stop();
-  if(ok){lastWebOK=millis();failures=0;}
-  else if(++failures>=3){esp_restart();}
+  if(ok){
+   lastWebOK=millis();failures=0;
+   if(attempts&&millis()-recovered>=300000&&saved&&count.putUChar("attempts",0))attempts=0;
+  }else{
+   recovered=millis();
+   if(++failures<3)continue;
+   if(saved)count.putUChar("attempts",attempts<3?attempts+1:3);
+   auto rescue=esp_partition_find_first(ESP_PARTITION_TYPE_APP,ESP_PARTITION_SUBTYPE_APP_FACTORY,"tlrescue");
+   if(attempts>=2 && rescue && rescue->address==0x670000 && rescue->size==0x180000){
+    if(esp_ota_set_boot_partition(rescue)==ESP_OK&&saved)count.putUChar("attempts",0);
+   }
+   esp_restart();
+  }
  }
 }
 esp_timer_handle_t deadline;
+#endif
 String hexDigest(const uint8_t* bytes){
  char hex[65];
  for(int i=0;i<32;++i)snprintf(hex+2*i,3,"%02x",bytes[i]);
@@ -57,6 +74,7 @@ bool checkLoader(){
  mbedtls_sha256_free(&ctx);
  return ok&&hexDigest(hash)=="1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343";
 }
+#ifndef TL_RESCUE
 void startTrial(){
  esp_ota_img_states_t state;
  trial=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK&&state==ESP_OTA_IMG_PENDING_VERIFY;
@@ -114,6 +132,7 @@ void otaReadinessGet(){
  d["slot"]=esp_ota_get_running_partition()->label;d["boot"]=getState().restarts;
  jsonResponse(d);
 }
+#endif
 struct Upload {
  bool seen=false,active=false,complete=false;
  esp_ota_handle_t handle=0;

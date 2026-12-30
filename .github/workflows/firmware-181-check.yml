@@ -31,7 +31,7 @@ jobs:
       - run: node tests/heating118.mjs
       - run: node --check gateway/server.mjs
       - run: pip install platformio==6.1.18
-      - run: pio run -e s3_cam
+      - run: pio run -e s3_cam -e rescue_lab
       - run: g++ -std=c++11 -Itests/stubs -Iinclude -I.pio/libdeps/s3_cam/ArduinoJson/src tests/sensor_test.cpp -o /tmp/probes && /tmp/probes
       - name: Simulate NVS with the firmware persistence functions
         run: |
