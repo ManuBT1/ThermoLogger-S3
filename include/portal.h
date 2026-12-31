@@ -52,9 +52,11 @@ bool portalRedirect(){
  web.send(302,"text/plain","ThermoLogger");return true;
 }
 void registerPortal(){
- web.on("/anmelden",HTTP_GET,[]{
-  if(portalRedirect())return;
-  web.sendHeader("Cache-Control","no-store");
-  web.send(200,"text/html; charset=utf-8",R"HTML(<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ThermoLogger anmelden</title><style>body{background:#102838;color:#fff;font:18px/1.5 system-ui;margin:12vh auto;padding:24px;max-width:420px}a{display:block;text-align:center;padding:14px;background:#82ead2;color:#123;border-radius:14px;font-weight:bold;text-decoration:none}</style><small>THERMOLOGGER S3 · LOKALES WLAN</small><h1>Willkommen</h1><p>Mit <b>admin</b> und deinem Gerätepasswort anmelden. Für die Messwerte brauchst du kein Internet.</p><a href="/">Zur Anmeldung</a><p>Falls das Fenster schließt, öffne diese Adresse im Browser.</p><b id="ip"></b><script>document.getElementById('ip').textContent=location.origin</script><p>Im Haus-WLAN bei verbundenem Logger<br><strong>http://thermologger.local</strong><br>Mit eingerichtetem DNS auch <strong>http://thermo.logger</strong></p></html>)HTML");
- });
+ web.on("/",HTTP_GET,publicDashboard);
+ web.on("/anmelden",HTTP_GET,publicDashboard);
+ web.on("/api/public",HTTP_GET,publicValues);
+ const char* probes[]={"/generate_204","/gen_204","/hotspot-detect.html",
+  "/library/test/success.html","/connecttest.txt","/ncsi.txt","/redirect",
+  "/canonical.html","/success.txt","/check_network_status.txt"};
+ for(auto path:probes)web.on(path,HTTP_GET,publicDashboard);
 }

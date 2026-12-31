@@ -25,6 +25,19 @@ input[type=color]{padding:3px;width:62px;height:42px;cursor:pointer}
 .swatches button[data-rgb]{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--rgb)}
 .swatches button[aria-pressed=true]{outline:2px solid var(--text);outline-offset:2px}
 .tile .value{display:block}
+.settingPanel{border-top:1px solid var(--line);scroll-margin-top:90px;padding:4px 0;overflow-wrap:anywhere}
+.settingPanel>summary{cursor:pointer;padding:12px 0;font-size:16px;color:var(--text);font-weight:600}
+.settingPanel>summary small{display:block;color:var(--muted);font-weight:400;margin-left:19px}
+.settingPanel article{padding:10px 0;border:none;box-shadow:none}
+.settingPanel button,.settingPanel input,.settingPanel select{max-width:100%;min-width:0}
+.settingPanel .formgrid{margin-bottom:20px}
+.settingPanel .cfgItem:has(.showWifi){position:relative}
+#cfg_wifiPass{padding-right:50px}
+.showWifi{position:absolute;right:2px;top:24px;padding:5px;background:transparent;border:none}
+.showWifi[aria-pressed=true]{color:var(--accent);background:var(--wash)}
+.wifiActions{display:grid;gap:8px;margin-bottom:16px}
+.wifiActions [aria-busy=true]:before{content:"";display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spinWifi 1s linear infinite;margin-right:8px}
+@keyframes spinWifi{to{transform:rotate(360deg)}}
 </style><style>:root{--bg:#0b131e;--panel:#131f2e;--line:#29394a;--text:#f1f6fc;--muted:#a8b8cb;--alt:#1b2b3d;--focus:#50dfc8;--accent:#50dfc8;--wash:#163438;--shadow:0 6px 18px #0209111c}
 :root[data-theme=light]{--bg:#f3f6fa;--panel:white;--line:#d5dfe9;--text:#132639;--muted:#526781;--alt:#edf2f7;--focus:#006e65;--accent:#006e65;--wash:#dff5f0;--shadow:0 4px 14px #14334b08}
 body{font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -191,7 +204,7 @@ footer span:first-child{margin-right:auto}
 <section id="dash"><article id="weatherPanel">
 <div class="row"><div style="margin-right:auto"><div class="eyebrow">Digitale Fühler</div><h2>Online-Werte</h2></div>
 <button id="editOnline">Standort und Fluss ändern</button></div>
-<div class="row"><h3 id="weatherTitle" style="margin-right:auto">Standortwetter</h3><a id="wo" target="_blank" rel="noopener noreferrer">WetterOnline ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Außentemperatur</span><strong><b id="airOnline">—</b> <small>°C</small></strong><small id="airOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Luftfeuchte</span><strong><b id="humOnline">—</b> <small>%</small></strong><small id="humOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wind</span><strong><b id="windOnline">—</b> <small>km/h</small></strong><small id="windOnlineTime">Wird abgerufen …</small></div></div>
+<p id="onlineNetwork" class="muted"></p><div class="row"><h3 id="weatherTitle" style="margin-right:auto">Standortwetter</h3><a id="wo" target="_blank" rel="noopener noreferrer">WetterOnline ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Außentemperatur</span><strong><b id="airOnline">—</b> <small>°C</small></strong><small id="airOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Luftfeuchte</span><strong><b id="humOnline">—</b> <small>%</small></strong><small id="humOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wind</span><strong><b id="windOnline">—</b> <small>km/h</small></strong><small id="windOnlineTime">Wird abgerufen …</small></div></div>
 <div id="weatherNow" role="status"></div>
 <div class="row"><h3 id="riverTitle" style="margin-right:auto">Fluss</h3><a id="riverLink" target="_blank" rel="noopener noreferrer">Messstelle ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Wassertemperatur</span><strong><b id="waterOnline">—</b> <small>°C</small></strong><small id="waterOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Abfluss</span><strong><b id="flowOnline">—</b> <small>m³/s</small></strong><small id="flowOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wasserstand</span><strong><b id="levelOnline">—</b> <small>cm</small></strong><small id="levelOnlineTime">Wird abgerufen …</small></div></div>
 <div id="riverStatus" role="status"></div><p id="bivDashboard" hidden></p><div class="row onlineActions"><button id="goCooling">Zur Abkühlprognose</button><button id="refreshAll">Aktualisieren</button></div>
@@ -274,15 +287,15 @@ footer span:first-child{margin-right:auto}
 <p class="muted">Wähle einen Ort für Wetter und Abkühlprognose. Bei mehreren Suchtreffern öffne die Auswahlliste.</p>
 <h3>Fluss und Messstelle</h3><label class="field">Optionaler GKD-Datenserver (HTTPS)<input type="url" id="riverGateway" placeholder="https://…"><small>Nur erforderlich, wenn der Datenabruf im Browser blockiert wird. Die Adresse bleibt lokal gespeichert.</small></label><select aria-label="Fluss und Messstelle" id="riverPick"></select>
 <p class="muted">Die Messstelle ist unabhängig vom Wetterstandort. Alle drei Flusswerte stammen vom gewählten Pegel. Deine Auswahl wird sofort in diesem Browser gespeichert. Das Messarchiv bleibt unverändert.</p>
-<button class="primary" id="backOnline">Online-Werte anzeigen</button></article><article><h2>Konfiguration</h2><p class="muted">Die Geräteeinstellungen werden dauerhaft gespeichert. Netzwerkänderungen können einen Neustart auslösen. Leere Passwortfelder behalten das bisherige Passwort.</p><div class="configTools"><label class="field">Direkt zum Abschnitt<select id="sectionJump"><option value="">Abschnitt auswählen …</option></select></label><label class="check"><input type="checkbox" checked id="tipsOn">Erklärungen anzeigen</label></div><form id="configForm"><div id="fields"></div><h2>Messwerte und Reihenfolge</h2><p>Mit den Pfeilen verschiebst du einen Messwert nach oben oder unten. „Übersicht“ zeigt seine Kachel, „Statistik“ nimmt ihn in die Standardauswahl für den Verlauf auf. Ausblenden beendet die Aufzeichnung nicht.</p><div id="layout"></div></form></article><article><h2>Firmware aktualisieren</h2>
-<p>Die Firmware ist die Gerätesoftware des ESP32. Nur die passende App-BIN installieren. Am Gerät zuerst unter „Netzwerk / System“ Updates erlauben und speichern. Nur im vertrauenswürdigen Netz oder über VPN aktualisieren. Kopiere die Prüfsumme der gewählten Datei aus SHA256SUMS.txt ins zweite Feld. Die SD-Karte und alle aktiven Hauptfühler müssen funktionieren. Nur die App-BIN verwenden. Den Tab nach dem Upload geöffnet lassen. Ohne Bestätigung nach dem Selbsttest startet nach zwei Minuten die vorherige Firmware.</p>
+<button class="primary" id="backOnline">Online-Werte anzeigen</button></article><article><h2>Konfiguration</h2><p class="muted">Die Geräteeinstellungen werden dauerhaft gespeichert. „Verbindung prüfen“ speichert das Haus-WLAN bei Erfolg sofort. Leere Passwortfelder behalten das bisherige Passwort.</p><div class="configTools"><label class="field">Direkt zum Abschnitt<select id="sectionJump"><option value="">Abschnitt auswählen …</option></select></label><label class="check"><input type="checkbox" checked id="tipsOn">Erklärungen anzeigen</label></div><div id="fields"></div><form id="configForm"><h2>Messwerte und Reihenfolge</h2><p>Mit den Pfeilen verschiebst du einen Messwert nach oben oder unten. „Übersicht“ zeigt seine Kachel, „Statistik“ nimmt ihn in die Standardauswahl für den Verlauf auf. Ausblenden beendet die Aufzeichnung nicht.</p><div id="layout"></div></form></article><article><h2>Firmware aktualisieren</h2>
+<p>Die Firmware ist die Gerätesoftware des ESP32. Nur die passende App-BIN installieren. Am Gerät zuerst unter „Firmware und Updates“ Updates erlauben und speichern. Nur im vertrauenswürdigen Netz oder über VPN aktualisieren. Kopiere die Prüfsumme der gewählten Datei aus SHA256SUMS.txt ins zweite Feld. Die SD-Karte und alle aktiven Hauptfühler müssen funktionieren. Nur die App-BIN verwenden. Den Tab nach dem Upload geöffnet lassen. Ohne Bestätigung nach dem Selbsttest startet nach zwei Minuten die vorherige Firmware.</p>
 <div class="row"><input type="file" id="image" accept=".bin"><input id="checksum" placeholder="SHA-256 aus SHA256SUMS.txt" maxlength="64"><button id="install">Update installieren</button></div><p role="status" id="otaInfo"></p></article><article><h2>Sensoren und Anschlüsse</h2><p>Temperaturfühler ein-/ausschalten, Namen vergeben und ihre erkannten Anschlüsse prüfen.</p><button id="manageSensors">Sensorverwaltung öffnen</button></article><article><h2>Gerät neu starten</h2><p>Die Messung wird kurz unterbrochen. Gespeicherte Messdaten und Einstellungen werden nicht gelöscht.</p><button id="restartDevice" type="button">Gerät neu starten</button><p id="restartInfo" role="status"></p></article><article><h2>Einstellungen sichern und wiederherstellen</h2><p>Lade vor größeren Änderungen deine Einstellungen als JSON-Datei herunter. Mit „Konfiguration importieren“ spielst du sie wieder ein. Passwörter und Messdaten sind in der Sicherung nicht enthalten und bleiben beim Import unverändert.</p><div class="row"><button id="backupConfig" type="button">Konfiguration herunterladen</button><input id="restoreConfigFile" type="file" accept=".json,application/json"><button id="restoreConfig" type="button">Konfiguration importieren</button></div><p id="backupInfo" role="status"></p></article>
 <article id="settingsActions">
 <button type="submit" form="configForm" id="settingsSave" class="primary" disabled>Speichern</button>
 <button type="button" id="settingsBack">Zurück zur Übersicht</button>
 <p id="settingsSaveState" role="status"></p>
 </article></section>
-<section id="system" hidden><article><h2>Live-Diagnose</h2><p id="tlInfo" aria-live="polite"></p><button type="button" id="tlPause">Pause</button> <label><input id="tlFilter" type="checkbox"> Nur Fehler und Warnungen</label><pre id="tlLog" style="white-space:pre-wrap;overflow:auto;max-height:18rem"></pre></article>
+<section id="system" hidden><article><h2>Live-Diagnose</h2><p id="tlInfo" aria-live="polite"></p><pre id="onlineDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button type="button" id="tlPause">Pause</button> <label><input id="tlFilter" type="checkbox"> Nur Fehler und Warnungen</label><pre id="tlLog" style="white-space:pre-wrap;overflow:auto;max-height:18rem"></pre></article>
 <article><h2>Zeit und Diagnose</h2><div id="diagnostics"></div><button id="syncTime">Uhrzeit vom Smartphone übernehmen</button><p class="muted">Interne Zeit UTC; Anzeige Europe/Berlin. Bei ungültiger Uhrzeit wird nicht auf SD protokolliert. OTA und MQTT sind optionale lokale Dienste; kein Internetzugriff auf das Gerät freigeben.</p></article>
 <article><h2>SD-Karte prüfen</h2><p>Automatisch: bekannte SDMMC-Profile mit reduziertem Takt, danach SPI für ESPS3 RE:1.0. Eine Karte gilt erst nach einem erfolgreichen Schreib-/Lesetest als bereit. Es wird niemals automatisch formatiert.</p><div class="row"><button id="sdTest">SD Schreib-/Lesetest</button><button id="sdReinit">SD neu initialisieren</button><button id="saveDiagnosis">Diagnose herunterladen</button></div><div id="sdHardware"></div><details><summary>Versuchsprotokoll</summary><pre id="sdTrace"></pre></details><p class="muted">SDHC/FAT32, stabile Versorgung und saubere Kontakte prüfen. Ein Softwaretest kann „keine Karte“, falsche Pins und Kontaktfehler beim fehlgeschlagenen Mount nicht sicher unterscheiden. Nach SPI-Betrieb kann zum Wechsel auf SDMMC ein vollständiges Aus- und Einschalten nötig sein.</p></article>
 <article><h2>RGB-LED prüfen</h2><div id="ledHardware"></div><button id="ledTest">LED-Farbtest starten</button><p>Je 0,8 Sekunden: Rot → Grün → Blau → Weiß → Aus, anschließend wieder die Statusanzeige. Der Test funktioniert auch bei abgeschalteter Status-LED. Bitte die Farben am Gerät beobachten; die LED besitzt keinen Rückkanal.</p></article>
@@ -491,7 +504,7 @@ function displayTiles(){
  }
 }
 $('backupConfig').onclick=async()=>{try{const data=await api('/api/config');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='thermologger-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('backupInfo').textContent='Sicherung erstellt (ohne Passwörter).'}catch(e){$('backupInfo').textContent=e.message}};
-$('restoreConfig').onclick=async()=>{const b=$('restoreConfig'),f=$('restoreConfigFile').files[0];if(!f||f.size>8192){$('backupInfo').textContent='Bitte eine JSON-Datei bis 8 KiB auswählen.';return}try{const data=JSON.parse(await f.text());if(!data||Array.isArray(data)||typeof data!=='object'||typeof data.name!=='string'||!Array.isArray(data.extraSensors))throw Error('Keine gültige ThermoLogger-Konfiguration');for(const key of ['apPass','adminPass','wifiPass','mqttPass'])delete data[key];if(!confirm('Gespeicherte Einstellungen überschreiben? Ein Neustart kann erforderlich sein.'))return;b.disabled=true;const result=await api('/api/config',data);$('backupInfo').textContent=result.restart?'Import gespeichert; Gerät startet neu.':'Import gespeichert.';settingsLoaded=false;if(!result.restart){await refresh();await loadSettings();await chart()}}catch(e){$('backupInfo').textContent='Import fehlgeschlagen: '+e.message}finally{b.disabled=false}};
+$('restoreConfig').onclick=async()=>{const b=$('restoreConfig'),f=$('restoreConfigFile').files[0];if(!f||f.size>8192){$('backupInfo').textContent='Bitte eine JSON-Datei bis 8 KiB auswählen.';return}try{const data=JSON.parse(await f.text());if(!data||Array.isArray(data)||typeof data!=='object'||typeof data.name!=='string'||!Array.isArray(data.extraSensors))throw Error('Keine gültige ThermoLogger-Konfiguration');for(const key of ['apPass','adminPass','wifiPass','mqttPass','ssid','mode'])delete data[key];if(!confirm('Gespeicherte Einstellungen überschreiben? Ein Neustart kann erforderlich sein.'))return;b.disabled=true;const result=await api('/api/config',data);$('backupInfo').textContent=result.restart?'Import gespeichert; Gerät startet neu.':'Import gespeichert.';settingsLoaded=false;if(!result.restart){await refresh();await loadSettings();await chart()}}catch(e){$('backupInfo').textContent='Import fehlgeschlagen: '+e.message}finally{b.disabled=false}};
 let layout=[];
 function editLayout(c){
  const rows=metricsFor({...c,probes:c.extraSensors.map(x=>x.name)});
@@ -790,7 +803,7 @@ async function refreshReadiness(){
  $('lanIP').textContent=r.lan?'http://'+r.lan:'kein Haus-WLAN verbunden';
  }catch{$('trialInfo').textContent='Update-Status derzeit nicht verfügbar';}
 }
-async function refresh(){if(refreshing)return;refreshing=true;try{const oldColors=state.probeColors;state=await api('/api/status');refreshReadiness();if(JSON.stringify(oldColors)!==JSON.stringify(state.probeColors)&&series){renderLegend();redrawCurves()}if(!curvesLoaded){try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();updateLegend();$('dataOpen').textContent=dateText(state.epoch);try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(7)}if(!$('analysis').hidden)window.redrawHeat?.();}catch(e){updateLegend(false);$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}finally{refreshing=false}}
+async function refresh(){if(refreshing)return;refreshing=true;try{const oldColors=state.probeColors;state=await api('/api/status');panelStatus();onlineSummary();refreshReadiness();if(JSON.stringify(oldColors)!==JSON.stringify(state.probeColors)&&series){renderLegend();redrawCurves()}if(!curvesLoaded){try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();updateLegend();$('dataOpen').textContent=dateText(state.epoch);try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(7)}if(!$('analysis').hidden)window.redrawHeat?.();}catch(e){updateLegend(false);$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}finally{refreshing=false}}
 // Only drawing uses the reduced series. Keep extrema in time order and
 // separate contiguous runs so an outage never becomes a connecting line.
 function dashboardTrace(rows,col,from,to,width){
@@ -970,14 +983,153 @@ const groups=[['SD-Karte',[
 ['rgbPin','Datenpin','select',[[33,'33: ESPS3 RE:1.0'],[48,'48: anderes Boardlayout']]],
 ['rgbType','LED-Typ (RGB, 24 Bit)','select',[['SK6812_RGB','SK6812-EC20 / SK6812 RGB'],['WS2812_RGB','WS2812 RGB']]],
 ['rgbOrder','Farbreihenfolge','select',['GRB','RGB']],['rgbBrightness','Helligkeit (1–128)','number',1,128]
-]],['DHT22 · Pinbelegung vor Aktivierung prüfen',[['dhtIn','Innen an IO15','check'],['inside','Name innen','text'],['dhtOut','Außen an IO16','check'],['outside','Name außen','text']]],['Messung',[['measure','Messintervall (s)','number',2,30],['interval','Speicherintervall (min)','select',[1,5,10,15,30,60]],['humidity','SHT31 optional aktivieren','check'],['offH','Offset Feuchte (% rF)','number',-15,15,.1]]],['Thermische Analyse',[['volume','Wasservolumen (m³; 0 = unbekannt)','number',0,100000,.01],['target','Solltemperatur (°C)','number',0,50,.1],['cop','COP (1 = Direktheizung)','number',1,10,.1],['predAlarm','Prognosewarnung aktiv','check']]],['Frostalarm',[['airWarn','Luft Vorwarnung (°C)','number',-30,30,.1],['airFrost','Luft Frost (°C)','number',-30,30,.1],['waterWarn','Wasser Vorwarnung (°C)','number',0,50,.1],['waterCritical','Wasser kritisch (°C)','number',0,50,.1],['waterFrost','Wasser Frostgefahr (°C)','number',0,50,.1],['airHyst','Luft Hysterese (K)','number',.1,10,.1],['waterHyst','Wasser Hysterese (K)','number',.1,10,.1],['alarmDelay','Verzögerung (min)','number',0,60]]],['Netzwerk / System',[['name','Gerätename / AP-SSID','text'],['mode','WLAN-Modus','select',[['ap','Nur Access Point'],['both','Access Point + Heim-WLAN'],['sta','AP + Heim-WLAN (bisher STA)']]],['ssid','WLAN SSID','text'],['wifiPass','WLAN Passwort','password'],['apPass','AP Passwort (min. 8)','password'],['adminPass','Web Passwort (min. 10)','password'],['ntp','NTP bei Clientbetrieb','check'],['rgb','RGB-Status-LED','check'],['webOta','Web-Update aktivieren','check']]],['MQTT (optional, lokal)',[['mqtt','MQTT aktivieren','check'],['haControl','Einstellungen über MQTT freigeben','check'],['broker','Broker Host / IP','text'],['port','Broker Port','number',1,65535],['mqttUser','MQTT Benutzer','text'],['mqttPass','MQTT Passwort','password'],['topic','MQTT Basistopic','text']]]];async function loadSettings(){
+]],['DHT22 · Pinbelegung vor Aktivierung prüfen',[['dhtIn','Innen an IO15','check'],['inside','Name innen','text'],['dhtOut','Außen an IO16','check'],['outside','Name außen','text']]],['Messung',[['measure','Messintervall (s)','number',2,30],['interval','Speicherintervall (min)','select',[1,5,10,15,30,60]],['humidity','SHT31 optional aktivieren','check'],['offH','Offset Feuchte (% rF)','number',-15,15,.1]]],['Thermische Analyse',[['volume','Wasservolumen (m³; 0 = unbekannt)','number',0,100000,.01],['target','Solltemperatur (°C)','number',0,50,.1],['cop','COP (1 = Direktheizung)','number',1,10,.1],['predAlarm','Prognosewarnung aktiv','check']]],['Frostalarm',[['airWarn','Luft Vorwarnung (°C)','number',-30,30,.1],['airFrost','Luft Frost (°C)','number',-30,30,.1],['waterWarn','Wasser Vorwarnung (°C)','number',0,50,.1],['waterCritical','Wasser kritisch (°C)','number',0,50,.1],['waterFrost','Wasser Frostgefahr (°C)','number',0,50,.1],['airHyst','Luft Hysterese (K)','number',.1,10,.1],['waterHyst','Wasser Hysterese (K)','number',.1,10,.1],['alarmDelay','Verzögerung (min)','number',0,60]]],['Netzwerk / System',[['name','Gerätename / AP-SSID','text'],['mode','WLAN-Modus','select',[['ap','Nur Access Point'],['both','Access Point + Heim-WLAN'],['sta','AP + Heim-WLAN (bisher STA)']]],['ssid','WLAN SSID','text'],['wifiPass','WLAN Passwort','password'],['apPass','AP Passwort (min. 8)','password'],['adminPass','Web Passwort (min. 10)','password'],['ntp','NTP bei Clientbetrieb','check'],['rgb','RGB-Status-LED','check'],['webOta','Web-Update aktivieren','check']]],['MQTT (optional, lokal)',[['mqtt','MQTT aktivieren','check'],['haControl','Einstellungen über MQTT freigeben','check'],['broker','Broker Host / IP','text'],['port','Broker Port','number',1,65535],['mqttUser','MQTT Benutzer','text'],['mqttPass','MQTT Passwort','password'],['topic','MQTT Basistopic','text']]]];const settingPanels={
+ wifi:'WLAN und Netzwerk',sensors:'Sensoren und Kalibrierung',online:'Online-Datenquellen',
+ heat:'Heizungsparameter',time:'Zeit und Standort',sd:'Datenspeicherung und SD-Karte',
+ security:'Benutzerverwaltung und Sicherheit',update:'Firmware und Updates',system:'System und Live-Diagnose'
+};
+function openPanel(key){
+ const d=$('panel_'+key);
+ d.open=true;d.scrollIntoView({block:'start'});
+}
+function initPanels(){
+ const root=$('fields');
+ for(const [key,title] of Object.entries(settingPanels)){
+  const section=document.createElement('details');
+  section.id='panel_'+key;section.className='settingPanel';
+  section.innerHTML='<summary>'+title+'<small id="summary_'+key+'"></small></summary><div id="grid_'+key+'"></div>';
+  root.append(section);
+ }
+ for(const [key,id] of Object.entries({online:'onlineSettings',update:'install',sensors:'manageSensors',system:'restartDevice',security:'backupConfig'})){
+  $('panel_'+key).append($(id).closest('article'));
+ }
+ $('panel_sensors').append($('configForm'));
+ for(const [key,target,label] of [['time','system','Uhrzeit und RTC prüfen'],['time','online','Wetterstandort wählen'],['heat','analysis','Heizkurve einstellen'],['system','system','Live-Diagnose öffnen'],['sd','system','SD-Karte prüfen']]){
+  const button=document.createElement('button');button.type='button';button.textContent=label;
+  button.onclick=()=>{if(target==='online')openPanel('online');else{
+   showTab(target);$(key==='sd'?'sdTest':key==='time'?'syncTime':key==='heat'?'curveForm':'tlInfo').closest('article')?.scrollIntoView();
+  }};
+  $('panel_'+key).append(button);
+ }
+ $('settings').addEventListener('invalid',e=>{
+  const d=e.target.closest('.settingPanel');if(d)d.open=true;
+ },true);
+}
+initPanels();
+function panelStatus(){
+ $('summary_wifi').textContent=state.wifiConnected?'Verbunden':'Getrennt';
+ $('summary_sd').textContent=state.sd?'SD bereit':'SD nicht verfügbar';
+ $('summary_update').textContent=state.version||'';
+}
+let wifiTimer,wifiBusy=false;
+function setupWifi(data){
+ clearTimeout(wifiTimer);
+ const pass=$('cfg_wifiPass'),ssid=$('cfg_ssid'),mode=$('cfg_mode'),panel=$('panel_wifi');
+ const row=document.createElement('div');
+ row.className='wifiActions';
+ row.innerHTML='<button type="button" class="primary" id="checkWifi">Verbindung prüfen</button><span id="wifiResult" role="status"></span><small id="wifiVerified"></small>';
+ pass.closest('.formgrid').after(row);
+ const show=document.createElement('button');
+ show.type='button';show.className='showWifi';show.title='Passwort anzeigen';show.setAttribute('aria-label',show.title);
+ show.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+ pass.closest('.cfgItem').append(show);
+ pass.autocomplete='new-password';pass.spellcheck=ssid.spellcheck=false;
+ for(const i of [ssid,pass]){i.setAttribute('autocapitalize','none');i.setAttribute('autocorrect','off')}
+ function reveal(on){pass.type=on?'text':'password';show.title=on?'Passwort ausblenden':'Passwort anzeigen';show.setAttribute('aria-label',show.title);show.setAttribute('aria-pressed',String(on))}
+ reveal(false);show.onclick=()=>reveal(pass.type==='password');
+ panel.ontoggle=()=>{if(!panel.open)reveal(false)};
+ const check=$('checkWifi'),result=$('wifiResult'),previous=$('wifiVerified');
+ let checking=false,misses=0;
+ function busy(on){
+  wifiBusy=on;check.disabled=ssid.disabled=mode.disabled=pass.disabled=show.disabled=on;
+  check.textContent=on?'Prüfung läuft …':'Verbindung prüfen';check.setAttribute('aria-busy',String(on));
+ }
+ function note(text,style=''){result.textContent=text;result.className=style}
+ function dirty(){
+  ssid.dataset.changed=ssid.value!==data.ssid||(mode.value!=='ap'&&mode.value!==data.mode)?'1':'0';
+  note('Zum Übernehmen Verbindung prüfen.');
+  previous.hidden=true;
+  pass.placeholder=ssid.value===data.ssid&&pass.dataset.saved==='1'?'********':'';
+ }
+ for(const i of [ssid,pass,mode])i.oninput=dirty;
+ async function poll(){
+  try{
+   const timeout=new AbortController(),timer=setTimeout(()=>timeout.abort(),5000);
+   let w;
+   try{
+    const reply=await fetch('/api/wifi',{cache:'no-store',signal:timeout.signal});
+    if(!reply.ok)throw Error('WLAN-Status nicht verfügbar');
+    w=await reply.json();
+   }finally{clearTimeout(timer)}
+   if(!pass.isConnected)return;
+   misses=0;
+   $('summary_wifi').textContent=w.connected?'Verbunden':'Getrennt';
+   if(w.state==='pending'){
+    busy(true);checking=true;wifiTimer=setTimeout(poll,1600);return;
+   }
+   busy(false);
+   pass.dataset.saved=w.passwordSet?'1':'0';
+   if(checking&&w.state==='ok'){
+    ssid.dataset.changed='0';data.ssid=ssid.value=w.ssid;data.mode=mode.value=w.mode;pass.value='';reveal(false);
+   }
+   pass.placeholder=ssid.value===w.ssid&&w.passwordSet?'********':'';
+   previous.hidden=!w.verified;
+   previous.className='good';
+   previous.textContent='✓ Gespeicherte Zugangsdaten geprüft'+(w.verifiedAt?' · '+dt.format(w.verifiedAt*1000):'');
+   if(w.state==='failed')note('✕ '+(w.error||'Keine Verbindung. Bisherige Daten bleiben gespeichert.'),'bad');
+   else note(w.state==='ok'?'✓ Zugangsdaten gespeichert':'',w.state==='ok'?'good':'');
+   checking=false;
+  }catch(e){
+   if(!pass.isConnected)return;
+   note('Logger nicht erreichbar. WLAN-Verbindung prüfen.','bad');
+   if(++misses<8)wifiTimer=setTimeout(poll,3000);else busy(false);
+  }
+ }
+ check.onclick=async()=>{
+  if(!ssid.value||pass.value==='********'){note('Bitte Netzwerkname und ein gültiges Passwort eingeben.','bad');return}
+  clearTimeout(wifiTimer);reveal(false);busy(true);checking=true;misses=0;
+  previous.hidden=true;note('Bei Erfolg wird das Haus-WLAN gespeichert.');
+  try{
+   await api('/api/wifi',{ssid:ssid.value,wifiPass:pass.value,mode:mode.value==='sta'?'sta':'both'});
+   wifiTimer=setTimeout(poll,1500);
+  }catch(e){
+   if(e instanceof TypeError){wifiTimer=setTimeout(poll,2000);return}
+   checkedError(e);
+  }
+ };
+ function checkedError(e){busy(false);checking=false;note('✕ '+e.message,'bad')}
+ busy(true);poll();
+}
+async function loadSettings(){
  $('settingsSave').disabled=true;
  $('settingsSaveState').textContent='';
- try{let data=await api('/api/config'),root=$('fields');root.replaceChildren();const jump=$('sectionJump');jump.options.length=1;
-function addJump(h){h.id='part'+jump.options.length;h.tabIndex=-1;jump.add(new Option(h.textContent,h.id))}
-jump.onchange=()=>{if(jump.value){const dest=$(jump.value);dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'});jump.value=''}};
-$('tipsOn').onchange=()=>root.classList.toggle('noTips',!$('tipsOn').checked);
-for(let [title,fields] of groups){let h=document.createElement('h2');h.textContent=title;root.append(h);addJump(h);fieldGuide(root,title);let grid=document.createElement('div');grid.className='formgrid';for(let [id,label,type,min,max,step] of fields){label=configTips[id][0];let l=document.createElement('label');l.className=type==='check'?'check':'field';let i=document.createElement(type==='select'?'select':'input');i.id='cfg_'+id;i.dataset.type=type;if(type==='select'){for(let v of min){let o=document.createElement('option');o.value=Array.isArray(v)?v[0]:v;o.textContent=Array.isArray(v)?v[1]:v;i.append(o)}}else{i.type=type==='check'?'checkbox':type;if(type==='number'){i.min=min;i.max=max;i.step=step||1;i.required=true}}if(type==='check'){i.checked=!!data[id];l.append(i,document.createTextNode(label))}else{i.value=type==='password'?'':data[id]??'';l.append(document.createTextNode(label),i)}grid.append(describeSetting(id,l,i))}root.append(grid)}for(const h of document.querySelectorAll("#settings article:not(:first-child) h2, #configForm>h2"))addJump(h);editLayout(data);
+ try{let data=await api('/api/config'),root=$('fields');const jump=$('sectionJump');jump.options.length=1;
+ for(const [key,title] of Object.entries(settingPanels)){
+  jump.add(new Option(title,key));$('grid_'+key).replaceChildren();
+ }
+ jump.onchange=()=>{if(jump.value){openPanel(jump.value);jump.value=''}};
+ $('tipsOn').onchange=()=>root.classList.toggle('noTips',!$('tipsOn').checked);
+ const byGroup=['sd','system','sensors','sensors','heat','heat','wifi','wifi'];
+ const override={adminPass:'security',apPass:'security',ntp:'time',rgb:'system',webOta:'update'};
+ for(const [index,[title,fields]] of groups.entries()){
+  const grids={};
+  for(let [id,label,type,min,max,step] of fields){label=configTips[id][0];let l=document.createElement('label');l.className=type==='check'?'check':'field';let i=document.createElement(type==='select'?'select':'input');i.id='cfg_'+id;i.dataset.type=type;if(type==='select'){for(let v of min){let o=document.createElement('option');o.value=Array.isArray(v)?v[0]:v;o.textContent=Array.isArray(v)?v[1]:v;i.append(o)}}else{i.type=type==='check'?'checkbox':type;if(type==='number'){i.min=min;i.max=max;i.step=step||1;i.required=true}}if(type==='check'){i.checked=!!data[id];l.append(i,document.createTextNode(label))}else{i.value=type==='password'?'':data[id]??'';l.append(document.createTextNode(label),i)}i.setAttribute('form','configForm');
+   const key=override[id]||byGroup[index];let holder=$('grid_'+key);
+   if(!grids[key]){
+    if(title.startsWith('MQTT')){
+     const sub=document.createElement('details'),head=document.createElement('summary');
+     head.textContent=title;sub.append(head);holder.append(sub);holder=sub;fieldGuide(holder,title);
+    }else if(byGroup[index]===key){
+     const h=document.createElement('h3');h.textContent=title;holder.append(h);fieldGuide(holder,title);
+    }
+    const grid=document.createElement('div');grid.className='formgrid';grids[key]=grid;holder.append(grid);
+   }
+   grids[key].append(describeSetting(id,l,i));
+  }
+ }
+ panelStatus();
+ setupWifi(data);
+ editLayout(data);
  settingsLoaded=true;
  $('settingsSave').disabled=false;
  }catch(e){$('settingsSaveState').textContent=e.message;msg(e.message,true)}
@@ -997,9 +1149,13 @@ configForm.onsubmit=async e=>{
  configSaveButton.disabled=configBackButton.disabled=true;
  saveState.textContent='Wird gespeichert …';
  try{
+  if($('cfg_wifiPass')&&(wifiBusy||$('cfg_wifiPass').value||$('cfg_ssid').dataset.changed==='1')){
+   openPanel('wifi');throw Error('Bitte zuerst die WLAN-Verbindung prüfen.');
+  }
   const body=layoutBody();
   for(const [,fields] of groups)for(const [id,,type] of fields){
    const i=$('cfg_'+id);
+   if(id==='wifiPass'||id==='ssid'||(id==='mode'&&i.value!=='ap'))continue;
    if(type==='password'&&!i.value)continue;
    body[id]=type==='check'?i.checked:type==='number'||['interval','sdMHz','rgbPin'].includes(id)?Number(i.value):i.value;
   }
@@ -1008,7 +1164,7 @@ configForm.onsubmit=async e=>{
   const status=r.restart?'Gespeichert. Gerät startet neu. Bei geänderten Zugangsdaten neu verbinden.':'Einstellungen gespeichert.';
   msg(status);
   saveState.textContent=status;
-  for(const input of configForm.querySelectorAll('input[type="password"]'))input.value='';
+  for(const input of ($('fields')||configForm).querySelectorAll('input[type="password"]'))input.value='';
  }catch(err){
   saveState.textContent=err.message;
   msg(err.message,true);
@@ -1051,7 +1207,7 @@ async function runHardware(path,label){try{let r=await api(path,{});msg(label+' 
 $('sdTest').onclick=()=>runHardware('/api/sd/test','SD-Test');
 $('sdReinit').onclick=()=>runHardware('/api/sd/reinit','SD-Neuinitialisierung');
 $('ledTest').onclick=()=>runHardware('/api/led/test','LED-Test');
-$('saveDiagnosis').onclick=async()=>{try{let data={status:await api('/api/status'),hardware:await api('/api/hardware'),sensors:await api('/api/sensors'),rtc:await api('/api/rtc')};let u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download='ThermoLogger-Diagnose.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);msg('Diagnose gespeichert')}catch(e){msg(e.message,true)}};
+$('saveDiagnosis').onclick=async()=>{try{let data={online:$('onlineDiagnostics').textContent,onlineEvents:onlineEvents.slice(),status:await api('/api/status'),hardware:await api('/api/hardware'),sensors:await api('/api/sensors'),rtc:await api('/api/rtc')};let u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download='ThermoLogger-Diagnose.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);msg('Diagnose gespeichert')}catch(e){msg(e.message,true)}};
 
 
 let sensorEditors=[],sensorManagerLoaded=false,sensorManagerLoading=false,sensorManagerDirty=false,sensorSignature='',lastRTC={};
@@ -1090,7 +1246,7 @@ function openArchive(){
  }
  return archiveStatus();
 }
-function showTab(tab){changeGuide(tab);if(tab==='files')openArchive();for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
+function showTab(tab){changeGuide(tab);if(tab==='files')openArchive();for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab!=='settings'&&$('cfg_wifiPass')){$('cfg_wifiPass').type='password';document.querySelector('.showWifi').setAttribute('aria-pressed','false')}if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
 function sensorRows(config,s){
  let rows=[{key:'water',name:config.waterName||'Fühler 1',enabled:config.waterEnabled!==false,bus:0,rom:config.waterRom||'',effectiveRom:s.waterRom||'',offset:config.offW||0,primary:true},{key:'air',name:config.airName||'Fühler 2',enabled:config.airEnabled!==false,bus:1,rom:config.airRom||'',effectiveRom:s.airRom||'',offset:config.offA||0,primary:true}];
  for(let i=0;i<6;i++)rows.push({key:'extra'+i,index:i,...(config.extraSensors?.[i]||{enabled:false,bus:0,rom:'',name:'',offset:0}),primary:false});
@@ -1499,6 +1655,99 @@ form.onsubmit=e=>{
 el('goHeat').onclick=()=>{showTab('analysis');el('heat').scrollIntoView()};
 })();
 
+// Online values are browser-side. The logger may be offline while the phone has mobile data.
+const onlineSources=[],onlineEvents=[];
+let onlineActive=null,onlineTimer,onlineLastResponse=0;
+function onlineSummary(){
+ const now=Date.now(),offline=navigator.onLine===false;
+ const internet=offline?'offline':onlineLastResponse&&now-onlineLastResponse<2100000?'erreichbar':
+  onlineSources.every(s=>s.errors)?'nicht erreichbar oder Abruf blockiert':'ungeprüft';
+ const wifi=state.wifiConnected;
+ $('onlineNetwork').textContent='Haus-WLAN (Logger) · '+(wifi==null?'unbekannt':wifi?'verbunden':'getrennt')+' | Internet (Browser) · '+internet;
+ for(const s of onlineSources){
+  const next=!Number.isFinite(s.due)?'ausstehend':offline?'bei Netzwerkverbindung':s===onlineActive?'läuft':s.due<=now?'ausstehend':dateText(s.due/1000);
+  $(s.status).textContent=[offline?'Offline':s===onlineActive?'Abruf läuft …':s.error||(s.last?'Erreichbar':'Warte auf Abruf'),
+    'Letzter Abruf erfolgreich '+dateText(s.last/1000),'Nächster Versuch '+next].join(' · ');
+  s.keys.forEach((key,i)=>{
+   const item=s.rows[i],stamp=$(key+'Time');
+   const stale=offline||s.errors>0||!s.confirmed||now/1000-item?.time>s.maxAge;
+   $(key).textContent=item?fmt(item.value,s.precision[i]):'—';
+   stamp.className=item&&stale?'old':'';
+   stamp.textContent=item?(stale?'Veraltet · ':'')+dateText(item.time).slice(0,-3)+' Uhr':'Kein Wert';
+  });
+ }
+ $('onlineDiagnostics').textContent=[$('onlineNetwork').textContent,...onlineSources.map(s=>s.name+' · '+s.duration+' ms · '+s.errors+' Fehlversuche · '+$(s.status).textContent),...onlineEvents.slice(-4)].join('\n');
+}
+function onlineJob(name,status,keys,precision,interval,maxAge,read){
+ const s={name,status,keys,precision,interval,maxAge,read,rows:[],due:Infinity,errors:0,last:0,duration:0};
+ onlineSources.push(s);
+ return key=>{
+  if(key!==s.key){
+   Object.assign(s,{key,last:0,errors:0,error:'',duration:0,confirmed:false,rows:[]});
+   try{
+    const cache=JSON.parse(localStorage.getItem('tl.last.'+name));
+    if(cache?.key===key&&cache.last>0&&cache.last<=Date.now()&&Array.isArray(cache.rows)){
+     s.last=cache.last;s.rows=keys.map((_,i)=>validOnline(cache.rows[i])?cache.rows[i]:null);
+    }
+   }catch{}
+   if(onlineActive===s)s.controller?.abort();
+  }else if(onlineActive===s)return;
+  s.due=0;runOnline();
+ }
+}
+function validOnline(r){return Number.isFinite(r?.value)&&Number.isFinite(r.time)&&r.time>0&&r.time<=Date.now()/1000+600}
+async function onlineRequest(url,s,html=false){
+ if(navigator.onLine===false)throw Error('Offline');
+ const c=new AbortController();if(s)s.controller=c;
+ // Limit both waiting for response headers and consuming the body.
+ let timer=setTimeout(()=>c.abort(),5000);
+ try{
+  const response=await fetch(url,{credentials:'omit',cache:'no-store',signal:c.signal,referrerPolicy:'no-referrer'});
+  clearTimeout(timer);timer=setTimeout(()=>c.abort(),5000);
+  if(s)onlineLastResponse=Date.now();
+  if(!response.ok){c.abort();throw Error('HTTP '+response.status)}
+  return html?await response.text():await response.json();
+ }catch(e){
+  if(/^HTTP \d{3}$/.test(e.message))throw e;
+  throw Error(c.signal.aborted?'Zeitüberschreitung':e instanceof SyntaxError?'Ungültige Antwort':'Verbindungsfehler (Netz, DNS oder CORS)');
+ }finally{clearTimeout(timer);if(s)s.controller=null}
+}
+async function runOnline(){
+ clearTimeout(onlineTimer);onlineSummary();
+ if(onlineActive||document.hidden||navigator.onLine===false)return;
+ const s=onlineSources.reduce((a,b)=>a.due<=b.due?a:b);
+ if(s.due>Date.now()){onlineTimer=setTimeout(runOnline,Math.min(60000,s.due-Date.now()));return}
+ onlineActive=s;onlineSummary();
+ const start=Date.now(),key=s.key;
+ try{
+  const rows=await s.read(s);
+  if(key!==s.key)return;
+  let received=0;
+  s.keys.forEach((_,i)=>{if(validOnline(rows?.[i])){s.rows[i]=rows[i];received++}});
+  if(received){
+   s.last=Date.now();s.confirmed=true;
+   try{localStorage.setItem('tl.last.'+s.name,JSON.stringify({key,last:s.last,rows:s.rows}))}catch{}
+  }
+  if(received!==s.keys.length)throw Error('Daten unvollständig');
+  s.errors=0;s.error='';
+ }catch(e){
+  if(key!==s.key)return;
+  s.errors++;
+  s.error=/^(HTTP \d{3}|Zeitüberschreitung|Verbindungsfehler \(Netz, DNS oder CORS\)|Ungültige Antwort|Daten unvollständig)$/.test(e.message)?e.message:'Quelle nicht verfügbar';
+ }finally{
+  if(key===s.key){
+   s.duration=Date.now()-start;
+   s.due=Date.now()+(s.errors?Math.min(900000,30000*2**Math.min(5,s.errors-1)):s.interval);
+   onlineEvents.push(dateText(Date.now()/1000)+' '+s.name+' '+(s.error||'OK')+' '+s.duration+' ms');
+   if(onlineEvents.length>24)onlineEvents.shift();
+  }
+  onlineActive=null;runOnline();
+ }
+}
+window.addEventListener('offline',()=>{onlineLastResponse=0;onlineActive?.controller?.abort();onlineSummary()});
+window.addEventListener('online',()=>{for(const s of onlineSources)s.due=0;runOnline()});
+document.addEventListener('visibilitychange',runOnline);
+
 (()=>{
 const stations=[
  ['Wiesent · Hollfeld','hollfeld-24240503'],
@@ -1522,15 +1771,6 @@ function parseRow(html){
 }
 
 const metrics=['wassertemperatur','abfluss','wasserstand'];
-async function onlineRiver(id){
- return Promise.all(metrics.map(async metric=>{
-  try{
-   const url='https://www.gkd.bayern.de/de/fluesse/'+metric+'/regnitz/'+id+'/messwerte/tabelle';
-   const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
-   return response.ok?parseRow(await response.text()):null;
-  }catch{return null}
- }));
-}
 const gateway=$('riverGateway');
 try{gateway.value=localStorage.getItem('tl.riverGateway')||''}catch{}
 gateway.onchange=()=>{
@@ -1540,40 +1780,30 @@ gateway.onchange=()=>{
   loadRiver()
  }catch(e){$('riverStatus').textContent='Gültige HTTPS-Adresse eingeben.'}
 };
-let seq=0;
-async function loadRiver(){
- const n=++seq,id=pick.value;
- $('riverTitle').textContent=stations[pick.selectedIndex][0];
- window.updateBivalence('water',$('riverTitle').textContent);
- $('riverLink').href='https://www.gkd.bayern.de/de/fluesse/wassertemperatur/regnitz/'+id+'/messwerte';
- $('riverStatus').textContent='';
- keys.forEach(k=>{$(k).textContent='—';$(k+'Time').textContent='Wird abgerufen …';$(k+'Time').className=''});
+const requestRiver=onlineJob('Fluss','riverStatus',keys,[1,3,0],900000,7200,async s=>{
+ const id=pick.value,key=s.key;
  let rows=[];
- try{
  if(gateway.value){
   const base=new URL(gateway.value);
   if(base.protocol!=='https:'||base.username||base.password)throw Error('Ungültiger Datenserver');
-  const response=await fetch(new URL('river/'+id,base.href.replace(/\/?$/,'/')),{credentials:'omit',signal:AbortSignal.timeout(20000),referrerPolicy:'no-referrer'});
-  if(response.ok)rows=await response.json();
- }else rows=await onlineRiver(id);
- }catch{}
- if(n!==seq)return;
- let missing=0;
- keys.forEach((key,i)=>{
- const item=rows?.[i],stamp=$(key+'Time');
- if(!Number.isFinite(item?.value)||!Number.isFinite(item.time)||item.time>Date.now()/1000+600){
- stamp.textContent='Nicht verfügbar';missing++;return
+  rows=await onlineRequest(new URL('river/'+id,base.href.replace(/\/?$/,'/')),s);
+ }else for(const metric of metrics){
+  if(key!==s.key)return;
+  const url='https://www.gkd.bayern.de/de/fluesse/'+metric+'/regnitz/'+id+'/messwerte/tabelle';
+  rows.push(parseRow(await onlineRequest(url,s,true)));
  }
- const old=Date.now()/1000-item.time>7200;
- $(key).textContent=fmt(item.value,[1,3,0][i]);
- stamp.className=old?'old':'';
- stamp.textContent=(old?'Veraltet · ':'')+dateText(item.time).slice(0,-3)+' Uhr'
- });
- window.updateBivalence('water',$('riverTitle').textContent,rows?.[0]?.value,rows?.[0]?.time);
- if(missing)$('riverStatus').textContent='Online-Abruf nicht verfügbar (Internet oder CORS). Messstelle über den Link prüfen.'
+ if(key===s.key&&validOnline(rows?.[0]))window.updateBivalence('water',$('riverTitle').textContent,rows[0].value,rows[0].time);
+ return rows;
+});
+function loadRiver(){
+ const id=pick.value;
+ $('riverTitle').textContent=stations[pick.selectedIndex][0];
+ window.updateBivalence('water',$('riverTitle').textContent);
+ $('riverLink').href='https://www.gkd.bayern.de/de/fluesse/wassertemperatur/regnitz/'+id+'/messwerte';
+ requestRiver(id);
 }
 pick.onchange=()=>{try{localStorage.setItem('tl.river',pick.value)}catch{}loadRiver()};
-window.loadRiver=loadRiver;loadRiver();setInterval(()=>{if(!document.hidden)loadRiver()},900000);window.addEventListener('online',loadRiver)
+window.loadRiver=loadRiver;
 })();
 
 (()=>{
@@ -1595,19 +1825,14 @@ try{
  const saved=JSON.parse(localStorage.getItem('tl.weather'));
  if(saved?.name&&Number.isFinite(saved.latitude)&&Number.isFinite(saved.longitude))pick.value=add(saved)
 }catch{}
-let weather=null,request=0,query=0;
+let weather=null,query=0;
 const place=()=>places[pick.selectedIndex];
-async function get(url){
- const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000),referrerPolicy:'no-referrer'});
- if(!r.ok)throw Error('HTTP '+r.status);
- return r.json()
-}
 $('locationForm').onsubmit=async e=>{
  e.preventDefault();
  const q=++query,term=$('placeQuery').value.trim();
  search.textContent='Suche läuft …';
  try{
- const data=await get('https://geocoding-api.open-meteo.com/v1/search?language=de&count=12&name='+encodeURIComponent(term));
+ const data=await onlineRequest('https://geocoding-api.open-meteo.com/v1/search?language=de&count=12&name='+encodeURIComponent(term));
  if(q!==query)return;
  const ids=(data.results||[]).map(r=>add({name:[r.name,r.admin3,r.admin1,r.country_code].filter(Boolean).join(' · '),town:r.name,latitude:r.latitude,longitude:r.longitude}));
  if(ids.length===1){pick.value=ids[0];load()}
@@ -1615,18 +1840,20 @@ $('locationForm').onsubmit=async e=>{
  }catch{if(q===query)search.textContent='Ortssuche nicht erreichbar. Die gespeicherten Orte bleiben auswählbar.'}
 };
 const ids=['airOnline','humOnline','windOnline'];
-async function load(){
- const id=++request,p=place();
+function load(){
+ const p=place();
  try{localStorage.setItem('tl.weather',JSON.stringify(p))}catch{}
  const slug=(p.town||p.name).toLowerCase().replaceAll('ä','ae').replaceAll('ö','oe').replaceAll('ü','ue').replaceAll('ß','ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  $('wo').href='https://www.wetteronline.de/'+(slug?'wetter/'+slug:'');
  $('weatherTitle').textContent='Wetter · '+p.name;
- ids.forEach(key=>{$(key).textContent='—';$(key+'Time').textContent='Wird abgerufen …'});
  window.updateBivalence('air',p.name);
- weather=null;info.textContent='Wetter wird geladen …';update();
- try{
- const data=await get('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:p.latitude,longitude:p.longitude,current:'temperature_2m,relative_humidity_2m,wind_speed_10m',hourly:'temperature_2m',forecast_days:5,timeformat:'unixtime'}));
- if(id!==request)return;
+ weather=null;update();
+ requestWeather(p.latitude+','+p.longitude);
+}
+const requestWeather=onlineJob('Wetter','weatherNow',ids,[1,0,1],1800000,5400,async s=>{
+ const p=place();
+ const data=await onlineRequest('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:p.latitude,longitude:p.longitude,current:'temperature_2m,relative_humidity_2m,wind_speed_10m',hourly:'temperature_2m',forecast_days:5,timeformat:'unixtime'}),s);
+ if(p!==place())return;
  const c=data.current,h=data.hourly,now=Date.now()/1000;
  if(!Number.isFinite(c.time)||Math.abs(c.time-now)>5400||!Number.isFinite(c.temperature_2m))throw Error('Daten veraltet oder unvollständig');
  const i=h.time.findIndex(t=>t>c.time);
@@ -1638,17 +1865,9 @@ async function load(){
  }
  weather={temps,time:c.time};
  window.updateBivalence('air',p.name,c.temperature_2m,c.time);
- info.textContent='';
- [c.temperature_2m,c.relative_humidity_2m,c.wind_speed_10m].forEach((value,i)=>{
- const key=ids[i];$(key).textContent=fmt(value,i===1?0:1);
- $(key+'Time').textContent=Number.isFinite(value)?dateText(c.time).slice(0,-3)+' Uhr':'Kein Wert'
- })
- }catch(err){if(id===request){
- ids.forEach(key=>$(key+'Time').textContent='Nicht verfügbar');
- info.textContent='Wetter für '+p.name+' nicht verfügbar. Erneut abrufen oder eine konstante Temperatur für die Prognose wählen.'
- }}
- if(id===request)update()
-}
+ update();
+ return [c.temperature_2m,c.relative_humidity_2m,c.wind_speed_10m].map(value=>({value,time:c.time}));
+});
 function simulate(start,tau,temps){
  const points=[[0,start,temps[0]]];
  let w=start;
@@ -1690,13 +1909,12 @@ window.coolingForecast=()=>{
 pick.onchange=()=>{query++;search.textContent='';load()};
 $('retryWeather').onclick=load;
 $('refreshAll').onclick=()=>{load();window.loadRiver()};
-$('editOnline').onclick=()=>{showTab('settings');$('onlineSettings').scrollIntoView()};
+$('editOnline').onclick=()=>{showTab('settings');openPanel('online')};
 $('backOnline').onclick=()=>{showTab('dash');$('weatherPanel').scrollIntoView()};
 $('airSource').onchange=update;
 $('goCooling').onclick=()=>{showTab('analysis');$('cooling').scrollIntoView()};
 for(const key of ['startWater','timeConstant'])$(key).oninput=()=>$(key).dataset.edited='1';
-load();setInterval(()=>{if(!document.hidden)load()},1800000);
-window.addEventListener('online',load);
+load();window.loadRiver();
 })();
 
 refresh();

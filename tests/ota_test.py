@@ -33,6 +33,7 @@ struct Web{
 } web;
 struct Config{String adminPass="pw";};
 Config getCfg(){return {};}
+bool adminCredentials(){return authorized;}
 bool auth(){return authorized;}
 bool canUpdate(){return ready;}
 void error(int,const char*){}

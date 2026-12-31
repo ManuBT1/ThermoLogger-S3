@@ -117,7 +117,7 @@ void confirmTrial(){
 bool canUpdate(){
  auto next=esp_ota_get_next_update_partition(nullptr);
  auto here=esp_ota_get_running_partition();
- return next&&here&&next->address!=here->address&&next->size==0x330000&&here->size==next->size
+ return !wifiTrial::pending()&&next&&here&&next->address!=here->address&&next->size==0x330000&&here->size==next->size
         &&getCfg().webOta&&!checking&&!restartRequested&&healthy();
 }
 void otaReadinessGet(){
@@ -153,7 +153,7 @@ void otaWebUpload(){
  if(part.status==UPLOAD_FILE_START){
   if(f.seen){f.stop();return;}
   f.seen=true;
-  if(!web.authenticate("admin",getCfg().adminPass.c_str())||!canUpdate()||part.name!="firmware")return;
+  if(!adminCredentials()||!canUpdate()||part.name!="firmware")return;
   f.sha=web.header("X-SHA256");f.sha.toLowerCase();
   String bytes=web.header("X-Thermo");
   f.size=bytes.toInt();f.dest=esp_ota_get_next_update_partition(nullptr);
