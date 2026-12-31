@@ -15,11 +15,31 @@ for(const path of [
 ])assert(main.includes(path),`Missing firmware integration: ${path}`);
 assert.match(main, /void loop\(\)\{[^}]*handleWeb\(\);.*?serviceTrial\(\);/s);
 assert(main.includes('prefs.getString("config","")!=out'),'NVS config must be read back');
-assert(ota.includes('if(!healthy()){trialHealthySince=0;return;}'),'Unhealthy firmware must never be confirmed');
-assert(ota.includes('uint32_t(now-trialHealthySince)<5000'),'Health must persist before confirmation');
-assert(ota.includes('esp_ota_mark_app_valid_cancel_rollback()'),'Explicit OTA validation required');
-assert(ota.includes('if(deadline)esp_timer_stop(deadline)'),'Cancel rollback timer only after approval');
-assert(ota.includes('trial=false'),'Clear trial only after confirmation');
+const service=ota.slice(ota.indexOf('void serviceTrial()'),ota.indexOf('void confirmTrial()'));
+assert.match(service,/bool ok=healthy\(\)&&webOK&&now-webOK<45000;/);
+assert.match(service,/if\(probation.sample\(now,ok\)&&esp_ota_mark_app_valid_cancel_rollback\(\)==ESP_OK\)\{\s*esp_timer_stop\(deadline\);checking=false;/);
+assert.equal(ota.split('esp_ota_mark_app_valid_cancel_rollback()').length,2);
+assert.match(ota,/!checking&&!restartRequested&&healthy\(\)/);
+const cp=require('node:child_process'),os=require('node:os');
+const dir=fs.mkdtempSync(os.tmpdir()+'/tl-probation-');
+try {
+ cp.execFileSync('g++',['-std=c++11','-Iinclude','-x','c++','-','-o',dir+'/test'],{input:`
+#include "probation.h"
+#include <cassert>
+int main(){
+ Probation p;
+ static_assert(Probation::day==86400000UL,"24 hour trial");
+ for(uint32_t t=0;t<86400000;t+=60000)assert(!p.sample(t,true));
+ assert(!p.sample(86400000,false));
+ assert(!p.sample(86400001,true));
+ assert(!p.sample(86500001,true));
+ assert(p.remaining(86500001)==86400);
+ for(uint32_t i=60000;i<86400000;i+=60000)assert(!p.sample(86500001+i,true));
+ assert(!p.sample(86500001+86399999,true));
+ assert(p.sample(86500001+86400000,true));
+}`});
+ cp.execFileSync(dir+'/test');
+} finally {fs.rmSync(dir,{recursive:true,force:true});}
 assert(curves.includes('prefs.putString("curves",payload)'),'Persistent device setting required');
 assert(curves.includes('prefs.getString("curves","")!=payload'),'NVS readback check required');
 assert(curves.includes('if((hidden&~selected)!=0)'),'Hidden series must be selected');
