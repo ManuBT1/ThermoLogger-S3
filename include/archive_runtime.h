@@ -3,10 +3,14 @@
 #include <atomic>
 namespace journal {
 QueueHandle_t inbox=nullptr;
+std::atomic<bool> drain{false};
+std::atomic<uint32_t> buffered{0},lastWrite{0},flushSeconds{300};
+uint32_t queued(){return buffered.load()+(inbox?uxQueueMessagesWaiting(inbox):0);}
 std::atomic<uint32_t> lost{0},errors{0},usedPct{0};
 std::atomic<bool> paused{true},cleanup{false},reading{false};
 void capture(const Config& c,time_t now,float w,float a,float rh,float rawH,const float* ch,const float* dht,const float* ds){
  if(!validTime(now))return;
+ flushSeconds=c.interval<5?60*c.interval:300;
  Sample s={};s.t=now;s.step=c.measure;
  s.enabled=(c.waterEnabled?1:0)|(c.airEnabled?2:0)|(c.humidity?4:0)|(c.airEnabled&&c.humidity?8:0);
  s.value[0]=w;s.value[1]=a;s.value[2]=rh;s.value[3]=therm::dew(a,rh);
@@ -41,7 +45,11 @@ template<class T> bool get(File& f,T& r){
 }
 struct Writer {
  String day;size_t rows=0;uint32_t last=0;
- bool append(Sample& s){
+ bool append(Sample& s){return appendBatch(&s,1);}
+ // Replay a verified prefix after a short write. Never replace an unrelated row.
+ bool appendBatch(Sample* batch,size_t count){
+  if(!count)return true;
+  Sample& s=batch[0];
   String d=dayKey(s.t),p=path(d,'r');
   if(day!=d){
    if(storageFS().exists(path(d,'d')))return false;
@@ -49,9 +57,33 @@ struct Writer {
    if(rows){Sample prev;if(!f.seek((rows-1)*sizeof s)||!get(f,prev))return false;last=prev.t;}
    day=d;
   }
-  if(s.t<=last)return false;
-  if(!put(p,rows,s)){day="";return false;}
-  ++rows;last=s.t;return true;
+  size_t skip=0;
+  for(size_t i=0;i<count;i++){
+   if(dayKey(batch[i].t)!=d||(i&&batch[i].t<=batch[i-1].t))return false;
+   batch[i].crc=checksum(batch[i]);
+   if(batch[i].t<=last)++skip;
+  }
+  if(skip>rows)return false;
+  auto& fs=storageFS();
+  File f=fs.open(p,fs.exists(p)?"r+":"w+");
+  if(!f||f.size()<rows*sizeof s||f.size()>=(rows+1)*sizeof s)return false;
+  if(skip){
+   if(!f.seek((rows-skip)*sizeof s))return false;
+   for(size_t i=0;i<skip;i++){
+    Sample v;if(!get(f,v)||memcmp(&v,batch+i,sizeof v))return false;
+   }
+  }
+  if(skip==count)return true;
+  size_t bytes=(count-skip)*sizeof s;
+  if(!f.seek(rows*sizeof s))return false;
+  day="";
+  if(f.write(reinterpret_cast<uint8_t*>(batch+skip),bytes)!=bytes)return false;
+  f.close();f=fs.open(p,FILE_READ);
+  if(!f||!f.seek(rows*sizeof s))return false;
+  for(size_t i=skip;i<count;i++){
+   Sample v;if(!get(f,v)||memcmp(&v,batch+i,sizeof v))return false;
+  }
+  day=d;rows+=count-skip;last=batch[count-1].t;return true;
  }
 };
 // Incremental replay. A ten-minute record commits its raw cursor and rolling checksum.
@@ -118,10 +150,24 @@ struct Verify {
 };
 void worker(void*){
  static Writer writer;static Fold live,old;static Verify verify;
+ // Allocate once. On small heaps fall back to verified single-record writes.
+ Sample single;
+ Sample* batch=static_cast<Sample*>(malloc(60*sizeof(Sample)));
+ const unsigned capacity=batch?60:1;
+ if(!batch)batch=&single;
+ unsigned count=0;uint32_t first=0,retry=0;
  uint32_t generation=~0u,checked=0,scan=0;time_t cursor=VALID_EPOCH;
  for(;;){
   vTaskDelay(pdMS_TO_TICKS(40));
   time_t now=time(nullptr);
+  Sample next;
+  while(count<capacity&&xQueuePeek(inbox,&next,0)==pdTRUE){
+   if(count&&dayKey(batch[0].t)!=dayKey(next.t))break;
+   xQueueReceive(inbox,&next,0);
+   if(count&&next.t<=batch[count-1].t){++lost;continue;}
+   if(!count)first=millis();
+   batch[count++]=next;buffered=count;
+  }
   if(!validTime(now)||!getState().sd){paused=true;continue;}
   Lock guard(sdMu);
   if(!getState().sd)continue;
@@ -138,8 +184,24 @@ void worker(void*){
   }
   String today=dayKey(now);
   if(!paused){
-   Sample s;bool wrote=xQueueReceive(inbox,&s,0)==pdTRUE;
-   if(wrote&&!writer.append(s)){++lost;++errors;wrote=false;}
+   bool wrote=false;
+   if(count&&(drain.load()||count==capacity||dayKey(batch[0].t)!=today||
+     uint32_t(millis()-first)>=flushSeconds.load()*1000u)){
+    if(retry&&uint32_t(millis()-retry)<15000)continue;
+    if(!writer.appendBatch(batch,count)){
+     ++errors;retry=millis();
+     if(writer.day==dayKey(batch[0].t)&&writer.last>=batch[0].t){
+      // A backward clock correction can overlap existing records. Preserve newer rows.
+      unsigned stale=0;
+      while(stale<count&&batch[stale].t<=writer.last)++stale;
+      lost+=stale;count-=stale;buffered=count;
+      memmove(batch,batch+stale,count*sizeof(Sample));
+     }
+     continue;
+    }
+    wrote=true;retry=0;lastWrite=now;count=0;buffered=0;
+    if(uxQueueMessagesWaiting(inbox))continue;
+   }
    if(live.day.length()&&live.day!=today){
     if(!live.run(now)){++errors;live.day="";}
    }else if(writer.day==today&&(wrote||!live.day.length())){

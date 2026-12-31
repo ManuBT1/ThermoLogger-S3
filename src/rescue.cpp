@@ -10,6 +10,7 @@ bool restartRequested=false;
 uint32_t restartAt=0;
 struct RescueConfig {String adminPass;} rescueCfg;
 const RescueConfig& getCfg(){return rescueCfg;}
+bool adminCredentials(){return web.authenticate("admin",rescueCfg.adminPass.c_str());}
 bool auth(){
  if(web.authenticate("admin",rescueCfg.adminPass.c_str()))return true;
  web.requestAuthentication(BASIC_AUTH,"ThermoLogger Rescue");return false;

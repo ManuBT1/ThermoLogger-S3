@@ -4,6 +4,10 @@
 
 Die Einträge sind nach Version absteigend sortiert. **GitHub-Stand** bezeichnet das Datum des verlinkten Commits. Ein gesondertes Veröffentlichungsdatum ist für diese Einträge nicht belegt.
 
+## 1.8.2 – Release Candidate
+
+Öffentliche Messwertseite, geschützte Verwaltung, kontrollierter WLAN-Wechsel mit Wiederanlauf, begrenzte Online-Abrufe, einklappbare Einstellungen, RAM-Diagnose und gruppierte Rohdatenspeicherung. [Hinweise und Hardwareprüfung](docs/OTA-1.8.2.md)
+
 ## 1.1.8 · OTA-Kandidat
 
 - Reale Geräteoberfläche aus der Testumgebung übernommen (ohne simulierte Daten und Test-Schalter).

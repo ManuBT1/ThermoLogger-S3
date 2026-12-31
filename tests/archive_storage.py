@@ -42,6 +42,14 @@ test=r'''
 using namespace journal;
 int main(){
  Writer writer;String d="20261231";time_t t=dayStart(d);
+ Sample group[8]={};
+ for(int i=0;i<8;i++){group[i].t=t-100+i;group[i].step=5;}
+ assert(writer.appendBatch(group,8));
+ auto& bytes=fs.files[dayKey(t-100)+"r"];
+ bytes.resize(3*sizeof(Sample)+7);writer=Writer();
+ assert(writer.appendBatch(group,8)&&bytes.size()==8*sizeof(Sample));
+ assert(writer.appendBatch(group,8)&&bytes.size()==8*sizeof(Sample));
+ group[0].step=10;assert(!writer.appendBatch(group,8));
  for(int i=0;i<120;i++){
   Sample s={};s.t=t+i*10;s.value[0]=i;s.enabled=1;s.step=10;
   assert(writer.append(s));

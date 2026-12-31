@@ -1,4 +1,8 @@
-# ThermoLogger S3 · 1.1.8 (OTA-Kandidat)
+# ThermoLogger S3 · 1.8.2 (OTA-Kandidat)
+
+[Version 1.8.2 – Testversion, Installation und mobile Vorschau](docs/OTA-1.8.2.md)
+
+## Frühere Version 1.1.8
 
 [OTA-Anleitung, Checkliste und Einschränkungen](docs/OTA-1.1.8.md) · [GitHub Actions](https://github.com/ManuBT1/ThermoLogger-S3/actions/workflows/firmware-118-check.yml) · [Änderungsprotokoll](CHANGELOG.md)
 
