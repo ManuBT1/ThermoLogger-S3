@@ -61,7 +61,21 @@ String rawPath(const String& d){return "/data/"+d+".csv";}
 String reportPath(const String& d){return "/reports/"+d+".json";}
 String num(double v,int n=3){return isfinite(v)?String(v,n):String("");}
 void jnum(JsonObject j,const char* key,double v){if(isfinite(v))j[key]=v;else j[key]=nullptr;}
+struct LogEntry { uint32_t seq,seconds; char msg[88]; };
+static LogEntry liveLog[64];
+static uint32_t logSeq=0;
+static bool logWatched=false;
+static SemaphoreHandle_t logMutex=nullptr;
+void logLine(const String& msg){
+ if(!logMutex)return;
+ Lock lock(logMutex);
+ LogEntry& e=liveLog[logSeq%64];
+ e.seconds=millis()/1000;
+ snprintf(e.msg,sizeof e.msg,"%s",msg.c_str());
+ e.seq=++logSeq;
+}
 void event(const String& msg){
+ logLine(msg);
  Serial.println(msg);if(!getState().sd)return;Lock g(sdMu);
  if(!getState().sd)return;
  File f=storageFS().open("/events.log",FILE_APPEND);
@@ -167,7 +181,7 @@ void loggerTask(void*){
  if(initial.dhtIn)insideProbe.begin();
  if(initial.dhtOut)outsideProbe.begin();
 
- bool watched=esp_task_wdt_add(NULL)==ESP_OK;
+ bool watched=esp_task_wdt_add(NULL)==ESP_OK; if(logMutex){Lock lock(logMutex);logWatched=watched;}
  Wire.begin(PIN_SDA,PIN_SCL,100000);Wire.setTimeOut(50);bool rtcOK=false;checkRTC(rtcOK);if(rtcStatus.readable&&rtcStatus.valid&&!rtcStatus.osf&&!validTime(time(nullptr)))setClock(rtcStatus.epoch,"RTC",false);
  scanTemperatureSensors();serviceLED(getCfg(),millis(),time(nullptr));
  bool initialSD=mountSD();lastSDCheck=millis();sdRetry.recovered(lastSDCheck);if(!initialSD)sdRetry.failed(lastSDCheck);
@@ -382,5 +396,26 @@ void ledTestPost(){
 #include "portal.h"
 #include "ha_runtime.h"
 void startAP(const Config&c){apStarted=WiFi.softAP(c.name.c_str(),c.apPass.c_str());}
-void setup(){startTrial();Serial.begin(115200);delay(300);stateMu=xSemaphoreCreateMutex();sdMu=xSemaphoreCreateMutex();esp_task_wdt_init(30,true);storage.onChange(storageChanged);loadConfig();setenv("TZ",TZ,1);tzset();Serial.printf("ThermoLogger %s flash=%u psram=%u\n",VERSION,ESP.getFlashChipSize(),ESP.getPsramSize());Serial.printf("AP: %s | Web: admin (Passwort nicht im Log)\n",cfg.name.c_str());WiFi.persistent(false);WiFi.mode(cfg.mode=="ap"?WIFI_AP:WIFI_AP_STA);startAP(cfg);WiFi.setSleep(false);WiFi.setAutoReconnect(true);if(cfg.mode!="ap"&&cfg.ssid.length())WiFi.begin(cfg.ssid.c_str(),cfg.wifiPass.c_str());if(cfg.ntp&&cfg.mode!="ap"){sntp_set_time_sync_notification_cb(ntpCB);configTzTime(TZ,"pool.ntp.org","time.cloudflare.com");}mqtt.setCallback(haCommand);mqtt.setSocketTimeout(2);mqtt.setBufferSize(2048);registerPortal();web.on("/healthz",HTTP_GET,[]{web.send(200,"text/plain","ok");});web.on("/",HTTP_GET,[]{if(!portalRedirect()&&auth()){web.sendHeader("Cache-Control","no-store, max-age=0");web.send_P(200,"text/html; charset=utf-8",WEB_UI);}});web.on("/api/status",HTTP_GET,status);web.on("/api/restart",HTTP_POST,[]{if(!auth())return;if(web.header("X-Thermo")!="restart"){error(400,"Bestätigung erforderlich");return;}bool busy;{Lock g(stateMu);busy=jobs.sdBusy||jobs.sdPending||jobs.ledBusy;}if(trial||update.active||restartRequested||busy){error(409,"Neustart derzeit nicht möglich");return;}web.send(202,"application/json","{\"restart\":true}");restartRequested=true;restartAt=millis()+2000;});web.on("/api/ota/readiness",HTTP_GET,otaReadinessGet);web.on("/api/ota/upload",HTTP_POST,otaWebUploadResult,otaWebUpload);journal::routes();web.on("/api/history",HTTP_GET,history);web.on("/api/day",HTTP_GET,report);web.on("/api/files",HTTP_GET,fileList);web.on("/api/download",HTTP_GET,download);web.on("/api/config",HTTP_GET,configGet);web.on("/api/config",HTTP_POST,configPost);web.on("/api/curves",HTTP_GET,curvesGet);web.on("/api/curves",HTTP_POST,curvesPost);web.on("/api/time",HTTP_POST,timePost);web.on("/api/rtc",HTTP_GET,rtcGet);web.on("/api/rtc/test",HTTP_POST,rtcTestPost);web.on("/api/sensors",HTTP_GET,sensorsGet);web.on("/api/sensors/replace",HTTP_POST,replaceSensor);web.on("/api/dht-replace",HTTP_POST,dhtReplace);web.on("/api/sensors/scan",HTTP_POST,sensorsScanPost);web.on("/api/hardware",HTTP_GET,hardwareGet);web.on("/api/sd/reinit",HTTP_POST,[]{requestSD(1);});web.on("/api/sd/test",HTTP_POST,[]{requestSD(2);});web.on("/api/led/test",HTTP_POST,ledTestPost);web.onNotFound([](){if(!portalRedirect())error(404,"Nicht gefunden");});const char* headers[]={"X-Thermo","X-SHA256","Content-Type"};web.collectHeaders(headers,3);web.on("/api/ota/confirm",HTTP_POST,confirmTrial);web.begin();xTaskCreate(monitorHTTP,"httpcheck",5120,nullptr,1,nullptr);journal::start();xTaskCreatePinnedToCore(loggerTask,"logger",16384,nullptr,2,nullptr,1);xTaskCreatePinnedToCore(modelTask,"model",8192,nullptr,1,nullptr,0);}
+void liveData(){
+ if(!auth())return;
+ if(!logMutex){error(503,"Diagnose nicht verfügbar");return;}
+ uint32_t cursor=strtoul(web.arg("after").c_str(),nullptr,10);
+ State s=getState();
+ String out;
+ if(!out.reserve(1800)){error(503,"RAM");return;}
+ out=String("Laufzeit ")+String(millis()/1000)+" s | Heap "+String(ESP.getFreeHeap()/1024)+" KiB | SD "+(s.sd?"OK":"Fehler")+" | Puffer "+String(s.pending)+" | Verloren "+String(s.lost)+" | Wasser "+num(s.w,2)+" °C | Luft "+num(s.a,2)+" °C";
+ {
+  Lock lock(logMutex);
+  out+=logWatched?" | Logger-Watchdog aktiv\n":" | Logger-Watchdog nicht angemeldet\n";
+  if(cursor>logSeq){out+="0 Gerät neu gestartet\n";cursor=0;}
+  if(logSeq-cursor>64){cursor=logSeq-64;out+=String(cursor)+" Ältere Meldungen überschrieben\n";}
+  for(int n=0;n<12&&cursor<logSeq;n++){
+   const LogEntry& e=liveLog[cursor++%64];
+   out+=String(e.seq)+" +"+String(e.seconds)+" s  "+e.msg+"\n";
+  }
+ }
+ web.sendHeader("Cache-Control","no-store");
+ web.send(200,"text/plain; charset=utf-8",out);
+}
+void setup(){startTrial();logMutex=xSemaphoreCreateMutex();Serial.begin(115200);delay(300);stateMu=xSemaphoreCreateMutex();sdMu=xSemaphoreCreateMutex();esp_task_wdt_init(30,true);storage.onChange(storageChanged);loadConfig();setenv("TZ",TZ,1);tzset();Serial.printf("ThermoLogger %s flash=%u psram=%u\n",VERSION,ESP.getFlashChipSize(),ESP.getPsramSize());Serial.printf("AP: %s | Web: admin (Passwort nicht im Log)\n",cfg.name.c_str());WiFi.persistent(false);WiFi.mode(cfg.mode=="ap"?WIFI_AP:WIFI_AP_STA);startAP(cfg);WiFi.setSleep(false);WiFi.setAutoReconnect(true);if(cfg.mode!="ap"&&cfg.ssid.length())WiFi.begin(cfg.ssid.c_str(),cfg.wifiPass.c_str());if(cfg.ntp&&cfg.mode!="ap"){sntp_set_time_sync_notification_cb(ntpCB);configTzTime(TZ,"pool.ntp.org","time.cloudflare.com");}mqtt.setCallback(haCommand);mqtt.setSocketTimeout(2);mqtt.setBufferSize(2048);registerPortal();web.on("/api/live",HTTP_GET,liveData);web.on("/healthz",HTTP_GET,[]{web.send(200,"text/plain","ok");});web.on("/",HTTP_GET,[]{if(!portalRedirect()&&auth()){web.sendHeader("Cache-Control","no-store, max-age=0");web.send_P(200,"text/html; charset=utf-8",WEB_UI);}});web.on("/api/status",HTTP_GET,status);web.on("/api/restart",HTTP_POST,[]{if(!auth())return;if(web.header("X-Thermo")!="restart"){error(400,"Bestätigung erforderlich");return;}bool busy;{Lock g(stateMu);busy=jobs.sdBusy||jobs.sdPending||jobs.ledBusy;}if(trial||update.active||restartRequested||busy){error(409,"Neustart derzeit nicht möglich");return;}web.send(202,"application/json","{\"restart\":true}");restartRequested=true;restartAt=millis()+2000;});web.on("/api/ota/readiness",HTTP_GET,otaReadinessGet);web.on("/api/ota/upload",HTTP_POST,otaWebUploadResult,otaWebUpload);journal::routes();web.on("/api/history",HTTP_GET,history);web.on("/api/day",HTTP_GET,report);web.on("/api/files",HTTP_GET,fileList);web.on("/api/download",HTTP_GET,download);web.on("/api/config",HTTP_GET,configGet);web.on("/api/config",HTTP_POST,configPost);web.on("/api/curves",HTTP_GET,curvesGet);web.on("/api/curves",HTTP_POST,curvesPost);web.on("/api/time",HTTP_POST,timePost);web.on("/api/rtc",HTTP_GET,rtcGet);web.on("/api/rtc/test",HTTP_POST,rtcTestPost);web.on("/api/sensors",HTTP_GET,sensorsGet);web.on("/api/sensors/replace",HTTP_POST,replaceSensor);web.on("/api/dht-replace",HTTP_POST,dhtReplace);web.on("/api/sensors/scan",HTTP_POST,sensorsScanPost);web.on("/api/hardware",HTTP_GET,hardwareGet);web.on("/api/sd/reinit",HTTP_POST,[]{requestSD(1);});web.on("/api/sd/test",HTTP_POST,[]{requestSD(2);});web.on("/api/led/test",HTTP_POST,ledTestPost);web.onNotFound([](){if(!portalRedirect())error(404,"Nicht gefunden");});const char* headers[]={"X-Thermo","X-SHA256","Content-Type"};web.collectHeaders(headers,3);web.on("/api/ota/confirm",HTTP_POST,confirmTrial);web.begin();xTaskCreate(monitorHTTP,"httpcheck",5120,nullptr,1,nullptr);journal::start();xTaskCreatePinnedToCore(loggerTask,"logger",16384,nullptr,2,nullptr,1);xTaskCreatePinnedToCore(modelTask,"model",8192,nullptr,1,nullptr,0);}
 void loop(){static uint32_t lastNet=0;Config c=getCfg();pollPortal();serviceLocalName();handleWeb();static uint32_t lastCalFlush=0;if(!trial&&!update.active&&!restartRequested&&millis()-lastCalFlush>=5000){lastCalFlush=millis();flushCalibration();}serviceTrial();if(restartRequested&&int32_t(millis()-restartAt)>=0)ESP.restart();if(millis()-lastNet>=10000){lastNet=millis();if(c.mode!="ap"&&WiFi.getMode()!=WIFI_AP_STA){WiFi.mode(WIFI_AP_STA);startAP(c);}if(c.mode!="ap"&&c.ssid.length()&&WiFi.status()!=WL_CONNECTED&&!update.active&&!trial&&!restartRequested){static uint32_t lastRetry=0;if(uint32_t(millis()-lastRetry)>=60000){lastRetry=millis();WiFi.reconnect();}}/* AP remains available while STA connects or reconnects. */}if(!trial&&!restartRequested)serviceMqtt(getCfg());delay(5);}
