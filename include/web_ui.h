@@ -282,7 +282,8 @@ footer span:first-child{margin-right:auto}
 <button type="button" id="settingsBack">Zurück zur Übersicht</button>
 <p id="settingsSaveState" role="status"></p>
 </article></section>
-<section id="system" hidden><article><h2>Zeit und Diagnose</h2><div id="diagnostics"></div><button id="syncTime">Uhrzeit vom Smartphone übernehmen</button><p class="muted">Interne Zeit UTC; Anzeige Europe/Berlin. Bei ungültiger Uhrzeit wird nicht auf SD protokolliert. OTA und MQTT sind optionale lokale Dienste; kein Internetzugriff auf das Gerät freigeben.</p></article>
+<section id="system" hidden><article><h2>Live-Diagnose</h2><p id="tlInfo" aria-live="polite"></p><button type="button" id="tlPause">Pause</button> <label><input id="tlFilter" type="checkbox"> Nur Fehler und Warnungen</label><pre id="tlLog" style="white-space:pre-wrap;overflow:auto;max-height:18rem"></pre></article>
+<article><h2>Zeit und Diagnose</h2><div id="diagnostics"></div><button id="syncTime">Uhrzeit vom Smartphone übernehmen</button><p class="muted">Interne Zeit UTC; Anzeige Europe/Berlin. Bei ungültiger Uhrzeit wird nicht auf SD protokolliert. OTA und MQTT sind optionale lokale Dienste; kein Internetzugriff auf das Gerät freigeben.</p></article>
 <article><h2>SD-Karte prüfen</h2><p>Automatisch: bekannte SDMMC-Profile mit reduziertem Takt, danach SPI für ESPS3 RE:1.0. Eine Karte gilt erst nach einem erfolgreichen Schreib-/Lesetest als bereit. Es wird niemals automatisch formatiert.</p><div class="row"><button id="sdTest">SD Schreib-/Lesetest</button><button id="sdReinit">SD neu initialisieren</button><button id="saveDiagnosis">Diagnose herunterladen</button></div><div id="sdHardware"></div><details><summary>Versuchsprotokoll</summary><pre id="sdTrace"></pre></details><p class="muted">SDHC/FAT32, stabile Versorgung und saubere Kontakte prüfen. Ein Softwaretest kann „keine Karte“, falsche Pins und Kontaktfehler beim fehlgeschlagenen Mount nicht sicher unterscheiden. Nach SPI-Betrieb kann zum Wechsel auf SDMMC ein vollständiges Aus- und Einschalten nötig sein.</p></article>
 <article><h2>RGB-LED prüfen</h2><div id="ledHardware"></div><button id="ledTest">LED-Farbtest starten</button><p>Je 0,8 Sekunden: Rot → Grün → Blau → Weiß → Aus, anschließend wieder die Statusanzeige. Der Test funktioniert auch bei abgeschalteter Status-LED. Bitte die Farben am Gerät beobachten; die LED besitzt keinen Rückkanal.</p></article>
 <article><h2>Sensoranschlüsse</h2><p>Die Sensorverwaltung zeigt jede erkannte ROM-Adresse mit IO4 oder IO5 und aktuellem Rohwert.</p><button id="systemSensors">Sensorverwaltung öffnen</button></article>
@@ -1699,4 +1700,32 @@ window.addEventListener('online',load);
 })();
 
 refresh();
+
+;(()=>{
+const el=id=>document.getElementById(id);
+let paused=false,cursor=0,lines=[];
+function draw(){
+ const box=el('tlLog');
+ box.textContent=lines.filter(x=>!el('tlFilter').checked||/fehl|warn|alarm|reset|abbruch|überschrieben|getrennt/i.test(x)).join('\n');
+ box.scrollTop=box.scrollHeight;
+}
+el('tlPause').onclick=()=>{paused=!paused;el('tlPause').textContent=paused?'Fortsetzen':'Pause'};
+el('tlFilter').onchange=draw;
+async function poll(){
+ let timer;
+ try{
+  if(paused||document.hidden||el('system').hidden)return;
+  const c=new AbortController();timer=setTimeout(()=>c.abort(),5000);
+  const r=await fetch('/api/live?after='+cursor,{cache:'no-store',signal:c.signal});
+  if(!r.ok)throw Error();
+  const [info,...rows]=(await r.text()).split('\n');
+  if(paused)return;
+  el('tlInfo').textContent=info;
+  for(const row of rows)if(/^\d+ /.test(row)){cursor=parseInt(row,10);lines.push(row.slice(row.indexOf(' ')+1))}
+  lines=lines.slice(-200);draw();
+ }catch{el('tlInfo').textContent='Diagnose unterbrochen – neuer Versuch folgt.'}
+ finally{clearTimeout(timer);setTimeout(poll,3000)}
+}
+setTimeout(poll,1000);
+})();
 </script></body></html>)TLHTML";
