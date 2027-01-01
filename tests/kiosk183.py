@@ -37,3 +37,36 @@ with sync_playwright() as pw:
     expect(p.locator('#history')).to_be_hidden()
     assert not any('/admin' in c for c in calls)
     browser.close()
+
+# Exercise the real administrator form and the data sent to its protected endpoint.
+admin=Path('include/web_ui.h').read_text().split('R"TLHTML(')[1].split(')TLHTML"')[0]
+preferences=dict(combined=True,rows=[dict(name='',label='Messwert '+str(i),unit='°C',color=0,show=i<2) for i in range(20)])
+def mock_admin(route):
+    url=route.request.url
+    if url=='http://logger.test/admin':
+        return route.fulfill(content_type='text/html;charset=utf-8',body=admin)
+    if url.endswith('/api/kiosk'):
+        if route.request.method=='POST':
+            change=route.request.post_data_json
+            preferences['combined']=change['combined']
+            for row,values in zip(preferences['rows'],change['rows']):
+                row.update(values)
+        return route.fulfill(json=preferences)
+    route.fulfill(json=dict(epoch=1800000000,day='2027-01-15',channels=[None]*14,alarms=[],probes=['']*6))
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
+    p=browser.new_page(viewport={'width':390,'height':844})
+    p.route('**/*',mock_admin)
+    p.goto('http://logger.test/admin')
+    p.set_default_timeout(4000)
+    p.evaluate("document.getElementById('sensors').hidden=false;document.getElementById('channelPrefs').parentElement.open=true")
+    rows=p.locator('#channelRows > div')
+    expect(rows).to_have_count(20)
+    p.locator('#combinedChannels').uncheck()
+    rows.nth(18).locator('[type=checkbox]').check()
+    rows.nth(11).locator('[type=text]').fill('Raumfeuchte')
+    p.locator('#channelPrefs button').click()
+    expect(p.locator('#channelNote')).to_contain_text('gespeichert')
+    assert not preferences['combined'] and preferences['rows'][18]['show']
+    assert preferences['rows'][11]['name']=='Raumfeuchte'
+    browser.close()

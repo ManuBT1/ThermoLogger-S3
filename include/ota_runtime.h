@@ -136,7 +136,7 @@ bool canUpdate(){
 void otaReadinessGet(){
  if(!auth())return;
  DynamicJsonDocument d(2304);
- d["paused"]=networkPaused();
+ d["paused"]=networkPaused();d["remaining"]=120-std::min<unsigned>(120,(millis()-net183::started)/1000);
  d["via"]=net183::path==net183::ViaLAN?"Haus-WLAN":net183::path==net183::ViaAP?"Access Point":"beide Wege aktiv";
  d["rollbackVersion"]=net183::target();
  auto rows=d.createNestedArray("history");

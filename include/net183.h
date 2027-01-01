@@ -3,6 +3,7 @@
 #include <esp_wifi.h>
 void startAP(const Config&);
 bool canUpdate();
+bool feedBusy();
 namespace net183 {
 volatile bool paused=false;
 bool scanning=false,apOnly=false;
@@ -51,7 +52,9 @@ void modePost(){
  path=access(uint32_t(web.client().localIP()),uint32_t(WiFi.softAPIP()),WiFi.status()==WL_CONNECTED?uint32_t(WiFi.localIP()):0);
  // Never evict another AP client or cut the station when the management path is uncertain.
  if(path==ViaLAN&&WiFi.softAPgetStationNum())path=Unknown;
- paused=true;started=millis();
+ paused=true;
+ if(feedBusy()){paused=false;error(409,"Online-Abruf läuft. Bitte gleich erneut versuchen.");return;}
+ started=millis();
  if(mqtt.connected())mqtt.disconnect();
  if(path==ViaLAN){
   if(WiFi.mode(WIFI_STA))apStarted=false;else path=Unknown;

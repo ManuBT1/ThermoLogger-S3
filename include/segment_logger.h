@@ -37,7 +37,7 @@ static void capture(const Config& c,uint32_t t,float w,float a,float rh,float ra
 }
 static void drain(){
  static uint32_t last=0;
- if(!used||!getState().sd||millis()-last<100)return;
+ if(!used||journal::paused.load()||millis()-last<100||!getState().sd)return;
  last=millis();
  const auto& item=pending[head];const auto& x=item.s;
  const char* channels[]={"water","air","sht","ds1","ds2","ds3","ds4","ds5","ds6","inT","inRH","outT","outRH"};

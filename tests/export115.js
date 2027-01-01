@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm');
 const js=require('fs').readFileSync('include/web_ui.h','utf8').split('<script>')[1].split('</script>')[0];
 new vm.Script(js);
-const code=js.slice(js.indexOf('async function exportRaw()'),js.indexOf('const groups='));
+const code=js.slice(js.indexOf('async function exportRaw()'),js.indexOf('const groups=',js.indexOf('async function exportRaw()')));
 let result;
 const ctx={$:id=>({value:id==='exportFrom'?'a':'z'}),files:async()=>['old','partial','current'],range(){},msg(s,e){if(e)throw Error(s)},dt:{format:()=>''},save:(n,x)=>result=x,
 fetch:async url=>{

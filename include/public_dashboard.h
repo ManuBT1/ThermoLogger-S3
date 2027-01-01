@@ -70,7 +70,7 @@ void sample(){
  if(!s.lastSample)return;
  row.t=now;
  for(int i=0;i<N;i++){
-  float v=permitted(cfg.mask,i)?readChannel(i,c,s):NAN;
+  float v=permitted(cfg.mask,i)&&(i<18||onlineEpoch(i)/3600==now/3600)?readChannel(i,c,s):NAN;
   row.values[i]=isfinite(v)&&fabs(v)<327?int16_t(lroundf(v*100)):INT16_MIN;
  }
 }

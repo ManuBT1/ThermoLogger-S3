@@ -206,6 +206,7 @@ float onlineValue(int i){
  if(i<0||i>1||!feeds::options.active[i]||!feeds::stats[i].last.t)return NAN;
  return feeds::stats[i].last.value;
 }
+bool feedBusy(){return feeds::fetching.load();}
 uint32_t onlineEpoch(int i){
  Lock lock(stateMu);return i>=18&&i<=19?feeds::stats[i-18].last.t:0;
 }

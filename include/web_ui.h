@@ -204,7 +204,7 @@ footer span:first-child{margin-right:auto}
 <section id="dash"><button hidden id="annualWarning" class="bad" onclick="showTab('files')">SD-Karte ab 75 % belegt · Daten sichern und automatische Löschung prüfen</button><article id="weatherPanel">
 <div class="row"><div style="margin-right:auto"><div class="eyebrow">Digitale Fühler</div><h2>Online-Werte</h2></div>
 <button id="editOnline">Standort und Fluss ändern</button></div>
-<p id="onlineNetwork" class="muted"></p><div class="row"><h3 id="weatherTitle" style="margin-right:auto">Standortwetter</h3><a id="wo" target="_blank" rel="noopener noreferrer">WetterOnline ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Außentemperatur</span><strong><b id="airOnline">—</b> <small>°C</small></strong><small id="airOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Luftfeuchte</span><strong><b id="humOnline">—</b> <small>%</small></strong><small id="humOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wind</span><strong><b id="windOnline">—</b> <small>km/h</small></strong><small id="windOnlineTime">Wird abgerufen …</small></div></div>
+<h3>Messkanäle des Loggers</h3><div id="feedRows">Status wird geladen …</div><h3>Ergänzende Browserdaten</h3><p id="onlineNetwork" class="muted"></p><div class="row"><h3 id="weatherTitle" style="margin-right:auto">Standortwetter</h3><a id="wo" target="_blank" rel="noopener noreferrer">WetterOnline ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Außentemperatur</span><strong><b id="airOnline">—</b> <small>°C</small></strong><small id="airOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Luftfeuchte</span><strong><b id="humOnline">—</b> <small>%</small></strong><small id="humOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wind</span><strong><b id="windOnline">—</b> <small>km/h</small></strong><small id="windOnlineTime">Wird abgerufen …</small></div></div>
 <div id="weatherNow" role="status"></div>
 <div class="row"><h3 id="riverTitle" style="margin-right:auto">Fluss</h3><a id="riverLink" target="_blank" rel="noopener noreferrer">Messstelle ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Wassertemperatur</span><strong><b id="waterOnline">—</b> <small>°C</small></strong><small id="waterOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Abfluss</span><strong><b id="flowOnline">—</b> <small>m³/s</small></strong><small id="flowOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wasserstand</span><strong><b id="levelOnline">—</b> <small>cm</small></strong><small id="levelOnlineTime">Wird abgerufen …</small></div></div>
 <div id="riverStatus" role="status"></div><p id="bivDashboard" hidden></p><div class="row onlineActions"><button id="goCooling">Zur Abkühlprognose</button><button id="refreshAll">Aktualisieren</button></div>
@@ -292,6 +292,14 @@ footer span:first-child{margin-right:auto}
 <p class="muted">UTC-Sekunden · gültige Messungen · Rohmittel · Offset in K oder Prozentpunkten (pp) · korrigiertes Mittel. Der Wechsel markiert die erste Messung mit neuer Zuordnung. Ohne gültige Messung bleibt der Wert leer.</p>
 <div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
 <section id="settings" hidden><article id="onlineSettings"><div class="eyebrow">Digitale Fühler</div><h2>Standort und Fluss</h2>
+<fieldset style="min-width:0"><legend>Automatischer Abruf am Logger</legend>
+<label><input type="checkbox" id="fAir"> Wetter · Open-Meteo</label>
+<label>Breitengrad<input id="fLat" type="number" step="any" min="-90" max="90" required></label>
+<label>Längengrad<input id="fLon" type="number" step="any" min="-180" max="180" required></label>
+<label><input type="checkbox" id="fRiver"> Wassertemperatur · GKD Bayern</label>
+<select id="fStation" aria-label="Messstelle"><option>Wiesent · Hollfeld</option><option>Pegnitz · Güntersthal</option><option>Regnitz · Pettstadt</option></select>
+<p>Der Logger ruft Werte auch bei geschlossenem Browser ab. Ein Standortwechsel führt den bisherigen Kanal fort.</p>
+<button type="button" disabled id="fSave">Logger-Quellen speichern</button> <span role="status" id="fStatus"></span></fieldset><h3>Separate Browseransicht</h3>
 <h3>Wetterstandort</h3><form id="locationForm" class="row"><select aria-label="Wetterstandort" id="locationPick"></select>
 <input type="search" required minlength="2" placeholder="Ort oder PLZ" aria-label="Ort oder PLZ" id="placeQuery"><button>Ort suchen</button><button type="button" id="retryWeather">Aktualisieren</button></form>
 <div role="status" id="searchInfo"></div>
@@ -319,14 +327,14 @@ footer span:first-child{margin-right:auto}
 <section id="sensors" hidden><article><details><summary>Kiosk · Namen, Farben und öffentliche Freigaben</summary>
 <p>Nur angehakte Messgrößen sind ohne Anmeldung sichtbar, einschließlich bis zu sieben Tagen Stundenverlauf seit dem Start. Leere Namen folgen dem Sensor. Die Diagrammauswahl findest du unter Einstellungen → Sensoren.</p>
 <form id="channelPrefs"><label><input type="checkbox" id="combinedChannels"> DHT22 je Fühler gruppieren</label>
-<div id="channelRows"></div><button class="primary">Freigaben speichern</button><span id="channelNote" role="status"></span></form></details></article><article><h2>Temperatursensoren</h2><p>Die Suche erkennt DS18B20 an IO4 und IO5. Der DHT22 hat eine eigene Karte. Für eine neue Messreihe den vorgeschlagenen Fühler aktivieren, benennen und speichern. Für einen Austausch am bisherigen Kanal „Fühler ersetzen“ wählen.</p><div class="row"><button id="scanSensors">Fühler suchen</button><button id="reloadSensors">Einstellungen neu laden</button><strong id="sensorSummary"></strong></div><details><summary>Erkannte Fühler und Anschlüsse</summary><div id="sensorDiscovery"></div></details></article><form id="sensorForm">
+<div id="channelRows"></div><button class="primary">Freigaben speichern</button><span id="channelNote" role="status"></span></form></details></article><article><h2>Temperatursensoren</h2><p>Die Suche erkennt DS18B20 an IO4 und IO5. Der DHT22 hat eine eigene Karte. Für eine neue Messreihe den vorgeschlagenen Fühler aktivieren, benennen und speichern. Für einen Austausch am bisherigen Kanal „Fühler ersetzen“ wählen.</p><div class="row"><button id="scanSensors">Fühler suchen</button><button id="reloadSensors">Einstellungen neu laden</button><strong id="sensorSummary"></strong></div><details><summary>Erkannte Fühler und Anschlüsse</summary><div id="sensorDiscovery"></div></details></article>
 <article class="sensor-card"><details><summary>DHT22 außen · Fühler 10 · IO16</summary>
 <p id="outsideStatus"></p><div class="row">
 <label>Temperaturkorrektur (K)<input id="outsideT" type="number" step="0.01" min="-15" max="15"></label>
 <label>Feuchtekorrektur (Prozentpunkte)<input id="outsideRH" type="number" step="0.01" min="-15" max="15"></label>
 <button type="button" id="outsideApply">Korrekturen speichern</button>
 <button type="button" id="outsideSwap">DHT22 außen ersetzen</button></div><p id="outsideNote" role="status"></p></details></article>
-<article class="sensor-card" id="comboCard">
+<form id="sensorForm"><article class="sensor-card" id="comboCard">
 <div class="eyebrow">Kombifühler · DHT22 · IO15</div>
 <h2 id="comboTitle">Innen</h2>
 <label class="field">Eigener Name des DHT22<input id="roomName" maxlength="32" required></label>
@@ -831,7 +839,8 @@ let otaActive=false,otaSending=false,otaAbort=null,otaPrevious='';
 function otaView(r){
  otaActive=!!r.paused;otaPrevious=r.rollbackVersion||'';
  $('otaMode').textContent=otaActive?'Update-Modus beenden':'Update-Modus aktivieren';
- $('modeStatus').textContent=otaActive?' · '+r.via+' · ohne Upload nach 120 s beendet':'';
+ window.modeUntil=Date.now()+1000*(r.remaining??120);window.modeVia=r.via;
+ showMode();
  $('rollbackBox').hidden=!otaPrevious||!r.safeWebOtaReady||otaActive;
  $('rollbackTarget').textContent='Zielversion '+otaPrevious+' mit gesicherter Konfiguration. Die Messhistorie bleibt erhalten.';
  $('otaHistory').replaceChildren(...(r.history||[]).map(line=>{
@@ -1435,7 +1444,7 @@ function renderRoom(config){
  $('outsideStatus').textContent='Wechselnummer '+outsideGeneration+' · '+(!config.dhtOut?'deaktiviert':Number.isFinite(state.dhtRaw?.[2])?'verbunden':'Keine frische Messung');
  roomGeneration=config.dhtGenIn||0;
  $('roomName').value=config.inside||'Innen';
- $('roomId').textContent='IO15 · Wechselnummer '+roomGeneration;
+ $('roomId').textContent='Fühler 9 · IO15 · Wechselnummer '+roomGeneration;
  $('roomTemp').value=String(config.offInT??0).replace('.',',');
  $('roomRh').value=String(config.offInH??0).replace('.',',');
  $('roomTempRaw').textContent='Temperatur Rohwert '+fmt(state.dhtRaw?.[0],1)+' °C';
@@ -1876,7 +1885,10 @@ async function onlineRequest(url,s,html=false){
 async function runOnline(){
  clearTimeout(onlineTimer);onlineSummary();
  if(onlineActive||document.hidden||navigator.onLine===false)return;
- const s=onlineSources.reduce((a,b)=>a.due<=b.due?a:b);
+ if(typeof otaActive!=='undefined'&&otaActive){onlineTimer=setTimeout(runOnline,5000);return}
+ const eligible=onlineSources.filter(x=>window.deviceFeeds?.[x.name==='Fluss'?1:0]?.enabled!==false);
+ if(!eligible.length)return;
+ const s=eligible.reduce((a,b)=>a.due<=b.due?a:b);
  if(s.due>Date.now()){onlineTimer=setTimeout(runOnline,Math.min(60000,s.due-Date.now()));return}
  onlineActive=s;onlineSummary();
  const start=Date.now(),key=s.key;
@@ -2106,5 +2118,37 @@ async function poll(){
  finally{clearTimeout(timer);setTimeout(poll,3000)}
 }
 setTimeout(poll,1000);
+})();
+function showMode(){
+ $('modeStatus').textContent=otaActive?' · '+window.modeVia+' · '+(otaSending?'Upload läuft':Math.max(0,Math.ceil((window.modeUntil-Date.now())/1000))+' s bis zum automatischen Ende'):'';
+}
+setInterval(showMode,1000);
+(()=>{
+ let initialized=false;
+ const date=t=>t?new Date(t*1000).toLocaleString('de-DE'):'–';
+ async function refresh(body){
+  if(otaActive||(!body&&document.hidden))return;
+  try{
+   const r=await api('/api/feeds',body);
+   if(!r.feeds?.length)return;
+   window.deviceFeeds=r.feeds;
+   if(!initialized){
+    $('fLat').value=r.lat;$('fLon').value=r.lon;$('fStation').selectedIndex=r.station;
+    $('fAir').checked=r.feeds[0].enabled;$('fRiver').checked=r.feeds[1].enabled;
+    initialized=true;$('fSave').disabled=false;
+   }
+   $('feedRows').replaceChildren(...r.feeds.map((f,i)=>{
+    const row=document.createElement('p'), age=Math.max(0,Math.floor((Date.now()/1000-f.time)/60));
+    const status=({'-1':'Netz oder TLS prüfen','-2':'Speicher knapp','-3':'Datenformat unbekannt','-4':'Archiv nicht beschreibbar'})[f.code]||(f.code===200?'Abruf erfolgreich':f.code?'HTTP '+f.code:r.ready?'Warte auf WLAN, Uhrzeit und Speicher':'Dienst gestoppt');
+    row.textContent=(i?'GKD · '+$('fStation').options[r.station].text:'Open-Meteo')+' · '+(!f.enabled?'deaktiviert':(Number.isFinite(f.value)?f.value.toFixed(1)+' °C · '+date(f.time)+' · '+(age>90||f.failures?'veraltet · ':'')+age+' min':'Noch kein Wert')+' · '+status+' · Letzter Erfolg '+date(f.success));
+    return row;
+   }));
+   if(body){$('fStatus').textContent='Gespeichert';runOnline()}
+  }catch(e){if(body)$('fStatus').textContent=e.message;else $('feedRows').textContent='Logger-Status nicht erreichbar'}
+ }
+ $('fSave').onclick=()=>{
+  if($('fLat').reportValidity()&&$('fLon').reportValidity())refresh({lat:$('fLat').valueAsNumber,lon:$('fLon').valueAsNumber,weather:$('fAir').checked,river:$('fRiver').checked,station:$('fStation').selectedIndex});
+ };
+ refresh();setInterval(()=>refresh(),30000);
 })();
 </script></body></html>)TLHTML";
