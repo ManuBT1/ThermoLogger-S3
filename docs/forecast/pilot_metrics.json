@@ -1,0 +1,757 @@
+{
+  "mode": "oracle hindcast using observed future weather, NOT operational forecast validation",
+  "step": "daily",
+  "threshold_c": 3.0,
+  "training_before": "2021-10-01 00:00:00+00:00",
+  "validation_before": "2024-10-01 00:00:00+00:00",
+  "first": "2012-09-30 00:00:00+00:00",
+  "last": "2027-01-01 00:00:00+00:00",
+  "rows": 5207,
+  "missing": {
+    "water_c": 934,
+    "water_min_c": 936,
+    "water_max_c": 934,
+    "air_c": 4,
+    "precip_mm": 3,
+    "flow_m3s": 7,
+    "snow_cm": 2144
+  },
+  "groups": {
+    "weather": {
+      "metrics": {
+        "validation": {
+          "origins": 966,
+          "models": {
+            "persistence": {
+              "mae_c": 0.9051907719609582,
+              "bias_c": -0.030124223602484467,
+              "mae_by_day_c": [
+                0.503416149068323,
+                0.7401656314699793,
+                0.881055900621118,
+                0.9702898550724637,
+                1.0183229813664596,
+                1.079606625258799,
+                1.1434782608695653
+              ],
+              "threshold_count_mae": 0.07039337474120083,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 34,
+              "false_below_samples": 34,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 7,
+              "threshold_count_mae_on_observed_cold_origins": 2.7,
+              "winter_mae_c": 0.9624606670862177,
+              "recall": 0.30612244897959184,
+              "precision": 0.30612244897959184
+            },
+            "air_arx": {
+              "mae_c": 0.5415610434379063,
+              "bias_c": 0.05661384831606015,
+              "mae_by_day_c": [
+                0.3459792551607459,
+                0.4571338723585063,
+                0.5242327610524595,
+                0.5711840996441437,
+                0.6063805607715715,
+                0.6336485274697357,
+                0.6523682276081818
+              ],
+              "threshold_count_mae": 0.027950310559006212,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 6,
+              "false_below_samples": 21,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 21,
+              "threshold_count_mae_on_observed_cold_origins": 0.85,
+              "winter_mae_c": 0.3610448493459872,
+              "recall": 0.8775510204081632,
+              "precision": 0.671875
+            },
+            "weather_arx": {
+              "mae_c": 0.5415394279637326,
+              "bias_c": 0.05582921491624639,
+              "mae_by_day_c": [
+                0.3452478095932441,
+                0.4567215138288005,
+                0.5241653070622156,
+                0.571507209143604,
+                0.6069132036672555,
+                0.6337970425295737,
+                0.6524239099214341
+              ],
+              "threshold_count_mae": 0.027950310559006212,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 6,
+              "false_below_samples": 21,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 21,
+              "threshold_count_mae_on_observed_cold_origins": 0.85,
+              "winter_mae_c": 0.36001377070119184,
+              "recall": 0.8775510204081632,
+              "precision": 0.671875
+            }
+          }
+        },
+        "test": {
+          "origins": 796,
+          "models": {
+            "persistence": {
+              "mae_c": 1.101597272074659,
+              "bias_c": 0.00041277817659727157,
+              "mae_by_day_c": [
+                0.5756281407035175,
+                0.8737437185929648,
+                1.065326633165829,
+                1.1824120603015074,
+                1.282788944723618,
+                1.3385678391959799,
+                1.392713567839196
+              ],
+              "threshold_count_mae": 0.23115577889447236,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 92,
+              "false_below_samples": 92,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 18,
+              "threshold_count_mae_on_observed_cold_origins": 2.943396226415094,
+              "winter_mae_c": 1.0994753833736886,
+              "recall": 0.2698412698412698,
+              "precision": 0.2698412698412698
+            },
+            "air_arx": {
+              "mae_c": 0.3768900437539535,
+              "bias_c": -0.14264807573226052,
+              "mae_by_day_c": [
+                0.2861485570988496,
+                0.34278041664556547,
+                0.37571749756643574,
+                0.39323530712594695,
+                0.40597118637673313,
+                0.4133525361083696,
+                0.4210248053557743
+              ],
+              "threshold_count_mae": 0.07412060301507538,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 53,
+              "false_below_samples": 6,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 35,
+              "threshold_count_mae_on_observed_cold_origins": 1.0943396226415094,
+              "winter_mae_c": 0.33308473803082256,
+              "recall": 0.5793650793650794,
+              "precision": 0.9240506329113924
+            },
+            "weather_arx": {
+              "mae_c": 0.3761541472405759,
+              "bias_c": -0.14296244490579643,
+              "mae_by_day_c": [
+                0.28632729458802153,
+                0.3421772971746048,
+                0.3746333821752716,
+                0.39226943142182036,
+                0.4049128067821327,
+                0.41269028388536055,
+                0.42006853465681965
+              ],
+              "threshold_count_mae": 0.07160804020100503,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 53,
+              "false_below_samples": 6,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 36,
+              "threshold_count_mae_on_observed_cold_origins": 1.0566037735849056,
+              "winter_mae_c": 0.3319039612232182,
+              "recall": 0.5793650793650794,
+              "precision": 0.9240506329113924
+            }
+          }
+        }
+      },
+      "selected_on_validation": "weather_arx",
+      "empirical_90pct_halfwidth_c": [
+        0.7229836771759359,
+        0.9233384937825377,
+        1.0985669572879035,
+        1.162783621671271,
+        1.2548022614048806,
+        1.2775941182321127,
+        1.32346245264515
+      ],
+      "test_pointwise_coverage": 0.9721823402727925,
+      "uncertainty_note": "Empirical pointwise oracle hindcast residuals; not a simultaneous or operational weather interval.",
+      "candidate_parameters": {
+        "columns": [
+          "previous_water",
+          "air",
+          "air_1d",
+          "air_3d",
+          "season_sin",
+          "season_cos",
+          "rain_1d",
+          "rain_3d"
+        ],
+        "weights": [
+          0.6770461847464602,
+          0.2759406872163915,
+          -0.058242099276754125,
+          -0.0847101786146289,
+          0.04222452987063811,
+          -0.333013202328668,
+          -0.02272893594188219,
+          0.011988397199920382
+        ],
+        "bias": 1.8916803215536113,
+        "frozen": [],
+        "n_train": 2371
+      }
+    },
+    "with_flow": {
+      "metrics": {
+        "validation": {
+          "origins": 965,
+          "models": {
+            "persistence": {
+              "mae_c": 0.9056550703182827,
+              "bias_c": -0.030362694300518127,
+              "mae_by_day_c": [
+                0.5027979274611399,
+                0.7403108808290156,
+                0.8814507772020725,
+                0.9711917098445596,
+                1.0190673575129534,
+                1.0803108808290156,
+                1.1444559585492229
+              ],
+              "threshold_count_mae": 0.07046632124352331,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 34,
+              "false_below_samples": 34,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 7,
+              "threshold_count_mae_on_observed_cold_origins": 2.7,
+              "winter_mae_c": 0.9624606670862177,
+              "recall": 0.30612244897959184,
+              "precision": 0.30612244897959184
+            },
+            "air_arx": {
+              "mae_c": 0.5408125179037008,
+              "bias_c": 0.05536278682836041,
+              "mae_by_day_c": [
+                0.3452515758456406,
+                0.4565130245832947,
+                0.5235647643233214,
+                0.5705739737117419,
+                0.6055210949959873,
+                0.6327123061772024,
+                0.651550885688717
+              ],
+              "threshold_count_mae": 0.027979274611398965,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 6,
+              "false_below_samples": 21,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 21,
+              "threshold_count_mae_on_observed_cold_origins": 0.85,
+              "winter_mae_c": 0.3610448493459872,
+              "recall": 0.8775510204081632,
+              "precision": 0.671875
+            },
+            "weather_arx": {
+              "mae_c": 0.5407880258827038,
+              "bias_c": 0.054574486189572675,
+              "mae_by_day_c": [
+                0.34451144332599254,
+                0.45609614729140274,
+                0.5234945726197273,
+                0.5708962699996829,
+                0.6060528543992995,
+                0.6328589277834418,
+                0.65160596575938
+              ],
+              "threshold_count_mae": 0.027979274611398965,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 6,
+              "false_below_samples": 21,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 21,
+              "threshold_count_mae_on_observed_cold_origins": 0.85,
+              "winter_mae_c": 0.36001377070119184,
+              "recall": 0.8775510204081632,
+              "precision": 0.671875
+            },
+            "flow_arx": {
+              "mae_c": 0.5436953830937201,
+              "bias_c": -0.07599962458031838,
+              "mae_by_day_c": [
+                0.3481186988119993,
+                0.46084271070620025,
+                0.5287266398394329,
+                0.5767831908256684,
+                0.6090611827019616,
+                0.6328482950873747,
+                0.6494869636834031
+              ],
+              "threshold_count_mae": 0.03626943005181347,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 6,
+              "false_below_samples": 29,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 23,
+              "threshold_count_mae_on_observed_cold_origins": 0.9,
+              "winter_mae_c": 0.42581954010126877,
+              "recall": 0.8775510204081632,
+              "precision": 0.5972222222222222
+            }
+          }
+        },
+        "test": {
+          "origins": 796,
+          "models": {
+            "persistence": {
+              "mae_c": 1.101597272074659,
+              "bias_c": 0.00041277817659727157,
+              "mae_by_day_c": [
+                0.5756281407035175,
+                0.8737437185929648,
+                1.065326633165829,
+                1.1824120603015074,
+                1.282788944723618,
+                1.3385678391959799,
+                1.392713567839196
+              ],
+              "threshold_count_mae": 0.23115577889447236,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 92,
+              "false_below_samples": 92,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 18,
+              "threshold_count_mae_on_observed_cold_origins": 2.943396226415094,
+              "winter_mae_c": 1.0994753833736886,
+              "recall": 0.2698412698412698,
+              "precision": 0.2698412698412698
+            },
+            "air_arx": {
+              "mae_c": 0.3768900437539535,
+              "bias_c": -0.14264807573226052,
+              "mae_by_day_c": [
+                0.2861485570988496,
+                0.34278041664556547,
+                0.37571749756643574,
+                0.39323530712594695,
+                0.40597118637673313,
+                0.4133525361083696,
+                0.4210248053557743
+              ],
+              "threshold_count_mae": 0.07412060301507538,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 53,
+              "false_below_samples": 6,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 35,
+              "threshold_count_mae_on_observed_cold_origins": 1.0943396226415094,
+              "winter_mae_c": 0.33308473803082256,
+              "recall": 0.5793650793650794,
+              "precision": 0.9240506329113924
+            },
+            "weather_arx": {
+              "mae_c": 0.3761541472405759,
+              "bias_c": -0.14296244490579643,
+              "mae_by_day_c": [
+                0.28632729458802153,
+                0.3421772971746048,
+                0.3746333821752716,
+                0.39226943142182036,
+                0.4049128067821327,
+                0.41269028388536055,
+                0.42006853465681965
+              ],
+              "threshold_count_mae": 0.07160804020100503,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 53,
+              "false_below_samples": 6,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 36,
+              "threshold_count_mae_on_observed_cold_origins": 1.0566037735849056,
+              "winter_mae_c": 0.3319039612232182,
+              "recall": 0.5793650793650794,
+              "precision": 0.9240506329113924
+            },
+            "flow_arx": {
+              "mae_c": 0.40064738855883836,
+              "bias_c": -0.198199526715035,
+              "mae_by_day_c": [
+                0.2926616902826617,
+                0.35664030506600836,
+                0.3970490915858261,
+                0.4187449263878718,
+                0.43524666646266147,
+                0.4472854134745373,
+                0.4569036266523012
+              ],
+              "threshold_count_mae": 0.0678391959798995,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 52,
+              "false_below_samples": 6,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 36,
+              "threshold_count_mae_on_observed_cold_origins": 1.0188679245283019,
+              "winter_mae_c": 0.3479439373283842,
+              "recall": 0.5873015873015873,
+              "precision": 0.925
+            }
+          }
+        }
+      },
+      "selected_on_validation": "weather_arx",
+      "empirical_90pct_halfwidth_c": [
+        0.7189287304246609,
+        0.921395594021367,
+        1.0918109813241408,
+        1.1602598178548098,
+        1.24053402953692,
+        1.2637465727343298,
+        1.3182971459759705
+      ],
+      "test_pointwise_coverage": 0.9712849964106246,
+      "uncertainty_note": "Empirical pointwise oracle hindcast residuals; not a simultaneous or operational weather interval.",
+      "candidate_parameters": {
+        "columns": [
+          "previous_water",
+          "air",
+          "air_1d",
+          "air_3d",
+          "season_sin",
+          "season_cos",
+          "rain_1d",
+          "rain_3d"
+        ],
+        "weights": [
+          0.6770461847464602,
+          0.2759406872163915,
+          -0.058242099276754125,
+          -0.0847101786146289,
+          0.04222452987063811,
+          -0.333013202328668,
+          -0.02272893594188219,
+          0.011988397199920382
+        ],
+        "bias": 1.8916803215536113,
+        "frozen": [],
+        "n_train": 2371
+      }
+    },
+    "with_snow": {
+      "metrics": {
+        "validation": {
+          "origins": 637,
+          "models": {
+            "persistence": {
+              "mae_c": 0.9828661134783585,
+              "bias_c": -0.02166405023547881,
+              "mae_by_day_c": [
+                0.5627943485086342,
+                0.8197802197802199,
+                0.9717425431711146,
+                1.0596546310832025,
+                1.0930926216640502,
+                1.149607535321821,
+                1.2233908948194663
+              ],
+              "threshold_count_mae": 0.10675039246467818,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 34,
+              "false_below_samples": 34,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 7,
+              "threshold_count_mae_on_observed_cold_origins": 2.7,
+              "winter_mae_c": 0.9624606670862177,
+              "recall": 0.30612244897959184,
+              "precision": 0.30612244897959184
+            },
+            "air_arx": {
+              "mae_c": 0.3575179916027175,
+              "bias_c": -0.06962514656205647,
+              "mae_by_day_c": [
+                0.2785709652442317,
+                0.3270741255571267,
+                0.3533040854941333,
+                0.3714577235519309,
+                0.3832386861433315,
+                0.3926139338368233,
+                0.3963664213914451
+              ],
+              "threshold_count_mae": 0.0423861852433281,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 6,
+              "false_below_samples": 21,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 21,
+              "threshold_count_mae_on_observed_cold_origins": 0.85,
+              "winter_mae_c": 0.3610448493459872,
+              "recall": 0.8775510204081632,
+              "precision": 0.671875
+            },
+            "weather_arx": {
+              "mae_c": 0.35649189195456105,
+              "bias_c": -0.07080122283932576,
+              "mae_by_day_c": [
+                0.2771227701940313,
+                0.3252048759144856,
+                0.3520101764042547,
+                0.3709240504701028,
+                0.3825915914306703,
+                0.3919385640101146,
+                0.3956512152582684
+              ],
+              "threshold_count_mae": 0.0423861852433281,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 6,
+              "false_below_samples": 21,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 21,
+              "threshold_count_mae_on_observed_cold_origins": 0.85,
+              "winter_mae_c": 0.36001377070119184,
+              "recall": 0.8775510204081632,
+              "precision": 0.671875
+            },
+            "flow_arx": {
+              "mae_c": 0.41235622736239885,
+              "bias_c": -0.13452603126694315,
+              "mae_by_day_c": [
+                0.2962926173499062,
+                0.3627687937196085,
+                0.4050589150368143,
+                0.43457301691702493,
+                0.4521231698331989,
+                0.4647285613484648,
+                0.4709485173317743
+              ],
+              "threshold_count_mae": 0.054945054945054944,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 6,
+              "false_below_samples": 29,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 23,
+              "threshold_count_mae_on_observed_cold_origins": 0.9,
+              "winter_mae_c": 0.42581954010126877,
+              "recall": 0.8775510204081632,
+              "precision": 0.5972222222222222
+            },
+            "snow_arx": {
+              "mae_c": 0.3518209189147194,
+              "bias_c": -0.07154403975092354,
+              "mae_by_day_c": [
+                0.27725412730713866,
+                0.3241934788744823,
+                0.3507225964482294,
+                0.3678596609299582,
+                0.37633200745934825,
+                0.38174230734579306,
+                0.3846422540380857
+              ],
+              "threshold_count_mae": 0.0423861852433281,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 49,
+              "missed_below_samples": 11,
+              "false_below_samples": 16,
+              "origins_with_observed_below": 20,
+              "origins_with_predicted_below": 21,
+              "threshold_count_mae_on_observed_cold_origins": 0.85,
+              "winter_mae_c": 0.3593903950398939,
+              "recall": 0.7755102040816326,
+              "precision": 0.7037037037037037
+            }
+          }
+        },
+        "test": {
+          "origins": 499,
+          "models": {
+            "persistence": {
+              "mae_c": 1.066304036644718,
+              "bias_c": -0.03492699685084452,
+              "mae_by_day_c": [
+                0.5655310621242485,
+                0.8501002004008016,
+                1.0406813627254508,
+                1.1551102204408819,
+                1.2432865731462925,
+                1.2887775551102203,
+                1.3206412825651304
+              ],
+              "threshold_count_mae": 0.3687374749498998,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 92,
+              "false_below_samples": 92,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 18,
+              "threshold_count_mae_on_observed_cold_origins": 2.943396226415094,
+              "winter_mae_c": 1.0994753833736886,
+              "recall": 0.2698412698412698,
+              "precision": 0.2698412698412698
+            },
+            "air_arx": {
+              "mae_c": 0.3211336096669321,
+              "bias_c": -0.01066421335828774,
+              "mae_by_day_c": [
+                0.26332388002319995,
+                0.3050435894640901,
+                0.3245459785268179,
+                0.3337998823653859,
+                0.3372875810711892,
+                0.3400423977493949,
+                0.34389195846844695
+              ],
+              "threshold_count_mae": 0.11823647294589178,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 53,
+              "false_below_samples": 6,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 35,
+              "threshold_count_mae_on_observed_cold_origins": 1.0943396226415094,
+              "winter_mae_c": 0.33308473803082256,
+              "recall": 0.5793650793650794,
+              "precision": 0.9240506329113924
+            },
+            "weather_arx": {
+              "mae_c": 0.3203714642254304,
+              "bias_c": -0.011643217714814582,
+              "mae_by_day_c": [
+                0.2631324413681176,
+                0.3039482609652738,
+                0.32315235191310127,
+                0.3327876090044762,
+                0.3363775408313811,
+                0.3399521493166606,
+                0.3432498961790023
+              ],
+              "threshold_count_mae": 0.11422845691382766,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 53,
+              "false_below_samples": 6,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 36,
+              "threshold_count_mae_on_observed_cold_origins": 1.0566037735849056,
+              "winter_mae_c": 0.3319039612232182,
+              "recall": 0.5793650793650794,
+              "precision": 0.9240506329113924
+            },
+            "flow_arx": {
+              "mae_c": 0.3383846426761091,
+              "bias_c": -0.07690090200612126,
+              "mae_by_day_c": [
+                0.2659483614423453,
+                0.31481547276742866,
+                0.3380428667696827,
+                0.3518939252815664,
+                0.3586970772150467,
+                0.3663529993058103,
+                0.37294179595088384
+              ],
+              "threshold_count_mae": 0.10821643286573146,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 52,
+              "false_below_samples": 6,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 36,
+              "threshold_count_mae_on_observed_cold_origins": 1.0188679245283019,
+              "winter_mae_c": 0.3479439373283842,
+              "recall": 0.5873015873015873,
+              "precision": 0.925
+            },
+            "snow_arx": {
+              "mae_c": 0.32778189355059906,
+              "bias_c": 0.010376131884945738,
+              "mae_by_day_c": [
+                0.2633799250866232,
+                0.3084544101192493,
+                0.3318334250047796,
+                0.341296072270176,
+                0.3464169533625529,
+                0.3495416412516015,
+                0.3535508277592109
+              ],
+              "threshold_count_mae": 0.1342685370741483,
+              "threshold_count_unit": "daily means (NOT hours)",
+              "true_below_samples": 126,
+              "missed_below_samples": 63,
+              "false_below_samples": 4,
+              "origins_with_observed_below": 53,
+              "origins_with_predicted_below": 33,
+              "threshold_count_mae_on_observed_cold_origins": 1.2641509433962264,
+              "winter_mae_c": 0.3412603976780554,
+              "recall": 0.5,
+              "precision": 0.9402985074626866
+            }
+          }
+        }
+      },
+      "selected_on_validation": "snow_arx",
+      "empirical_90pct_halfwidth_c": [
+        0.5672052249992684,
+        0.6552813762767602,
+        0.7132546519081449,
+        0.7676204152799604,
+        0.7778491854839314,
+        0.7810175106218573,
+        0.7987083511288068
+      ],
+      "test_pointwise_coverage": 0.9129687947323217,
+      "uncertainty_note": "Empirical pointwise oracle hindcast residuals; not a simultaneous or operational weather interval.",
+      "candidate_parameters": {
+        "columns": [
+          "previous_water",
+          "air",
+          "air_1d",
+          "air_3d",
+          "season_sin",
+          "season_cos",
+          "rain_1d",
+          "rain_3d",
+          "flow_m3s",
+          "snow_cm"
+        ],
+        "weights": [
+          0.5971802659812313,
+          0.27965144236574,
+          -0.057021992776260855,
+          -0.06944703329547613,
+          0.004910142171509899,
+          -0.5149765652246111,
+          -0.035916604550132944,
+          0.026859067726694972,
+          0.1767554627487244,
+          0.01708458213427503
+        ],
+        "bias": 2.3603684106065703,
+        "frozen": [
+          "flow_m3s",
+          "snow_cm"
+        ],
+        "n_train": 1326
+      }
+    }
+  }
+}

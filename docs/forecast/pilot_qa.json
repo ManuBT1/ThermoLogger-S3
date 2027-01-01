@@ -1,0 +1,25 @@
+{
+  "first_day": "2012-09-30",
+  "last_day": "2027-01-01",
+  "calendar_days": 5207,
+  "valid_by_column": {
+    "water_c": 4273,
+    "water_min_c": 4271,
+    "water_max_c": 4273,
+    "air_c": 5203,
+    "precip_mm": 5204,
+    "flow_m3s": 5200,
+    "snow_cm": 3063
+  },
+  "complete_weather_water_days": 4268,
+  "threshold_c": 3.0,
+  "extrema_classification": {
+    "all_recorded_values_below_days": 22,
+    "no_recorded_values_below_days": 4161,
+    "mixed_or_boundary_days": 88,
+    "missing_extrema_days": 936
+  },
+  "daily_means_below": 54,
+  "note": "Daily aggregates cannot determine start, end or duration in hours.",
+  "day_basis": "Pilot: fixed CET (UTC+1) DWD day labels; GKD day boundary not explicitly confirmed; snow DWD 06 UTC original date label"
+}
