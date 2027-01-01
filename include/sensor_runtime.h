@@ -20,7 +20,7 @@ void scanTemperatureSensors(){
   for(int i=0;i<ds.getDeviceCount();i++){DeviceAddress a;if(!ds.getAddress(a,i)||a[0]!=0x28||OneWire::crc8(a,7)!=a[7])continue;if(count<sensor_policy::MAX_DISCOVERED)found[count++]={addressText(a),bus};else truncated=true;}
   const char* key=bus?"primaryA":"primaryW";
   if(!automaticRom[bus].length())automaticRom[bus]=prefs.getString(key,"");
-  if(!effectiveRom(c,bus).length())for(int i=0;i<count;i++)if(found[i].bus==bus){bool extra=sensor_policy::same(effectiveRom(c,1-bus).c_str(),found[i].rom.c_str());for(const auto& x:c.extra)if(sensor_policy::same(x.rom.c_str(),found[i].rom.c_str()))extra=true;if(!extra){if(prefs.putString(key,found[i].rom))automaticRom[bus]=found[i].rom;break;}}
+  if(!checking&&!networkPaused()&&!effectiveRom(c,bus).length())for(int i=0;i<count;i++)if(found[i].bus==bus){bool extra=sensor_policy::same(effectiveRom(c,1-bus).c_str(),found[i].rom.c_str());for(const auto& x:c.extra)if(sensor_policy::same(x.rom.c_str(),found[i].rom.c_str()))extra=true;if(!extra){if(prefs.putString(key,found[i].rom))automaticRom[bus]=found[i].rom;break;}}
  }
  for(int i=0;i<count;i++)for(int k=0;k<previous.count;k++)if(found[i].bus==previous.found[k].bus&&sensor_policy::same(found[i].rom.c_str(),previous.found[k].rom.c_str())){found[i].value=previous.found[k].value;found[i].readMs=previous.found[k].readMs;}
  lastSensorScanMs=millis();

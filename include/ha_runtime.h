@@ -6,7 +6,11 @@ String deviceID(){
 }
 String haRoot(const Config& c){return c.topic+"/"+deviceID();}
 const char* metrics[]={"water","air","rh","dew","ds1","ds2","ds3","ds4","ds5","ds6","inT","inRH","inDew","inAbs","outT","outRH","outDew","outAbs","measure","target","interval"};
-bool discover=true;
+std::atomic<bool> discover{true};
+static std::atomic<bool> mqttBusy{false};
+bool mqttWorking(){return mqttBusy.load();}
+struct MqttCommand {int index;char value[7];};
+static QueueHandle_t mqttCommands=nullptr;
 void haCommand(char* topic,byte* payload,unsigned length){
  Config c=getCfg();
  if(!c.haControl||length==0||length>6)return;
@@ -19,10 +23,20 @@ void haCommand(char* topic,byte* payload,unsigned length){
   if(!isDigit(payload[i])&&!(i&&index==19&&payload[i]=='.'))return;
   value+=char(payload[i]);
  }
+ MqttCommand command{};command.index=index;
+ memcpy(command.value,value.c_str(),value.length());
+ if(mqttCommands)xQueueSend(mqttCommands,&command,0);
+}
+void serviceMqttCommand(){
+ if(!mqttCommands)return;
+ MqttCommand command;
+ if(xQueueReceive(mqttCommands,&command,0)!=pdTRUE)return;
+ if(checking||networkPaused()||restartRequested||wifiTrial::pending())return;
+ Config c=getCfg();if(!c.haControl)return;
  StaticJsonDocument<128> doc;
- if(deserializeJson(doc,String("{\"")+metrics[index]+"\":"+value+"}"))return;
+ if(deserializeJson(doc,String("{\"")+metrics[command.index]+"\":"+command.value+"}"))return;
  Config next=c;
- if(updateConfig(doc.as<JsonObjectConst>(),next)&&(next.measure!=c.measure||next.target!=c.target||next.interval!=c.interval))saveConfig(next);
+ if(updateConfig(doc.as<JsonObjectConst>(),next)&&(next.measure!=c.measure||next.target!=c.target||next.interval!=c.interval)&&saveConfig(next))discover=true;
 }
 void discovery(const Config& c){
  String root=haRoot(c);
@@ -89,7 +103,7 @@ void serviceMqtt(const Config& c){
  }
  if(!mqtt.connected()||!mqtt.loop()||millis()-lastSend<10000)return;
  lastSend=millis();
- if(discover){discover=false;discovery(c);}
+ if(discover.exchange(false))discovery(c);
  State s=getState();
  bool fresh=s.lastSample&&millis()-s.lastSample<uint32_t(c.measure+15)*1000;
  DynamicJsonDocument d(1536);auto j=d.to<JsonObject>();
@@ -104,4 +118,27 @@ void serviceMqtt(const Config& c){
  String out;serializeJson(j,out);
  mqtt.publish((root+"/state").c_str(),out.c_str());
  mqtt.publish((c.topic+"/status").c_str(),out.c_str());
+}
+
+// All potentially blocking broker DNS, TCP and MQTT operations belong to the
+// worker. Only fixed-size parsed command messages reach the web/config task.
+void mqttWorker(void*){
+ for(;;){
+  mqttBusy=true;
+  if(networkPaused()||checking||WiFi.status()!=WL_CONNECTED){
+   if(mqtt.connected())mqtt.disconnect();
+   mqttOnline=false;
+  }else if(ESP.getFreeHeap()>=75000){
+   Config c=getCfg();
+   if(c.mqtt)serviceMqtt(c);else if(mqtt.connected())mqtt.disconnect();
+   mqttOnline=mqtt.connected();
+  }
+  mqttBusy=false;
+  vTaskDelay(pdMS_TO_TICKS(250));
+ }
+}
+void mqttInit(){
+ mqtt.setCallback(haCommand);mqtt.setSocketTimeout(2);mqtt.setBufferSize(2048);
+ mqttCommands=xQueueCreate(4,sizeof(MqttCommand));
+ if(!mqttCommands||xTaskCreatePinnedToCore(mqttWorker,"mqtt",8192,nullptr,1,nullptr,0)!=pdPASS)logLine("MQTT Hintergrunddienst nicht verfügbar");
 }

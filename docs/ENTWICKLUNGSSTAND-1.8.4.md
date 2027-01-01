@@ -1,6 +1,6 @@
 # ThermoLogger-S3 1.8.4 · Entwicklungsstand
 
-Stand 01.01.2027. Phase: Bestandsaufnahme und interaktive Designsimulation, Firmware-Änderungen erst nach Nutzungsfreigabe. Kein neuer Firmware-Build oder Hardwaretest.
+Stand 01.01.2027. Phase: Mock-up freigegeben, Implementierung integriert. CI-Build und Hardwaretest noch nicht nachgewiesen.
 
 ## Ausgangsbasis
 
@@ -17,7 +17,7 @@ Stand 01.01.2027. Phase: Bestandsaufnahme und interaktive Designsimulation, Firm
 - [Bestandsaufnahme Systemdiagnose](mockup-1.8.4/diagnostics-audit.md)
 - [Interaktive Oberfläche und Quellen](mockup-1.8.4/index.html), Simulation ohne Netzwerkzugriff auf einen Logger. [Direkt benutzbare private Vorschau](https://thermologger-184-vorschau.exquisitejoust17.chatgpt.site). Alle 12 Situationen auswählbar.
 - [Prüfliste](PRUEFLISTE-1.8.4.csv) mit 501 Zeilen einschließlich 176 geerbter Regressionen und 44 geforderter Testszenarien. Nummern in der neuen Liste sind eigene prüfbare Kennungen.
-- Kein bestehender produktiver Firmwarecode geändert. Alte Messdaten, Konfiguration und Speicherarchitektur unangetastet.
+- In der Designphase kein produktiver Firmwarecode geändert. Alte Messdaten und Speicherarchitektur bleiben bei der Umsetzung erhalten.
 
 ## Erkenntnisse und technische Entscheidungen
 
@@ -35,6 +35,15 @@ Stand 01.01.2027. Phase: Bestandsaufnahme und interaktive Designsimulation, Firm
 - Bestehende Hosttests `tests/net183.py` und `tests/ota_test.py` im lokalen 1.8.3-Basisstand erfolgreich (keine Abnahme der neueren zwei Fixes).
 - Kein neuer Build, keine neue OTA-Datei, kein neuer Release, kein Hardwaretest. Jeder reale Hardwarefall bleibt offen.
 
+## Umsetzung nach Freigabe
+
+- WLAN-Manager und Diagnose-Assistent, statisches IPv4 optional, Ereignis-/Verbindungsstatistik und Backoff. Neue Host-Policytests.
+- Chunk-OTA und verifizierter Konfigurationssnapshot, Schutz alter Konfiguration in 24-h-Bewährungsphase. Neue OTA-Policytests und vorhandene Rescue-Simulation.
+- System-/Hardwarediagnose und datensparsamer Report, MQTT-Worker, Quellendiagnose, Verbindungsassistent und UI-Integration.
+- Lokale Hosttests: bisherige Node-/Python-/C++-Regressionen (Archiv, CSV, Kalibrierung, Sensortausch, Dashboard, Kiosk, Portal- und Netzwerkregeln) bestanden. Neue Tests werden im Workflow zusätzlich ausgeführt.
+- Browser lokal blockiert: Chromium-Installation ist unvollständig. Browserjob in GitHub Actions erforderlich.
+- Weder reale Geräteabnahme noch 24-h-Langzeittest durchgeführt; keine Stable-Freigabe.
+
 ## Nächster konkreter Schritt
 
-Abstimmung der Vorschau mit Felix. Nach Freigabe den aktuellen Entwicklungsbranch auschecken, die zwei neueren Fixes und deren Tests prüfen und die Pakete Netzwerk, OTA, Diagnose sowie UI in getrennten Änderungen integrieren. Die Prüfliste nach jedem Paket pflegen. Firmware 1.8.4 erstellen, vollständige Regressionen, Build und RC-Veröffentlichung erst bei bestandenen automatisierten Prüfungen. Reale Hardwareabnahme separat.
+Integration in Branch `feature/1.8.4-stability` veröffentlichen, Actions Build-/Browserjob und Kandidatenbereitstellung am konkreten Commit verfolgen. Bei Fehlern gezielt korrigieren. Tatsächliche Assets und SHA-256 prüfen, Hardware-Checkliste bleibt offen. Details: [OTA-1.8.4.md](OTA-1.8.4.md).

@@ -2,10 +2,15 @@
 #include "feed_policy.h"
 #include "feed_roots.h"
 #include <esp_http_client.h>
+#include <esp_tls.h>
 namespace feeds {
 struct Options {double lat,lon;uint8_t station;bool active[2];};
 Options options={49.89746,11.32889,0,{true,true}};
-struct Health{Point last;uint32_t success,due;int code;unsigned failures;};
+struct Health{
+ Point last;uint32_t success,due;int code;unsigned failures;
+ uint32_t durationMs,lastAttemptMs;int errorCode,tlsError,tlsFlags,tlsTransportCode,httpStatus,transportErrno;
+ bool attempted,tlsDetails;
+};
 Health stats[2]={};
 uint32_t revision=0;
 bool taskReady=false;
@@ -56,6 +61,8 @@ struct Reply{
  char row[180]={};unsigned len=0;bool tag=false,entity=false,inside=false;
  char element[12]={};unsigned tagLen=0;
  char* json=nullptr;size_t bytes=0;
+ uint32_t durationMs=0;int errorCode=0,tlsError=0,tlsFlags=0,tlsTransportCode=0,httpStatus=0,transportErrno=0;
+ bool tlsDetails=false;
  void add(Point p){
   if(count<673&&accept(p,now))points[count++]=p;
  }
@@ -78,6 +85,13 @@ struct Reply{
 };
 esp_err_t receive(esp_http_client_event_t* ev){
  Reply& r=*static_cast<Reply*>(ev->user_data);
+ // ESP-IDF 4.4 supplies the TLS error handle on disconnect. Read only
+ // numeric error metadata, not request headers, URLs or response contents.
+ if(ev->event_id==HTTP_EVENT_DISCONNECTED&&ev->data){
+  int tls=0,flags=0;
+  esp_err_t err=esp_tls_get_and_clear_last_error((esp_tls_error_handle_t)ev->data,&tls,&flags);
+  if(err||tls||flags){r.tlsDetails=true;r.tlsTransportCode=int(err);r.tlsError=tls;r.tlsFlags=flags;}
+ }
  if(networkPaused()||millis()-r.start>20000)return ESP_FAIL;
  if(ev->event_id!=HTTP_EVENT_ON_DATA)return ESP_OK;
  if(ev->data_len<0)return ESP_FAIL;
@@ -102,10 +116,16 @@ int request(Reply& r,const Options& o,bool history){
  }
  esp_http_client_config_t config={};config.url=url.c_str();config.timeout_ms=5500;
  config.cert_pem=feedRoots;config.disable_auto_redirect=true;config.event_handler=receive;config.user_data=&r;
- auto client=esp_http_client_init(&config);if(!client)return -2;
+ r.start=millis();
+ auto client=esp_http_client_init(&config);
+ if(!client){r.durationMs=millis()-r.start;r.errorCode=ESP_ERR_NO_MEM;return -2;}
  esp_http_client_set_header(client,"Accept-Encoding","identity");
- r.start=millis();auto result=esp_http_client_perform(client);
- int status=esp_http_client_get_status_code(client);esp_http_client_cleanup(client);
+ auto result=esp_http_client_perform(client);
+ r.errorCode=int(result);r.httpStatus=esp_http_client_get_status_code(client);
+ r.transportErrno=esp_http_client_get_errno(client);
+ esp_http_client_cleanup(client);
+ r.durationMs=millis()-r.start;
+ int status=r.httpStatus;
  if(result!=ESP_OK||r.bytes>(r.channel?1048576u:8191u)||millis()-r.start>20000)return -1;
  if(status!=200)return status;
  if(!r.channel){
@@ -133,11 +153,16 @@ void worker(void*){
    if(!linked||seen!=rev){seen=rev;linked=true;for(int k=0;k<2;k++){stats[k].due=0;historyClock[k].completed=0;}}
    if(!opt.active[i]||(stats[i].due&&int32_t(millis()-stats[i].due)<0))continue;
   }
+  if(!network184::claimWorker())continue;
   fetching=true;
   bool history=historyClock[i].due(now);
   Reply reply;reply.points=(Point*)calloc(673,sizeof(Point));reply.channel=i;reply.now=now;
   if(!i)reply.json=(char*)calloc(8192,1);
-  int code=networkPaused()||!reply.points||(!i&&!reply.json)?-2:request(reply,opt,history);
+  const uint32_t attemptMs=millis();
+  const bool canceled=networkPaused(),allocationFailed=!reply.points||(!i&&!reply.json);
+  int code=canceled||allocationFailed?-2:request(reply,opt,history);
+  if(canceled)reply.errorCode=ESP_ERR_INVALID_STATE;
+  else if(allocationFailed)reply.errorCode=ESP_ERR_NO_MEM;
   free(reply.json);
   Point latest={};bool written=true;
   if(code==200){
@@ -156,17 +181,27 @@ void worker(void*){
    Lock lock(stateMu);auto& h=stats[i];
    if(revision==rev){
     h.code=code==200&&!written?-4:code;
-    if(code==200){h.success=now;h.failures=0;if(latest.t>=h.last.t)h.last=latest;}
-    else ++h.failures;
+    h.attempted=true;h.lastAttemptMs=attemptMs;h.durationMs=reply.durationMs;
+    h.errorCode=reply.errorCode;h.tlsError=reply.tlsError;h.tlsFlags=reply.tlsFlags;
+    h.tlsTransportCode=reply.tlsTransportCode;h.httpStatus=reply.httpStatus;h.transportErrno=reply.transportErrno;
+    h.tlsDetails=reply.tlsDetails;
+    if(code==200){
+     if(h.failures)logLine("Online-Abruf wieder erfolgreich");
+     h.success=now;h.failures=0;if(latest.t>=h.last.t)h.last=latest;
+    }else{
+     if(!h.failures)logLine("Online-Abruf fehlgeschlagen");
+     if(h.failures<UINT_MAX)++h.failures;
+    }
     h.due=millis()+std::min(900000u,backoff(h.failures));
    }
   }
   fetching=false;
+  network184::releaseWorker();
  }
 }
 void get(){
  if(!auth())return;
- DynamicJsonDocument d(1280);Options o;Health h[2];
+ DynamicJsonDocument d(2304);Options o;Health h[2];
  {Lock lock(stateMu);o=options;memcpy(h,stats,sizeof h);}
  d["ready"]=taskReady;d["busy"]=fetching.load();d["lat"]=o.lat;d["lon"]=o.lon;d["station"]=o.station;
  JsonArray a=d.createNestedArray("feeds");
@@ -175,6 +210,16 @@ void get(){
   r["success"]=h[i].success;r["time"]=h[i].last.t;
   if(h[i].last.t)r["value"]=h[i].last.value;
   r["failures"]=h[i].failures;
+  if(h[i].attempted){
+   r["durationMs"]=h[i].durationMs;r["errorCode"]=h[i].errorCode;r["httpStatus"]=h[i].httpStatus;
+   r["transportErrno"]=h[i].transportErrno;
+   if(h[i].tlsDetails){r["tlsError"]=h[i].tlsError;r["tlsFlags"]=h[i].tlsFlags;r["tlsTransportCode"]=h[i].tlsTransportCode;}
+   else{r["tlsError"]=nullptr;r["tlsFlags"]=nullptr;r["tlsTransportCode"]=nullptr;}
+   const int32_t left=int32_t(h[i].due-millis());r["nextRetrySeconds"]=left>0?(uint32_t(left)+999)/1000:0;
+  }else{
+   r["durationMs"]=nullptr;r["errorCode"]=nullptr;r["httpStatus"]=nullptr;r["transportErrno"]=nullptr;
+   r["tlsError"]=nullptr;r["tlsFlags"]=nullptr;r["tlsTransportCode"]=nullptr;r["nextRetrySeconds"]=nullptr;
+  }
  }
  jsonResponse(d);
 }

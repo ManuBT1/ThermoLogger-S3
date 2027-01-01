@@ -307,20 +307,20 @@ footer span:first-child{margin-right:auto}
 <h3>Fluss und Messstelle</h3><label class="field">Optionaler GKD-Datenserver (HTTPS)<input type="url" id="riverGateway" placeholder="https://…"><small>Nur erforderlich, wenn der Datenabruf im Browser blockiert wird. Die Adresse bleibt lokal gespeichert.</small></label><select aria-label="Fluss und Messstelle" id="riverPick"></select>
 <p class="muted">Die Messstelle ist unabhängig vom Wetterstandort. Alle drei Flusswerte stammen vom gewählten Pegel. Deine Auswahl wird sofort in diesem Browser gespeichert. Das Messarchiv bleibt unverändert.</p>
 <button class="primary" id="backOnline">Online-Werte anzeigen</button></article><article><h2>Konfiguration</h2><p class="muted">Die Geräteeinstellungen werden dauerhaft gespeichert. „Verbindung prüfen“ speichert das Haus-WLAN bei Erfolg sofort. Leere Passwortfelder behalten das bisherige Passwort.</p><div class="configTools"><label class="field">Direkt zum Abschnitt<select id="sectionJump"><option value="">Abschnitt auswählen …</option></select></label><label class="check"><input type="checkbox" checked id="tipsOn">Erklärungen anzeigen</label></div><div id="fields"></div><form id="configForm"><h2>Messwerte und Reihenfolge</h2><p>Mit den Pfeilen verschiebst du einen Messwert nach oben oder unten. „Übersicht“ zeigt seine Kachel, „Statistik“ nimmt ihn in die Standardauswahl für den Verlauf auf. Ausblenden beendet die Aufzeichnung nicht.</p><div id="layout"></div></form></article><article><h2>Firmware aktualisieren</h2>
-<p>Die Firmware ist die Gerätesoftware des ESP32. Nur die passende App-BIN installieren. Am Gerät zuerst unter „Firmware und Updates“ Updates erlauben und speichern. Nur im vertrauenswürdigen Netz oder über VPN aktualisieren. Kopiere die Prüfsumme der gewählten Datei aus SHA256SUMS.txt ins zweite Feld. Einzelne fehlende Sensoren und SD-Ausfall verhindern die Prüfung nicht. Bei fehlender SD ist der RAM-Puffer begrenzt. Nur die App-BIN verwenden. Selbsttest und 24-Stunden-Bewährung laufen auch bei geschlossenem Tab weiter. Bis zur Bestätigung bleiben Änderungen an der Konfiguration vorläufig. Kalibrierung und Neustart sind gesperrt.</p>
+<p>Die Firmware ist die Gerätesoftware des ESP32. Nur die passende App-BIN installieren. Am Gerät zuerst unter „Firmware und Updates“ Updates erlauben und speichern. Nur im vertrauenswürdigen Netz oder über VPN aktualisieren. Kopiere die Prüfsumme der gewählten Datei aus SHA256SUMS.txt ins zweite Feld. Einzelne fehlende Sensoren und SD-Ausfall verhindern die Prüfung nicht. Bei fehlender SD ist der RAM-Puffer begrenzt. Nur die App-BIN verwenden. Selbsttest und 24-Stunden-Bewährung laufen auch bei geschlossenem Tab weiter. Während der 24-Stunden-Bewährung bleiben die gespeicherten Einstellungen unverändert, damit auch die Rückfallversion sie lesen kann. Kalibrierung, Einstellungen und Neustart sind vorübergehend gesperrt.</p>
 <p>Für eine zuverlässige Firmware-Übertragung pausiert der ThermoLogger vorübergehend ungenutzte Netzwerkverbindungen und Hintergrunddienste. Dadurch stehen mehr Ressourcen zur Verfügung und das Risiko eines Übertragungsabbruchs sinkt. Anschließend wird der vorherige Betriebszustand wiederhergestellt.</p>
 <button type="button" id="otaMode">Update-Modus aktivieren</button><span id="modeStatus" role="status"></span>
 <details><summary>Installationsverlauf und Rückfall</summary><div id="otaHistory"></div>
 <div id="rollbackBox" hidden><p id="rollbackTarget"></p><label>Admin-Passwort erneut eingeben<input id="rollbackPass" type="password" autocomplete="off"></label><button type="button" id="rollbackGo">Rückfall bestätigen</button></div></details>
-<div class="row"><input type="file" id="image" accept=".bin"><input id="checksum" placeholder="SHA-256 aus SHA256SUMS.txt" maxlength="64"><button id="install">Update installieren</button></div><p role="status" id="otaInfo"></p></article><article><h2>Sensoren und Anschlüsse</h2><p>Temperaturfühler ein-/ausschalten, Namen vergeben und ihre erkannten Anschlüsse prüfen.</p><button id="manageSensors">Sensorverwaltung öffnen</button></article><article><h2>Gerät neu starten</h2><p>Die Messung wird kurz unterbrochen. Gespeicherte Messdaten und Einstellungen werden nicht gelöscht.</p><button id="restartDevice" type="button">Gerät neu starten</button><p id="restartInfo" role="status"></p></article><article><h2>Einstellungen sichern und wiederherstellen</h2><p>Lade vor größeren Änderungen deine Einstellungen als JSON-Datei herunter. Mit „Konfiguration importieren“ spielst du sie wieder ein. Passwörter und Messdaten sind in der Sicherung nicht enthalten und bleiben beim Import unverändert.</p><div class="row"><button id="backupConfig" type="button">Konfiguration herunterladen</button><input id="restoreConfigFile" type="file" accept=".json,application/json"><button id="restoreConfig" type="button">Konfiguration importieren</button></div><p id="backupInfo" role="status"></p></article>
+<div class="row"><input type="file" id="image" accept=".bin"><input id="checksum" placeholder="SHA-256 aus SHA256SUMS.txt" maxlength="64"><button id="install">Update installieren</button></div><progress id="otaProgress" max="100" value="0" hidden style="width:100%"></progress><p role="status" id="otaInfo"></p></article><article><h2>Sensoren und Anschlüsse</h2><p>Temperaturfühler ein-/ausschalten, Namen vergeben und ihre erkannten Anschlüsse prüfen.</p><button id="manageSensors">Sensorverwaltung öffnen</button></article><article><h2>Gerät neu starten</h2><p>Die Messung wird kurz unterbrochen. Gespeicherte Messdaten und Einstellungen werden nicht gelöscht.</p><button id="restartDevice" type="button">Gerät neu starten</button><p id="restartInfo" role="status"></p></article><article><h2>Einstellungen sichern und wiederherstellen</h2><p>Lade vor größeren Änderungen deine Einstellungen als JSON-Datei herunter. Mit „Konfiguration importieren“ spielst du sie wieder ein. Passwörter und Messdaten sind in der Sicherung nicht enthalten und bleiben beim Import unverändert.</p><div class="row"><button id="backupConfig" type="button">Konfiguration herunterladen</button><input id="restoreConfigFile" type="file" accept=".json,application/json"><button id="restoreConfig" type="button">Konfiguration importieren</button></div><p id="backupInfo" role="status"></p></article>
 <article id="settingsActions">
 <button type="submit" form="configForm" id="settingsSave" class="primary" disabled>Speichern</button>
 <button type="button" id="settingsBack">Zurück zur Übersicht</button>
 <p id="settingsSaveState" role="status"></p>
 </article></section>
-<section id="system" hidden><article><h2>Live-Diagnose</h2><p id="tlInfo" aria-live="polite"></p><pre id="onlineDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button type="button" id="tlPause">Pause</button> <label><input id="tlFilter" type="checkbox"> Nur Fehler und Warnungen</label><pre id="tlLog" style="white-space:pre-wrap;overflow:auto;max-height:18rem"></pre></article>
+<section id="system" hidden><article><h2>Live-Diagnose</h2><p id="tlInfo" aria-live="polite"></p><div id="system184"></div><p id="system184Build" class="muted"></p><button id="system184Refresh" type="button">Systemstatus aktualisieren</button><label class="field">Schweregrad im Ereignisprotokoll / Bericht<select id="reportLevel"><option value="all">Alle</option><option value="info">Information</option><option value="warn">Warnung</option><option value="error">Fehler</option><option value="critical">Kritischer Fehler</option></select></label><label><input id="reportExtended" type="checkbox"> Netzwerkdetails im Bericht freigeben</label><p class="muted">Standardmäßig anonymisiert. Passwörter, Zugangsdaten und Sitzungsschlüssel werden nicht exportiert.</p><pre id="onlineDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><button type="button" id="tlPause">Pause</button> <label><input id="tlFilter" type="checkbox"> Nur Fehler und Warnungen</label><pre id="tlLog" style="white-space:pre-wrap;overflow:auto;max-height:18rem"></pre></article>
 <article><h2>Zeit und Diagnose</h2><div id="diagnostics"></div><button id="syncTime">Uhrzeit vom Smartphone übernehmen</button><p class="muted">Interne Zeit UTC; Anzeige Europe/Berlin. Bei ungültiger Uhrzeit wird nicht auf SD protokolliert. OTA und MQTT sind optionale lokale Dienste; kein Internetzugriff auf das Gerät freigeben.</p></article>
-<article><h2>SD-Karte prüfen</h2><p>Automatisch: bekannte SDMMC-Profile mit reduziertem Takt, danach SPI für ESPS3 RE:1.0. Eine Karte gilt erst nach einem erfolgreichen Schreib-/Lesetest als bereit. Es wird niemals automatisch formatiert.</p><div class="row"><button id="sdTest">SD Schreib-/Lesetest</button><button id="sdReinit">SD neu initialisieren</button><button id="saveDiagnosis">Diagnose herunterladen</button></div><div id="sdHardware"></div><details><summary>Versuchsprotokoll</summary><pre id="sdTrace"></pre></details><p class="muted">SDHC/FAT32, stabile Versorgung und saubere Kontakte prüfen. Ein Softwaretest kann „keine Karte“, falsche Pins und Kontaktfehler beim fehlgeschlagenen Mount nicht sicher unterscheiden. Nach SPI-Betrieb kann zum Wechsel auf SDMMC ein vollständiges Aus- und Einschalten nötig sein.</p></article>
+<article><h2>SD-Karte prüfen</h2><p>Automatisch: bekannte SDMMC-Profile mit reduziertem Takt, danach SPI für ESPS3 RE:1.0. Eine Karte gilt erst nach einem erfolgreichen Schreib-/Lesetest als bereit. Es wird niemals automatisch formatiert.</p><div class="row"><button id="sdTest">SD Schreib-/Lesetest</button><button id="sdReinit">SD neu initialisieren</button><button id="saveDiagnosis">Systembericht herunterladen</button></div><div id="sdHardware"></div><details><summary>Versuchsprotokoll</summary><pre id="sdTrace"></pre></details><p class="muted">SDHC/FAT32, stabile Versorgung und saubere Kontakte prüfen. Ein Softwaretest kann „keine Karte“, falsche Pins und Kontaktfehler beim fehlgeschlagenen Mount nicht sicher unterscheiden. Nach SPI-Betrieb kann zum Wechsel auf SDMMC ein vollständiges Aus- und Einschalten nötig sein.</p></article>
 <article><h2>RGB-LED prüfen</h2><div id="ledHardware"></div><button id="ledTest">LED-Farbtest starten</button><p>Je 0,8 Sekunden: Rot → Grün → Blau → Weiß → Aus, anschließend wieder die Statusanzeige. Der Test funktioniert auch bei abgeschalteter Status-LED. Bitte die Farben am Gerät beobachten; die LED besitzt keinen Rückkanal.</p></article>
 <article><h2>Sensoranschlüsse</h2><p>Die Sensorverwaltung zeigt jede erkannte ROM-Adresse mit IO4 oder IO5 und aktuellem Rohwert.</p><button id="systemSensors">Sensorverwaltung öffnen</button></article>
 <article><h2>RTC DS3231 prüfen</h2><p id="rtcState">Noch nicht geprüft</p><div id="rtcDetails"></div><div class="row"><button id="rtcTest">RTC prüfen</button><button id="rtcSync">RTC auf Browserzeit stellen</button></div><p class="muted">SDA an IO6, SCL an IO7, Versorgung und Pull-ups nach 3V3. Ein gesetztes OSF zeigt eine frühere Taktunterbrechung; die Batteriespannung kann diese Hardware nicht messen.</p></article></section>
@@ -839,10 +839,13 @@ let otaActive=false,otaSending=false,otaAbort=null,otaPrevious='';
 function otaView(r){
  otaActive=!!r.paused;otaPrevious=r.rollbackVersion||'';
  $('otaMode').textContent=otaActive?'Update-Modus beenden':'Update-Modus aktivieren';
- window.modeUntil=Date.now()+1000*(r.remaining??120);window.modeVia=r.via;
+ window.modeUntil=Date.now()+1000*(r.remaining??120);window.modeVia=r.via||'Schnittstelle nicht eindeutig';
+ const progress=$('otaProgress');progress.hidden=!r.uploading&&!otaSending;
+ if(r.uploading&&r.total>0)progress.value=100*r.received/r.total;
+ if(r.uploading&&!otaSending)$('otaInfo').textContent='Übertragung: '+(r.received||0)+' / '+r.total+' Bytes';
  showMode();
  $('rollbackBox').hidden=!otaPrevious||!r.safeWebOtaReady||otaActive;
- $('rollbackTarget').textContent='Zielversion '+otaPrevious+' mit gesicherter Konfiguration. Die Messhistorie bleibt erhalten.';
+ $('rollbackTarget').textContent='Zielversion '+otaPrevious+' · Konfigurationssicherung: '+(r.snapshotComplete?'vollständig':'nicht bestätigt')+(r.snapshotTime?' · '+dateText(r.snapshotTime):'')+'. Die Messhistorie bleibt erhalten.';
  $('otaHistory').replaceChildren(...(r.history||[]).map(line=>{
   const p=document.createElement('p');p.textContent=line.replace(/ · ([0-9]{10}) · /,(_,n)=>' · '+new Date(+n*1000).toLocaleString('de-DE')+' · ');return p
  }));
@@ -856,7 +859,7 @@ $('otaMode').onclick=async()=>{
 };
 $('rollbackGo').onclick=async()=>{
  const password=$('rollbackPass').value;$('rollbackPass').value='';
- if(!password||!confirm('Gesicherte Einstellungen und Firmware '+otaPrevious+' wiederherstellen?'))return;
+ if(!password||!confirm('Gesicherte Einstellungen einschließlich der damaligen Zugangsdaten und Firmware '+otaPrevious+' wiederherstellen? Halte die damaligen WLAN-/Admin-Zugangsdaten bereit.'))return;
  try{await api('/api/ota/rollback',{password,version:otaPrevious});$('otaInfo').textContent='Rückfall angefordert. Nach dem Neustart neu verbinden.'}
  catch(e){$('otaInfo').textContent=e.message}
 };
@@ -869,12 +872,25 @@ $('install').onclick=async()=>{
   if(!before.paused)throw Error('Zuerst Update-Modus aktivieren.');
   if(before.pending)throw Error('24-Stunden-Prüfung läuft. Die Rückfallversion bleibt geschützt.');if(!before.safeWebOtaReady)throw Error(before.knownLoader?'Web-Update aktivieren, internen Speicher und Messbetrieb prüfen.':'USB-Installation mit passendem Bootloader erforderlich.');
   if(!confirm('Firmware installieren? Diesen Tab bis zur Bestätigung geöffnet lassen.'))return;
-  let form=new FormData();form.append('firmware',file);
   out.textContent='Übertrage und prüfe Firmware …';
   otaSending=true;otaAbort=new AbortController();$('otaMode').textContent='Übertragung abbrechen';
-  let res=await fetch('/api/ota/upload',{signal:otaAbort.signal,method:'POST',headers:{'X-SHA256':sha,'X-Thermo':String(file.size)},body:form});
-  if(!res.ok)throw Error(await res.text());
-  let target=await res.json();otaSending=false;otaAbort=null;
+  const progress=$('otaProgress');progress.hidden=false;progress.value=0;
+  async function send(path,body){
+   if(otaAbort.signal.aborted)throw Error('Übertragung abgebrochen');
+   const res=await fetch('/api/ota/'+path,{signal:otaAbort.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   if(!res.ok)throw Error(await res.text());return res.json()
+  }
+  const transfer=await send('begin',{size:file.size,sha256:sha});
+  let offset=0,chunkSize=Math.min(4096,Math.max(1,transfer.chunkSize||4096));
+  while(offset<file.size){
+   const bytes=new Uint8Array(await file.slice(offset,offset+chunkSize).arrayBuffer());
+   const reply=await send('chunk',{id:transfer.id,offset,data:btoa(String.fromCharCode(...bytes))});
+   if(reply.received!==offset+bytes.length)throw Error('Unvollständige Übertragungsbestätigung.');
+   offset=reply.received;progress.value=100*offset/file.size;
+   out.textContent='Übertragung '+Math.floor(progress.value)+' % · '+offset.toLocaleString('de-DE')+' / '+file.size.toLocaleString('de-DE')+' Bytes';
+  }
+  $('otaMode').disabled=true;out.textContent='Integritätsprüfung und Installation …';
+  let target=await send('finish',{id:transfer.id});otaSending=false;otaAbort=null;
   out.textContent='Neustart und Selbsttest. Tab geöffnet lassen und ggf. WLAN neu verbinden.';
   let end=Date.now()+150000;
   while(Date.now()<end){
@@ -885,14 +901,17 @@ $('install').onclick=async()=>{
    out.textContent=(data.slot===target.slot?'Update bestätigt. ':'Rückkehr zur vorherigen Version. ')+'Firmware '+data.firmware+' · Seite neu laden.';return;
   }
   throw Error('Keine Bestätigung erhalten. WLAN und aktive Version prüfen.');
- }catch(e){out.textContent=e.message}finally{otaSending=false;otaAbort=null;nextReadiness=0;$('install').disabled=false}
+ }catch(e){
+  out.textContent=e.message;
+  if(otaSending)try{await api('/api/ota/mode',{enable:false})}catch{}
+ }finally{otaSending=false;otaAbort=null;nextReadiness=0;$('install').disabled=false;$('otaMode').disabled=false;refreshReadiness()}
 };
 
 let refreshing=false;
 let nextReadiness=0;
 async function refreshReadiness(){
  if(!$('trialInfo')||Date.now()<nextReadiness)return;
- nextReadiness=Date.now()+60000;
+ nextReadiness=Date.now()+(otaActive?2000:60000);
  try{
  const r=await api('/api/ota/readiness');
  if(!otaSending)otaView(r);
@@ -1025,6 +1044,7 @@ async function loadReplacements(data){
  }catch(e){data.swapError=true}
 }
 async function chart(){
+ if(otaActive)return;
  updateDates();
  const request=++chartRequest;
  const params=new URLSearchParams(Object.fromEntries(['from','to','fromTime','toTime'].map(key=>[key,$(key).value])));
@@ -1147,7 +1167,7 @@ function setupWifi(data){
      const b=document.createElement('button');b.type='button';b.disabled=!net.ssid;
      b.style.cssText='display:block;width:100%;white-space:normal;overflow-wrap:anywhere;margin-bottom:8px';
      b.append(document.createTextNode((net.ssid||'Verborgen')+' · '+(net.linked?'Verbunden':'Verfügbar')+' · '),wifiIndicator({wifiConnected:true,wifiRssi:net.db}),document.createTextNode(' · '+net.security+' · Kanal '+net.ch+' · 2,4 GHz'));
-     b.onclick=()=>{if(wifiBusy)return;ssid.value=net.ssid;pass.value='';ssid.dispatchEvent(new Event('input',{bubbles:true}));pass.focus()};
+     b.onclick=()=>{if(wifiBusy)return;ssid.value=net.ssid;pass.value='';if(net.ssid!==data.ssid)applyIP({ipMode:'dhcp'});ssid.dispatchEvent(new Event('input',{bubbles:true}));pass.focus()};
      list.append(b)
     }
     return
@@ -1155,6 +1175,42 @@ function setupWifi(data){
    throw Error('Zeitlimit der WLAN-Suche erreicht.')
   }catch(e){list.textContent=e.message}finally{launch.disabled=false}
  };
+ const network=document.createElement('details');
+ network.innerHTML='<summary>IP-Konfiguration</summary><p class="muted">DHCP bezieht eine IP-Adresse automatisch. Der Geräte-Access-Point nutzt weiterhin 192.168.4.1. Ein überlappendes Netz wird abgelehnt.</p><label>IP-Bezug<select id="wifiIpMode"><option value="dhcp">Automatisch (DHCP)</option><option value="static">Statische IP-Adresse</option></select></label><div id="wifiStatic" class="formgrid"></div><p id="wifiActual" role="status"></p>';
+ scan.after(network);
+ const ipKeys=['ip','gateway','mask','dns1','dns2'],ipLabels=['IP-Adresse','Gateway','Subnetzmaske','Primärer DNS','Sekundärer DNS (optional)'];
+ for(let i=0;i<ipKeys.length;i++){
+  const label=document.createElement('label'),input=document.createElement('input');label.className='field';
+  label.textContent=ipLabels[i];input.id='wifi_'+ipKeys[i];input.inputMode='decimal';input.maxLength=15;input.autocomplete='off';input.spellcheck=false;label.append(input);$('wifiStatic').append(label)
+ }
+ const ipMode=$('wifiIpMode'),readIP=()=>Object.fromEntries([['ipMode',ipMode.value],...ipKeys.map(k=>[k,$('wifi_'+k).value])]);
+ function applyIP(w){ipMode.value=w.ipMode||'dhcp';for(const k of ipKeys)$('wifi_'+k).value=w[k]||'';$('wifiStatic').hidden=ipMode.value!=='static'}
+ applyIP(data);
+ const assistant=document.createElement('details');
+ assistant.innerHTML='<summary>WLAN-Verbindungsassistent</summary><p class="muted">Prüft die vorhandene Verbindung schrittweise, ohne die gespeicherten Zugangsdaten zu ändern. Nicht prüfbare Schritte bleiben grau.</p><button id="diagnoseWifi" type="button">Verbindung diagnostizieren</button><p id="wifiDiagStatus" role="status"></p><div id="wifiDiagSteps"></div>';
+ network.after(assistant);
+ const diagButton=$('diagnoseWifi');
+ function renderDiag(d){
+  $('wifiDiagSteps').replaceChildren(...(d.steps||[]).map(step=>{
+   const div=document.createElement('div'),heading=document.createElement('strong'),result=document.createElement('p'),help=document.createElement('small');
+   const style={ok:['✓','good'],warn:['!','air'],error:['✕','bad'],pending:['○','muted'],running:['◌','muted'],unknown:['–','muted']}[step.status]||['–','muted'];
+   div.style.cssText='padding:8px 0;border-bottom:1px solid var(--border,#8884);overflow-wrap:anywhere';
+   heading.textContent=style[0]+' '+step.label;heading.className=style[1];result.textContent=step.result||({pending:'Ausstehend',running:'Prüfung läuft',unknown:'Nicht prüfbar'}[step.status]||'');help.textContent=step.help||'';div.append(heading,result,help);return div
+  }));
+  $('wifiDiagStatus').textContent=d.state==='running'?'Prüfung läuft …':d.state==='complete'?'Prüfung beendet':'Noch nicht geprüft'
+ }
+ diagButton.onclick=async()=>{
+  diagButton.disabled=true;
+  try{
+   await api('/api/wifi/diagnose',{});
+   for(let i=0;i<65&&assistant.isConnected;i++){
+    const d=await api('/api/wifi/diagnose');renderDiag(d);if(d.state!=='running')return;
+    await new Promise(resolve=>setTimeout(resolve,1000))
+   }
+   $('wifiDiagStatus').textContent='Status derzeit nicht verfügbar. Diagnose am Gerät kann noch laufen.'
+  }catch(e){$('wifiDiagStatus').textContent=e.message}finally{diagButton.disabled=false}
+ };
+ assistant.ontoggle=()=>{if(assistant.open&&!diagButton.disabled)api('/api/wifi/diagnose').then(renderDiag).catch(()=>{})};
  const show=document.createElement('button');
  show.type='button';show.className='showWifi';show.title='Passwort anzeigen';show.setAttribute('aria-label',show.title);
  show.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -1167,17 +1223,17 @@ function setupWifi(data){
  const check=$('checkWifi'),result=$('wifiResult'),previous=$('wifiVerified');
  let checking=false,misses=0;
  function busy(on){
-  wifiBusy=on;check.disabled=ssid.disabled=mode.disabled=pass.disabled=show.disabled=on;
+  wifiBusy=on;check.disabled=ssid.disabled=mode.disabled=pass.disabled=show.disabled=ipMode.disabled=on;for(const k of ipKeys)$('wifi_'+k).disabled=on;
   check.textContent=on?'Prüfung läuft …':'Verbindung prüfen';check.setAttribute('aria-busy',String(on));
  }
  function note(text,style=''){result.textContent=text;result.className=style}
  function dirty(){
-  ssid.dataset.changed=ssid.value!==data.ssid||(mode.value!=='ap'&&mode.value!==data.mode)?'1':'0';
+  ssid.dataset.changed=ssid.value!==data.ssid||(mode.value!=='ap'&&mode.value!==data.mode)||Object.entries(readIP()).some(([k,v])=>v!==(data[k]||(k==='ipMode'?'dhcp':'')))?'1':'0';
   note('Zum Übernehmen Verbindung prüfen.');
   previous.hidden=true;
   pass.placeholder=ssid.value===data.ssid&&pass.dataset.saved==='1'?'********':'';
  }
- for(const i of [ssid,pass,mode])i.oninput=dirty;
+ for(const i of [ssid,pass,mode,...ipKeys.map(k=>$('wifi_'+k))])i.oninput=dirty;ipMode.onchange=()=>{$('wifiStatic').hidden=ipMode.value!=='static';dirty()};
  async function poll(){
   try{
    const timeout=new AbortController(),timer=setTimeout(()=>timeout.abort(),5000);
@@ -1189,14 +1245,14 @@ function setupWifi(data){
    }finally{clearTimeout(timer)}
    if(!pass.isConnected)return;
    misses=0;
-   $('summary_wifi').textContent=w.connected?'Verbunden':'Getrennt';
+   $('summary_wifi').textContent=w.connected?'Verbunden':'Getrennt';$('wifiActual').textContent='Aktuell: '+(w.connected?'verbunden':'getrennt')+(w.staIP?' · IP '+w.staIP:'')+(w.staGateway?' · Gateway '+w.staGateway:'');
    if(w.state==='pending'){
     busy(true);checking=true;wifiTimer=setTimeout(poll,1600);return;
    }
    busy(false);
    pass.dataset.saved=w.passwordSet?'1':'0';
    if(checking&&w.state==='ok'){
-    ssid.dataset.changed='0';data.ssid=ssid.value=w.ssid;data.mode=mode.value=w.mode;pass.value='';reveal(false);
+    ssid.dataset.changed='0';data.ssid=ssid.value=w.ssid;data.mode=mode.value=w.mode;for(const [k,v] of Object.entries(readIP()))data[k]=w[k]??v;applyIP(data);pass.value='';reveal(false);
    }
    pass.placeholder=ssid.value===w.ssid&&w.passwordSet?'********':'';
    previous.hidden=!w.verified;
@@ -1216,7 +1272,7 @@ function setupWifi(data){
   clearTimeout(wifiTimer);reveal(false);busy(true);checking=true;misses=0;
   previous.hidden=true;note('Bei Erfolg wird das Haus-WLAN gespeichert.');
   try{
-   await api('/api/wifi',{ssid:ssid.value,wifiPass:pass.value,mode:mode.value==='sta'?'sta':'both'});
+   await api('/api/wifi',{ssid:ssid.value,wifiPass:pass.value,mode:mode.value==='sta'?'sta':'both',...readIP()});
    wifiTimer=setTimeout(poll,1500);
   }catch(e){
    if(e instanceof TypeError){wifiTimer=setTimeout(poll,2000);return}
@@ -1317,7 +1373,7 @@ setInterval(async()=>{
  if(!$('dash').hidden && series && state.lastSaved && state.lastSaved!==lastChartSave){
   await chart();
  }
- if(!$('system').hidden)await refreshHardware().catch(()=>{});
+ if(!$('system').hidden){await refreshHardware().catch(()=>{});await refreshSystem184()}
 },5000);
 
 let lastHardware={},hardwareRefreshing=false;
@@ -1333,7 +1389,32 @@ async function runHardware(path,label){try{let r=await api(path,{});msg(label+' 
 $('sdTest').onclick=()=>runHardware('/api/sd/test','SD-Test');
 $('sdReinit').onclick=()=>runHardware('/api/sd/reinit','SD-Neuinitialisierung');
 $('ledTest').onclick=()=>runHardware('/api/led/test','LED-Test');
-$('saveDiagnosis').onclick=async()=>{try{let data={online:$('onlineDiagnostics').textContent,onlineEvents:onlineEvents.slice(),status:await api('/api/status'),hardware:await api('/api/hardware'),sensors:await api('/api/sensors'),rtc:await api('/api/rtc')};let u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download='ThermoLogger-Diagnose.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);msg('Diagnose gespeichert')}catch(e){msg(e.message,true)}};
+const sysGroups={system:'System',hardware:'Hardwareinformationen',memory:'Speicher und Task-Reserven',network:'WLAN und Netzwerk',connectionAssistant:'WLAN-Verbindungsassistent',online:'Internet und Online-Daten',sensors:'Sensoren',storage:'Speicher und SD-Karte',ota:'Firmware und OTA',events:'Ereignisprotokoll'};
+const sysLabels={model:'ESP32-Modell',revision:'Chip-Revision',cores:'Prozessorkerne',cpuMHz:'CPU-Takt (MHz)',flashBytes:'Flash (Bytes)',firmwareBytes:'Firmware (Bytes)',otaFreeBytes:'Freier OTA-Speicher (Bytes)',flashAppPartitionBytes:'Aktive App-Partition (Bytes)',activePartition:'Aktive Partition',fallbackPartition:'Rückfallpartition',partitions:'Partitionen',psramPresent:'PSRAM vorhanden',rtcAvailable:'RTC verfügbar',internalBytes:'Interner RAM (Bytes)',internalFreeBytes:'Interner RAM frei (Bytes)',heapFreeBytes:'Heap frei (Bytes)',heapMinBytes:'Minimaler Heap (Bytes)',largestBlockBytes:'Größter freier Block (Bytes)',psramBytes:'PSRAM (Bytes)',psramFreeBytes:'PSRAM frei (Bytes)',history:'Speicherverlauf',taskStacks:'Task-Stack-Reserven',uptimeSeconds:'Betriebsdauer (s)',resetCode:'Reset-Code',resetReason:'Neustartursache',boots:'Starts',clockEpoch:'Gerätezeit (UTC)',clockSource:'Zeitquelle',watchdog:'Watchdog',cardType:'Kartentyp',cardBytes:'Kapazität (Bytes)',totalBytes:'Dateisystem gesamt (Bytes)',usedBytes:'Belegt (Bytes)',lastWriteEpoch:'Letzte SD-Schreibung (UTC)',pending:'Gepufferte Messwerte',lost:'Verlorene Messwerte',bufferCapacityMinutes:'Pufferkapazität (min)',bufferAvailableMinutes:'Verbleibende Pufferzeit (min)',internetStatus:'Internetstatus',feeds:'Datenquellen',checking:'Bewährungsphase aktiv',rollbackAvailable:'Rückfall verfügbar',rollbackVersion:'Rückfallversion',bootloaderKnown:'Bootloader erkannt',secondsLeft:'Restzeit (s)'};
+function sysValue(v){
+ if(v==null)return 'Nicht verfügbar';
+ if(typeof v==='boolean')return v?'Ja':'Nein';
+ if(typeof v==='object'){
+  const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:inherit';pre.textContent=JSON.stringify(v,null,2);return pre
+ }
+ return String(v)
+}
+async function refreshSystem184(){
+ const button=$('system184Refresh');if(button.disabled||otaActive)return;button.disabled=true;
+ try{
+  const data=await api('/api/system?level='+$('reportLevel').value),root=$('system184'),opened=new Set([...root.querySelectorAll('details[open]')].map(e=>e.dataset.group));
+  $('system184Build').textContent='Firmware '+(data.firmware||'Nicht verfügbar')+' · Build '+(data.buildId||'Nicht verfügbar');root.replaceChildren();
+  for(const [key,title] of Object.entries(sysGroups)){
+   const group=data[key];if(group==null)continue;const panel=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('div');panel.dataset.group=key;head.textContent=title;panel.open=opened.has(key);panel.append(head,body);root.append(panel);
+   if(Array.isArray(group))table(body,group.map((v,i)=>[v.level?String(v.level):String(i+1),sysValue(v.message??v)]));
+   else table(body,Object.entries(group).map(([k,v])=>[sysLabels[k]||k,sysValue(v)]))
+  }
+ }catch(e){msg('Systemstatus nicht verfügbar: '+e.message,true)}finally{button.disabled=false}
+}
+$('system184Refresh').onclick=refreshSystem184;$('reportLevel').onchange=refreshSystem184;
+$('saveDiagnosis').onclick=()=>{
+ const link=document.createElement('a');link.href='/api/system/report?extended='+($('reportExtended').checked?'1':'0')+'&level='+$('reportLevel').value;link.download='';link.click()
+};
 
 
 let sensorEditors=[],sensorManagerLoaded=false,sensorManagerLoading=false,sensorManagerDirty=false,sensorSignature='',lastRTC={};
@@ -1833,7 +1914,7 @@ function onlineSummary(){
  const internet=offline?'offline':onlineLastResponse&&now-onlineLastResponse<2100000?'erreichbar':
   onlineSources.every(s=>s.errors)?'nicht erreichbar oder Abruf blockiert':'ungeprüft';
  const wifi=state.wifiConnected;
- $('onlineNetwork').textContent='Haus-WLAN (Logger) · '+(wifi==null?'unbekannt':wifi?'verbunden':'getrennt')+' | Internet (Browser) · '+internet;
+ $('onlineNetwork').textContent='Haus-WLAN (Logger) · '+(wifi==null?'unbekannt':wifi?'verbunden':'getrennt')+' | Internet (Browser) · '+internet+' | Internet (Logger) · '+({available:'erreichbar',unavailable:'nicht verfügbar',unknown:'nicht nachgewiesen'}[state.internetStatus]||'ungeprüft');
  for(const s of onlineSources){
   const next=!Number.isFinite(s.due)?'ausstehend':offline?'bei Netzwerkverbindung':s===onlineActive?'läuft':s.due<=now?'ausstehend':dateText(s.due/1000);
   $(s.status).textContent=[offline?'Offline':s===onlineActive?'Abruf läuft …':s.error||(s.last?'Erreichbar':'Warte auf Abruf'),
@@ -2122,7 +2203,7 @@ setTimeout(poll,1000);
 function showMode(){
  $('modeStatus').textContent=otaActive?' · '+window.modeVia+' · '+(otaSending?'Upload läuft':Math.max(0,Math.ceil((window.modeUntil-Date.now())/1000))+' s bis zum automatischen Ende'):'';
 }
-setInterval(showMode,1000);
+setInterval(()=>{showMode();if(otaActive&&!otaSending)refreshReadiness()},1000);
 (()=>{
  let initialized=false;
  const date=t=>t?new Date(t*1000).toLocaleString('de-DE'):'–';

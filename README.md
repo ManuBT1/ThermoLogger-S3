@@ -1,6 +1,6 @@
-# ThermoLogger S3 · 1.8.3 (Testkandidat)
+# ThermoLogger S3 · 1.8.4 (Entwicklungskandidat)
 
-[Installation, Build und Prüfprotokoll](docs/OTA-1.8.3.md) · [Prüfliste](docs/PRUEFLISTE-1.8.3.csv)
+[Installation, Build und Prüfprotokoll](docs/OTA-1.8.4.md) · [Prüfliste](docs/PRUEFLISTE-1.8.4.csv)
 
 # ThermoLogger S3 · 1.8.2 (OTA-Kandidat)
 

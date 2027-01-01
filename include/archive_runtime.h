@@ -135,7 +135,7 @@ struct Retention {
   year=0;latched=true;
  }
  void step(time_t now){
-  if(!cleanup.load()||reading.load()||scanYear.load()||networkPaused())return;
+  if(checking||!cleanup.load()||reading.load()||scanYear.load()||networkPaused())return;
   if(!year&&tick&&millis()-tick<60000)return;
   auto d=sdDiagnostic();auto& fs=storageFS();
   if(!d.ready||!d.readWriteOK||!d.totalBytes||d.usedBytes>d.totalBytes)return;

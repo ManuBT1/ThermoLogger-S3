@@ -1,4 +1,4 @@
-"""Exercise the actual multipart callbacks on a host with a simulated flash."""
+"""Exercise rescue multipart callbacks on a host with simulated flash, plus the 1.8.4 transfer policies."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
@@ -55,7 +55,9 @@ int mbedtls_sha256_finish_ret(SHA256_CTX*c,uint8_t*d){return !SHA256_Final(d,c);
 '''
 sim+=src[src.index('const char family'):src.index('bool trial=')]
 sim+=src[src.index('String hexDigest'):src.index('bool checkLoader')]
-sim+=src[src.index('struct Upload'):src.index('void handleWeb')]
+sim+='#define TL_RESCUE\n'
+sim+=src[src.index('struct Upload'):src.index('#ifndef TL_RESCUE\nbool otaTransferring')]
+sim+=src[src.index('#else\nvoid otaWebUpload(){')+len('#else\n'):src.index('#endif\nvoid handleWeb')]
 sim+=r'''
 void emit(int status){part.status=status;otaWebUpload();}
 int main(){
@@ -86,3 +88,10 @@ with TemporaryDirectory() as tmp:
     path.write_text(sim)
     subprocess.run(['g++','-std=c++11','-Wno-deprecated-declarations',str(path),'-lcrypto','-o',tmp+'/test'],check=True)
     subprocess.run([tmp+'/test'],check=True)
+
+root=Path(__file__).resolve().parents[1]
+with TemporaryDirectory() as tmp:
+    exe=Path(tmp)/'test'
+    subprocess.run(['g++','-std=c++11','-Wall','-Werror','-I'+str(root/'include'),
+                    str(root/'tests'/'ota184.cpp'),'-o',str(exe)],check=True)
+    subprocess.run([exe],check=True)

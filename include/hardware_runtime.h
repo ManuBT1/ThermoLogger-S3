@@ -31,15 +31,26 @@ void serviceLED(const Config& c,uint32_t ms,time_t now){
 storage_policy::Retry sdRetry;
 uint32_t lastSDCheck=0;
 void serviceStorage(uint32_t ms){
- int command=0;{Lock g(stateMu);command=jobs.sdPending;jobs.sdPending=0;if(command){jobs.sdBusy=true;jobs.sdState="läuft";}}
- bool online=getState().sd;
- if(command==1||(!online&&sdRetry.due(ms))){
-  {Lock g(stateMu);jobs.sdBusy=true;jobs.sdState="Initialisierung läuft";}
+ int command=0;
+ {
+  Lock g(stateMu);
+  // Mark the job before releasing the state lock that the OTA gate also
+  // checks. If OTA enters first, no new SD diagnostic can start.
+  if(networkPaused())return;
+  command=jobs.sdPending;
+  if(!command){
+   if(!st.sd&&sdRetry.due(ms))command=1;
+   else if(st.sd&&uint32_t(ms-lastSDCheck)>=60000)command=2;
+  }
+  if(!command)return;
+  jobs.sdPending=0;jobs.sdBusy=true;
+  jobs.sdState=command==1?"Initialisierung läuft":"Schreib-/Lesetest läuft";
+ }
+ if(command==1){
   bool ok=mountSD();uint32_t done=millis();lastSDCheck=done;
-  if(ok){sdRetry.recovered(done);event("SD wieder verfügbar");}else sdRetry.failed(done);
+  if(ok){sdRetry.recovered(done);logLine("SD wieder verfügbar");}else sdRetry.failed(done);
   {Lock g(stateMu);jobs.sdBusy=false;jobs.sdState=ok?"OK: neu initialisiert und Schreib-/Lesetest bestanden":"Fehler: Diagnose und Versuchsprotokoll prüfen";}
- }else if(command==2||(online&&uint32_t(ms-lastSDCheck)>=60000)){
-  {Lock g(stateMu);jobs.sdBusy=true;jobs.sdState="Schreib-/Lesetest läuft";}
+ }else{
   bool ok=false;{Lock g(sdMu);ok=storage.test();if(!ok)storage.fail("Schreib-/Lesetest fehlgeschlagen: "+sdDiagnostic().error);}
   lastSDCheck=millis();if(!ok)sdRetry.failed(lastSDCheck);
   {Lock g(stateMu);jobs.sdBusy=false;jobs.sdState=ok?"OK: 512 Byte geschrieben, neu geöffnet, verglichen, gelöscht":"Fehler: SD nicht bereit; automatische Wiederinitialisierung aktiv";}

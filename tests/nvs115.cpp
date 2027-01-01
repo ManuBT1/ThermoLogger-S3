@@ -34,7 +34,7 @@ State getState(){return {disk.ready};}
 int main(){
  Config c;
  checking=true;
- assert(saveConfig(c)&&stagedConfig&&prefs.value=="{}"&&!prefs.stage.empty());
+ assert(!saveConfig(c)&&!stagedConfig&&prefs.value=="{}"&&prefs.stage.empty());
  String prior=prefs.stage;
  c.offA=1;assert(!saveConfig(c)&&prefs.stage==prior&&prefs.value=="{}");
  c.offA=0;checking=stagedConfig=false;
