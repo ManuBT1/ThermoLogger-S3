@@ -8,6 +8,18 @@ static String ssid,pass,mode;
 static const char* message="";
 static uint32_t started=0,lastRetry=0,retryMs=30000,lastAP=0,lastProof=0;
 static long proof=-1; // 0 = association succeeded without a valid clock
+static const char* joinHint(int status){
+ switch(status){
+ case WL_NO_SSID_AVAIL:return "WLAN nicht gefunden. SSID, 2,4 GHz und Reichweite prüfen.";
+ case WL_CONNECT_FAILED:return "Verbindungsaufbau fehlgeschlagen. Passwort und Router-Sicherheit prüfen.";
+ case WL_CONNECTED:return "Verbindung unvollständig. IP-Adresse, DHCP und Zielnetz prüfen.";
+ case WL_CONNECTION_LOST:return "Verbindung verloren. Signal und Router prüfen.";
+ default:return "Zeitüberschreitung. Routerprotokoll, Empfang und DHCP prüfen.";
+ }
+}
+static bool overlapsAP(uint32_t sta,uint32_t ap,uint32_t mask){
+ return sta && ap && mask && ((sta & mask)==(ap & mask));
+}
 static bool pending(){return phase==Disable||phase==Ack||phase==Disconnect||phase==Joining;}
 static void disable(){phase=Disable;started=millis();message="";}
 static bool linked(){return WiFi.status()==WL_CONNECTED && uint32_t(WiFi.localIP())!=0;}
@@ -16,7 +28,8 @@ static void get(){
  Config c=getCfg();
  DynamicJsonDocument d(768);
  d["state"]=pending()?"pending":phase==Failed?"failed":phase==Verified?"ok":"idle";
- d["error"]=message;d["verified"]=proof>=0;d["verifiedAt"]=proof>0?proof:0;
+ d["error"]=message;
+ d["subnetOverlap"]=linked() && overlapsAP(uint32_t(WiFi.localIP()),uint32_t(WiFi.softAPIP()),uint32_t(WiFi.subnetMask()));d["verified"]=proof>=0;d["verifiedAt"]=proof>0?proof:0;
  d["passwordSet"]=c.wifiPass.length()>0;d["connected"]=linked();
  d["ssid"]=c.ssid;d["mode"]=c.mode;
  jsonResponse(d);
@@ -77,7 +90,7 @@ static void service(const Config& c){
    if(!saveConfig(next,0,"","",stamp)){fail(c,"Speichern fehlgeschlagen");return;}
    proof=stamp;pass="";phase=Verified;retryMs=30000;
    if(c.ntp&&c.mode=="ap"){sntp_set_time_sync_notification_cb(ntpCB);configTzTime(TZ,"pool.ntp.org","time.cloudflare.com");}
-  }else if(elapsed>=25000)fail(c,"Keine WLAN-Verbindung. SSID, Passwort, Empfang und DHCP prüfen.");
+  }else if(elapsed>=25000)fail(c,joinHint(WiFi.status()));
   return;
  }
  if(c.mode=="ap"||!c.ssid.length())return;
