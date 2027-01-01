@@ -103,3 +103,8 @@ python tools/forecast/thermal_horizon.py hourly/aligned_hourly.csv --train-end 2
 Viertelstunden, Nichtüberbrückung von Lücken, Episodenzensierung und
 exakte Übereinstimmung der ungerollten Horizontberechnung mit rekursiver
 Firmware-fähiger Formel. Keine ESP-Kompilierung oder Hardwaretests.
+
+**P0-Update:** Der Rücktest mit 150 echten archivierten ECMWF-Wetterläufen
+und getrennten Kälteepisoden-/Unsicherheitskennzahlen ist in
+[ARCHIVPROGNOSEN-P0.md](ARCHIVPROGNOSEN-P0.md) dokumentiert.
+Kein produktiver Prognosebetrieb oder Release freigegeben.
