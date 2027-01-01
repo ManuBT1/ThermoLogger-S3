@@ -1,6 +1,6 @@
 # ThermoLogger-S3 1.8.4 · Entwicklungsstand
 
-Stand 01.01.2027. Phase: Mock-up freigegeben, Implementierung integriert. CI-Build und Hardwaretest noch nicht nachgewiesen.
+Stand 01.01.2027. Phase: Mock-up freigegeben, Release Candidate kompiliert, softwareseitig getestet und veröffentlicht. Hardwareabnahme ausstehend.
 
 ## Ausgangsbasis
 
@@ -41,9 +41,20 @@ Stand 01.01.2027. Phase: Mock-up freigegeben, Implementierung integriert. CI-Bui
 - Chunk-OTA und verifizierter Konfigurationssnapshot, Schutz alter Konfiguration in 24-h-Bewährungsphase. Neue OTA-Policytests und vorhandene Rescue-Simulation.
 - System-/Hardwarediagnose und datensparsamer Report, MQTT-Worker, Quellendiagnose, Verbindungsassistent und UI-Integration.
 - Lokale Hosttests: bisherige Node-/Python-/C++-Regressionen (Archiv, CSV, Kalibrierung, Sensortausch, Dashboard, Kiosk, Portal- und Netzwerkregeln) bestanden. Neue Tests werden im Workflow zusätzlich ausgeführt.
-- Browser lokal blockiert: Chromium-Installation ist unvollständig. Browserjob in GitHub Actions erforderlich.
+- Lokales Chromium nicht nutzbar; der vollständige GitHub-Actions-Browserjob ist im dritten Lauf erfolgreich. Die ersten beiden Läufe fanden einen Bericht-Downloadfehler sowie einen Fehler im neuen Test (eingeklapptes Update-Panel); beide korrigiert.
 - Weder reale Geräteabnahme noch 24-h-Langzeittest durchgeführt; keine Stable-Freigabe.
+
+## Veröffentlichter Stand
+
+- Release-Commit: `a6ec05cc22d2a1f1ca1eb7f8b686d5fdcbef55e0` (Branch feature/1.8.4-stability; nachfolgende reine Dokumentationsänderungen ändern die getestete Firmware nicht).
+- [GitHub Actions 53137210098](https://github.com/ManuBT1/ThermoLogger-S3/actions/runs/53137210098): Build, Browser und Candidate erfolgreich.
+- [Pre-Release v1.8.4-rc.1](https://github.com/ManuBT1/ThermoLogger-S3/releases/tag/v1.8.4-rc.1) veröffentlicht und als Pre-Release verifiziert (kein Draft, keine Stable-Freigabe).
+- OTA-BIN: 1.555.920 Byte, ZIP: 945.911 Byte.
+- Linker: Flash 1.555.549/3.342.336 Byte (46,5 %); statischer RAM 65.824/327.680 Byte (20,1 %). Keine Aussage über tatsächlichen freien Heap im Betrieb.
+- SHA-256: `9166cd3f894fa03786e7a00a441fec85595eb929abd154ee343f214991dd0587`.
+- Alle drei Release-Assets unabhängig per direktem Download geladen. SHA-256, ZIP-Integrität und Identität der entpackten BIN erfolgreich geprüft.
+- [Testprotokoll](TESTPROTOKOLL-1.8.4.md), [Installation und technische Grenzen](OTA-1.8.4.md), [Prüfliste](PRUEFLISTE-1.8.4.csv).
 
 ## Nächster konkreter Schritt
 
-Integration in Branch `feature/1.8.4-stability` veröffentlichen, Actions Build-/Browserjob und Kandidatenbereitstellung am konkreten Commit verfolgen. Bei Fehlern gezielt korrigieren. Tatsächliche Assets und SHA-256 prüfen, Hardware-Checkliste bleibt offen. Details: [OTA-1.8.4.md](OTA-1.8.4.md).
+Hardwareabnahme auf Test-ESP32 mit SD-Sicherung und USB-Rettungszugang. Insbesondere beide OTA-Wege, AP/STA-Kanalwechsel, DHCP/static, Smartphone-Hotspot, Android-Portal, Offline/Online-Quellen, Langzeit-/NVS-Ressourcen, 24-h-Bewährung und Rückfall prüfen. Keine produktive Stable-Freigabe bis zur Hardwareabnahme. Fehler mit dem neuen anonymisierten Systembericht dokumentieren.
