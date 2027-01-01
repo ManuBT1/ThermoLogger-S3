@@ -78,7 +78,7 @@ jobs:
       - run: python tests/online_browser182.py
   candidate:
     needs: [build, browser]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/1.8.3-reliability' && contains(github.event.head_commit.message, '[rc.1]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/1.8.3-reliability' && contains(github.event.head_commit.message, '[rc.2]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -100,5 +100,5 @@ jobs:
           PY
           sha256sum *.bin | tee SHA256SUMS.txt
           zip ThermoLogger-1.8.3-OTA.zip *.bin SHA256SUMS.txt
-          gh release create v1.8.3-rc.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ThermoLogger 1.8.3 RC 1" --notes "Testversion für s3_cam. Hardwareprüfung offen. Nur für kompatible OTA-Partitionierung mit Rollback." *.bin *.zip SHA256SUMS.txt
+          gh release create v1.8.3-rc.2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ThermoLogger 1.8.3 RC 2" --notes "Testversion für s3_cam. Hardwareprüfung offen. Nur für kompatible OTA-Partitionierung mit Rollback." *.bin *.zip SHA256SUMS.txt
 

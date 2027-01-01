@@ -118,6 +118,7 @@ void settings(){
  jsonResponse(d);
 }
 void history(){
+ if(networkPaused()){error(503,"Update aktiv");return;}
  String id=web.arg("id");
  int i=id.toInt();
  if(web.args()!=1||id!=String(i)||!permitted(cfg.mask,i)){error(404,"Nicht verfügbar");return;}

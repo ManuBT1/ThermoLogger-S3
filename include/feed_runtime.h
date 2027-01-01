@@ -120,7 +120,7 @@ int request(Reply& r,const Options& o,bool history){
  return r.count?200:-3;
 }
 void worker(void*){
- uint32_t lastHistory[2]={},seen=0;bool linked=false;int turn=0;
+ HistoryClock historyClock[2];uint32_t seen=0;bool linked=false;int turn=0;
  for(;;){
   delay(1000);
   bool ok=WiFi.status()==WL_CONNECTED;
@@ -130,11 +130,11 @@ void worker(void*){
   Options opt;uint32_t rev;int i=turn++%2;
   {
    Lock lock(stateMu);opt=options;rev=revision;
-   if(!linked||seen!=rev){seen=rev;linked=true;for(int k=0;k<2;k++){stats[k].due=0;lastHistory[k]=0;}}
+   if(!linked||seen!=rev){seen=rev;linked=true;for(int k=0;k<2;k++){stats[k].due=0;historyClock[k].completed=0;}}
    if(!opt.active[i]||(stats[i].due&&int32_t(millis()-stats[i].due)<0))continue;
   }
   fetching=true;
-  bool history=!lastHistory[i]||uint32_t(now)-lastHistory[i]>=21600;
+  bool history=historyClock[i].due(now);
   Reply reply;reply.points=(Point*)calloc(673,sizeof(Point));reply.channel=i;reply.now=now;
   if(!i)reply.json=(char*)calloc(8192,1);
   int code=networkPaused()||!reply.points||(!i&&!reply.json)?-2:request(reply,opt,history);
@@ -151,7 +151,7 @@ void worker(void*){
    }
   }
   free(reply.points);
-  if(code==200&&written)lastHistory[i]=now;
+  historyClock[i].finish(now,history,code,written);
   {
    Lock lock(stateMu);auto& h=stats[i];
    if(revision==rev){

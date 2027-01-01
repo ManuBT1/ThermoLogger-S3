@@ -1,5 +1,7 @@
 ## 1.8.3 · Testkandidat
 
+RC 2 behebt die Zeitsteuerung beim Nachladen nach Internetausfall und schützt vorhandene Jahreswerte beim Zusammenführen mit dem Index.
+
 Manuelle WLAN-Suche und geschützter Update-Modus, Rückkehr zur gesicherten Konfiguration, Kiosk-Freigabe je Kanal, autonomer Wetter- und Gewässerabruf, Teilintervalle für Kalibrierungen sowie Jahresarchiv mit RAM-Puffer. [Einschränkungen und Teststand](docs/OTA-1.8.3.md)
 
 # ThermoLogger S3 – Änderungsprotokoll

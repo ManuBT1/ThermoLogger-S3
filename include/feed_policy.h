@@ -36,5 +36,13 @@ inline Point parseGauge(char* line){
  if(end==s||!isfinite(value)||value< -5||value>50||(*end&&*end!=' '))return {};
  return {berlin(y,m,d,h,minute),value};
 }
+struct HistoryClock {
+ uint32_t completed=0;
+ bool due(uint32_t now) const {return !completed||now-completed>=21600;}
+ void finish(uint32_t now,bool requested,int status,bool stored){
+  if(status!=200||!stored)completed=0;
+  else if(requested)completed=now;
+ }
+};
 inline uint32_t backoff(unsigned failures){return failures?30000u<<(failures>5?5:failures-1):900000u;}
 }

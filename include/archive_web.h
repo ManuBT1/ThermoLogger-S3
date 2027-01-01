@@ -163,7 +163,7 @@ void annualCSV(){
     float air=NAN,water=NAN;joinOnline(r.t,air,water);
     for(int i=0;i<Slots;i++){
      Field& v=r.fields[i];float online=i==N?air:i==N+1?water:NAN;
-     if(isfinite(online)){String x=num(online);out.buf+=";"+x+";"+x+";"+x+";1";}
+     if(!v.count&&isfinite(online)){String x=num(online);out.buf+=";"+x+";"+x+";"+x+";1";}
      else if(v.count)out.buf+=";"+num(v.low*.001)+";"+num(v.mean*.001)+";"+num(v.high*.001)+";"+String(v.count);
      else out.buf+=";;;;0";
     }
