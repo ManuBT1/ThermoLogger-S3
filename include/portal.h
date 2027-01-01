@@ -51,7 +51,13 @@ bool portalRedirect(){
  web.sendHeader("Location",String("http://")+ip.toString()+"/anmelden");
  web.send(302,"text/plain","ThermoLogger");return true;
 }
+static void portalHead(){
+ web.sendHeader("Cache-Control","no-store");
+ web.send(200,"text/html; charset=utf-8","");
+}
 void registerPortal(){
+ web.on("/",HTTP_HEAD,portalHead);
+ web.on("/anmelden",HTTP_HEAD,portalHead);
  kiosk::init();
  web.on("/api/public/history",HTTP_GET,kiosk::history);
  web.on("/api/kiosk",HTTP_GET,kiosk::settings);
@@ -62,5 +68,8 @@ void registerPortal(){
  const char* probes[]={"/generate_204","/gen_204","/hotspot-detect.html",
   "/library/test/success.html","/connecttest.txt","/ncsi.txt","/redirect",
   "/canonical.html","/success.txt","/check_network_status.txt"};
- for(auto path:probes)web.on(path,HTTP_GET,publicDashboard);
+ for(auto path:probes){
+  web.on(path,HTTP_GET,publicDashboard);
+  web.on(path,HTTP_HEAD,portalHead);
+ }
 }
