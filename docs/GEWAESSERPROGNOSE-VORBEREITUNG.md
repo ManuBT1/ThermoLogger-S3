@@ -171,3 +171,10 @@ Tagesminimum-Prognose und Warnmargen-Sensitivität sind in
 [`forecast/KAELTEFOKUS.md`](forecast/KAELTEFOKUS.md) dokumentiert. Keine
 wesentliche robuste Verbesserung durch bloße Gewichtung; zusätzliche
 hochauflösende Kälteereignisse weiterhin erforderlich.
+
+**Update mit GKD-Original-Einzelwerten:** Amtliche 15-Minuten-Reihen sind
+inzwischen bereitgestellt; die stündliche Analyse und das über den gesamten
+168-Stunden-Horizont trainierte thermische Modell sind in
+[`forecast/EINZELWERTE-STUNDENMODELL.md`](forecast/EINZELWERTE-STUNDENMODELL.md)
+dokumentiert. Keine Änderung der Firmware. Nächster Fokus: zeitgestempelte
+Wettervorhersage-Ausgaben, ortsspezifische Validierung und bessere Episodenenden.

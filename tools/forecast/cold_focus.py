@@ -31,6 +31,25 @@ def blend_prediction(global_model, cold_model, water, f, origins, horizon, thres
     return out
 
 
+def episode_metrics(truth,warn):
+    """Timing of first overlapping cold run, excluding censored boundaries.
+    Count unmatched windows separately. Units are model time steps, not minutes.
+    """
+    h=truth.shape[1]; ix=np.arange(h)[None,:]
+    def episode(mask):
+        has=mask.any(axis=1); start=mask.argmax(axis=1)
+        end=np.where((~mask)&(ix>start[:,None]),ix,h).min(axis=1)
+        return has,start,end
+    ta,ts,te=episode(truth); pa,ps,pe=episode(warn)
+    overlap=ta&pa&(np.maximum(ts,ps)<np.minimum(te,pe))
+    start_ok=overlap&(ts>0)&(ps>0); end_ok=overlap&(te<h)&(pe<h)
+    return {'overlapping_first_episode_windows':int(overlap.sum()),
+            'observed_first_episode_not_overlapping':int((ta&~overlap).sum()),
+            'start_timing_n':int(start_ok.sum()),'end_timing_n':int(end_ok.sum()),
+            'first_start_mae_steps':float(np.abs(ts-ps)[start_ok].mean()) if start_ok.any() else None,
+            'first_end_mae_steps':float(np.abs(te-pe)[end_ok].mean()) if end_ok.any() else None}
+
+
 def metrics(actual,pred,threshold,warm,margin=0):
     err=pred-actual; abs_err=np.abs(err)
     masks={'below_threshold':actual<threshold,
@@ -51,7 +70,8 @@ def metrics(actual,pred,threshold,warm,margin=0):
             'precision':tp/(tp+fp) if tp+fp else None,'warning_windows':int(warned_events.sum()),
             'cold_windows':int(observed_events.sum()),'missed_cold_windows':int((observed_events&~(warn&truth).any(axis=1)).sum()),
             'false_warning_windows':int((warned_events&~observed_events).sum()),
-            'count_mae_cold_windows':float(np.abs(warn.sum(axis=1)-truth.sum(axis=1))[cold_windows].mean()) if cold_windows.any() else None}
+            'count_mae_cold_windows':float(np.abs(warn.sum(axis=1)-truth.sum(axis=1))[cold_windows].mean()) if cold_windows.any() else None,
+            'episode_timing':episode_metrics(truth,warn)}
 
 
 def select_margin(actual,pred,threshold,warm,target_recall=.95):

@@ -1,0 +1,211 @@
+{
+  "time_basis": "GKD fixed MEZ UTC+1, converted to UTC; hourly trailing 4 quarters labeled at end",
+  "source": "Bayerisches Landesamt f\u00fcr Umwelt, www.gkd.bayern.de",
+  "files": {
+    "wassertemperatur": {
+      "archive_member": "fluesse-wassertemperatur/24240503_beginn_bis_31.12.2026_ezw_0.csv",
+      "rows_all": 420489,
+      "first_mez": "2012-09-30 00:00:00",
+      "last_mez": "2026-12-31 00:00:00",
+      "status_all": {
+        "Geprueft": 353480,
+        "Rohdaten": 67009
+      },
+      "rows_analysis_period": 420489,
+      "valid_raw": 403859,
+      "valid_screened": 403237,
+      "qc_counts": {
+        "PASS_SCREEN": 403237,
+        "MISSING": 16630,
+        "SUSPECT": 622
+      },
+      "status_analysis_period": {
+        "Geprueft": 353480,
+        "Rohdaten": 67009
+      },
+      "valid_screened_checked": 337646,
+      "valid_min": 0.0,
+      "valid_max": 23.5
+    },
+    "abfluss": {
+      "archive_member": "fluesse-abfluss/24240503_beginn_bis_31.12.2026_ezw_0.csv",
+      "rows_all": 1969441,
+      "first_mez": "1970-11-01 00:00:00",
+      "last_mez": "2027-01-01 00:00:00",
+      "status_all": {
+        "Geprueft": 1583712,
+        "Rohdaten": 385729
+      },
+      "rows_analysis_period": 499776,
+      "valid_raw": 499529,
+      "valid_screened": 499529,
+      "qc_counts": {
+        "PASS_SCREEN": 499529,
+        "MISSING": 247
+      },
+      "status_analysis_period": {
+        "Rohdaten": 385728,
+        "Geprueft": 114048
+      },
+      "valid_screened_checked": 114048,
+      "valid_min": 0.0,
+      "valid_max": 4.39
+    },
+    "wasserstand": {
+      "archive_member": "fluesse-wasserstand/24240503_beginn_bis_31.12.2026_ezw_0.csv",
+      "rows_all": 2214817,
+      "first_mez": "1963-11-01 00:00:00",
+      "last_mez": "2026-12-31 00:00:00",
+      "status_all": {
+        "Geprueft": 2188608,
+        "Rohdaten": 26209
+      },
+      "rows_analysis_period": 499681,
+      "valid_raw": 499681,
+      "valid_screened": 499681,
+      "qc_counts": {
+        "PASS_SCREEN": 499681
+      },
+      "status_analysis_period": {
+        "Geprueft": 473472,
+        "Rohdaten": 26209
+      },
+      "valid_screened_checked": 473472,
+      "valid_min": 112.0,
+      "valid_max": 164.0
+    }
+  },
+  "cold_15min": {
+    "threshold_c": 3.0,
+    "cold_quarter_samples": 5719,
+    "valid_quarter_samples": 403237,
+    "left_sampled_cold_hours_with_next_sample": 1429.5,
+    "both_endpoints_below_hours": 1402.5,
+    "crossing_intervals": 216,
+    "longest_adjacent_below_run_hours": 207.75,
+    "by_calendar_year_mez": {
+      "2012": {
+        "valid": 2606,
+        "cold": 0,
+        "adjacent_cold_hours": 0.0,
+        "sampled_cold_hours": 0.0,
+        "crossing_intervals": 0
+      },
+      "2013": {
+        "valid": 7771,
+        "cold": 0,
+        "adjacent_cold_hours": 0.0,
+        "sampled_cold_hours": 0.0,
+        "crossing_intervals": 0
+      },
+      "2014": {
+        "valid": 10541,
+        "cold": 0,
+        "adjacent_cold_hours": 0.0,
+        "sampled_cold_hours": 0.0,
+        "crossing_intervals": 0
+      },
+      "2015": {
+        "valid": 30798,
+        "cold": 23,
+        "adjacent_cold_hours": 5.0,
+        "sampled_cold_hours": 5.75,
+        "crossing_intervals": 6
+      },
+      "2016": {
+        "valid": 34411,
+        "cold": 752,
+        "adjacent_cold_hours": 184.75,
+        "sampled_cold_hours": 188.0,
+        "crossing_intervals": 27
+      },
+      "2017": {
+        "valid": 27454,
+        "cold": 1806,
+        "adjacent_cold_hours": 448.5,
+        "sampled_cold_hours": 451.5,
+        "crossing_intervals": 23
+      },
+      "2018": {
+        "valid": 21353,
+        "cold": 177,
+        "adjacent_cold_hours": 42.25,
+        "sampled_cold_hours": 44.25,
+        "crossing_intervals": 16
+      },
+      "2019": {
+        "valid": 35038,
+        "cold": 191,
+        "adjacent_cold_hours": 44.0,
+        "sampled_cold_hours": 47.75,
+        "crossing_intervals": 30
+      },
+      "2020": {
+        "valid": 35124,
+        "cold": 53,
+        "adjacent_cold_hours": 12.5,
+        "sampled_cold_hours": 13.25,
+        "crossing_intervals": 6
+      },
+      "2021": {
+        "valid": 32624,
+        "cold": 439,
+        "adjacent_cold_hours": 107.5,
+        "sampled_cold_hours": 109.75,
+        "crossing_intervals": 18
+      },
+      "2022": {
+        "valid": 35040,
+        "cold": 479,
+        "adjacent_cold_hours": 117.25,
+        "sampled_cold_hours": 119.75,
+        "crossing_intervals": 20
+      },
+      "2023": {
+        "valid": 26351,
+        "cold": 37,
+        "adjacent_cold_hours": 9.0,
+        "sampled_cold_hours": 9.25,
+        "crossing_intervals": 2
+      },
+      "2024": {
+        "valid": 34649,
+        "cold": 6,
+        "adjacent_cold_hours": 0.75,
+        "sampled_cold_hours": 1.5,
+        "crossing_intervals": 6
+      },
+      "2025": {
+        "valid": 35026,
+        "cold": 658,
+        "adjacent_cold_hours": 161.25,
+        "sampled_cold_hours": 164.5,
+        "crossing_intervals": 26
+      },
+      "2026": {
+        "valid": 34451,
+        "cold": 1098,
+        "adjacent_cold_hours": 269.75,
+        "sampled_cold_hours": 274.25,
+        "crossing_intervals": 36
+      }
+    },
+    "note": "Count on observed intervals only; missing intervals and sub-quarter crossings unknown. Not continuous exact duration."
+  },
+  "hourly": {
+    "rows": 124921,
+    "first_utc": "2012-09-29 23:00:00+00:00",
+    "last_utc": "2026-12-30 23:00:00+00:00",
+    "valid_by_column": {
+      "water_c": 100737,
+      "water_c_valid_quarters": 124921,
+      "water_c_checked": 84344,
+      "flow_m3s": 124845,
+      "flow_m3s_valid_quarters": 124921,
+      "air_c": 124911,
+      "precip_mm": 124917
+    },
+    "fully_aligned_water_weather_hours": 100723,
+    "below_threshold_hourly_means": 1471
+  }
+}
