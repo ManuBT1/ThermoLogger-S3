@@ -1,5 +1,5 @@
 """Simulated firmware responses with actual embedded UI; no radio or flash."""
-import base64, os
+import base64, os, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 html=Path('include/web_ui.h').read_text().split('R"TLHTML(')[1].split(')TLHTML"')[0]
@@ -60,6 +60,7 @@ with sync_playwright() as pw:
     expect(p.locator('#system184')).to_contain_text('ESP32-S3')
     with p.expect_download() as dl:p.locator('#saveDiagnosis').click()
     assert dl.value.suggested_filename=='test-system.json'
+    assert json.loads(Path(dl.value.path()).read_text())=={'firmware':'1.8.4','redacted':True}
     p.evaluate("showTab('settings')")
     p.locator('#otaMode').click()
     expect(p.locator('#otaMode')).to_contain_text('beenden')
@@ -67,6 +68,7 @@ with sync_playwright() as pw:
     p.locator('#checksum').fill('a'*64)
     p.locator('#install').click()
     expect(p.locator('#otaInfo')).to_contain_text('Prüfsumme falsch')
+    expect(p.locator('#install')).to_be_enabled()
     assert len(received)==9000 and ready['paused']==False
     browser.close()
 print('1.8.4 mobile UI simulation: IP mode, conflict, verification, diagnostic, report, OTA chunks and error recovery')

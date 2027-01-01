@@ -126,8 +126,17 @@ void confirmTrial(){
 bool canUpdate(){
  auto next=esp_ota_get_next_update_partition(nullptr);
  auto here=esp_ota_get_running_partition();
- return !net183::scanning&&!wifiTrial::pending()&&!network184::busy()&&next&&here&&next->address!=here->address&&next->size==0x330000&&here->size==next->size
-        &&getCfg().webOta&&!checking&&!restartRequested&&healthy();
+ auto data=esp_partition_find_first(ESP_PARTITION_TYPE_DATA,ESP_PARTITION_SUBTYPE_DATA_OTA,nullptr);
+ // Retain the proven 8MB layout. Larger physical flash is allowed, but
+ // neither arbitrary app addresses nor an unverified OTA-data region are.
+ bool layout=here&&next&&here->type==ESP_PARTITION_TYPE_APP&&next->type==ESP_PARTITION_TYPE_APP&&
+   here->size==0x330000&&next->size==0x330000&&data&&data->address==0xe000&&data->size==0x2000&&
+   ((here->address==0x10000&&here->subtype==ESP_PARTITION_SUBTYPE_APP_OTA_0&&
+     next->address==0x340000&&next->subtype==ESP_PARTITION_SUBTYPE_APP_OTA_1)||
+    (here->address==0x340000&&here->subtype==ESP_PARTITION_SUBTYPE_APP_OTA_1&&
+     next->address==0x10000&&next->subtype==ESP_PARTITION_SUBTYPE_APP_OTA_0))&&ESP.getFlashChipSize()>=0x800000;
+ return layout&&!net183::scanning&&!wifiTrial::pending()&&!network184::busy()&&
+        getCfg().webOta&&!checking&&!restartRequested&&healthy();
 }
 void otaUploadInfo(JsonObject);
 void otaReadinessGet(){
@@ -236,7 +245,13 @@ void otaBegin(){
   (unsigned long)esp_random(),(unsigned long)esp_random(),(unsigned long)esp_random());
  f.id=id;f.first=f.progressAt=millis();
  mbedtls_sha256_init(&f.hash);
- f.active=!mbedtls_sha256_starts_ret(&f.hash,0)&&esp_ota_begin(f.dest,f.size,&f.handle)==ESP_OK;
+ // Newer SDKs erase flash progressively with sequential writes; keep the
+ // known-size erase on older SDKs rather than guessing an unsupported flag.
+ size_t eraseSize=f.size;
+#ifdef OTA_WITH_SEQUENTIAL_WRITES
+ eraseSize=OTA_WITH_SEQUENTIAL_WRITES;
+#endif
+ f.active=!mbedtls_sha256_starts_ret(&f.hash,0)&&esp_ota_begin(f.dest,eraseSize,&f.handle)==ESP_OK;
  if(!f.active){otaFail(500,"OTA-Partition konnte nicht vorbereitet werden");return;}
  f.progressAt=millis();
  otaProgress();

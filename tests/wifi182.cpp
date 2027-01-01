@@ -6,6 +6,8 @@
 #include <cstring>
 #include <string>
 #include <algorithm>
+#include <deque>
+#include <vector>
 using String=std::string;
 struct Config{
  String mode="both",ssid="old",wifiPass="abcdefgh",ipMode="dhcp",ip,gateway,mask,dns1,dns2;bool ntp=false;
@@ -34,11 +36,18 @@ struct IPAddress {
  explicit operator uint32_t()const{return uint32_t(bytes[0])|uint32_t(bytes[1])<<8|uint32_t(bytes[2])<<16|uint32_t(bytes[3])<<24;}
  String toString()const{return std::to_string(bytes[0])+"."+std::to_string(bytes[1])+"."+std::to_string(bytes[2])+"."+std::to_string(bytes[3]);}
 };
-typedef void* QueueHandle_t;
+struct QueueStub{size_t size=0;std::deque<std::vector<unsigned char>> data;} eventQueue;
+typedef QueueStub* QueueHandle_t;
 constexpr int pdTRUE=1;
-QueueHandle_t xQueueCreate(int,size_t){return nullptr;}
-int xQueueSend(QueueHandle_t,const void*,int){return 0;}
-int xQueueReceive(QueueHandle_t,void*,int){return 0;}
+QueueHandle_t xQueueCreate(int,size_t size){eventQueue.size=size;eventQueue.data.clear();return &eventQueue;}
+int xQueueSend(QueueHandle_t q,const void* ptr,int){
+ if(q->data.size()>=24)return 0;
+ auto p=static_cast<const unsigned char*>(ptr);q->data.emplace_back(p,p+q->size);return pdTRUE;
+}
+int xQueueReceive(QueueHandle_t q,void* ptr,int){
+ if(q->data.empty())return 0;
+ memcpy(ptr,q->data.front().data(),q->size);q->data.pop_front();return pdTRUE;
+}
 enum WiFiEvent_t{ARDUINO_EVENT_WIFI_STA_CONNECTED,ARDUINO_EVENT_WIFI_STA_DISCONNECTED,ARDUINO_EVENT_WIFI_STA_GOT_IP,ARDUINO_EVENT_WIFI_STA_LOST_IP};
 struct WiFiEventInfo_t{struct{unsigned reason;}wifi_sta_disconnected;};
 struct Station{
@@ -57,7 +66,9 @@ struct Station{
  void disconnect(bool,bool){ip=IPAddress();}
  void begin(String s,String p){++attempts;ssid=s;key=p;}
  bool config(IPAddress a,IPAddress,IPAddress,IPAddress,IPAddress){++configs;desired=a;return true;}
- void onEvent(void(*)(WiFiEvent_t,WiFiEventInfo_t)){}
+ void (*handler)(WiFiEvent_t,WiFiEventInfo_t)=nullptr;
+ void onEvent(void(*cb)(WiFiEvent_t,WiFiEventInfo_t)){handler=cb;}
+ void emit(WiFiEvent_t e,unsigned reason=0){WiFiEventInfo_t info={{reason}};assert(handler);handler(e,info);}
 } WiFi;
 struct Mime {bool startsWith(const char*){return true;}};
 int response=0;
@@ -106,6 +117,15 @@ int main(){
  tick(24999);assert(WiFi.attempts==tries+1&&connecting());tick(1);assert(!connecting());
  tick(29999);assert(WiFi.attempts==tries+1);tick(1);assert(WiFi.attempts==tries+2);
  saved.mode="ap";disable();tick(1200);assert(WiFi.net==WIFI_AP);
+ // Actual callback queue; wrong authentication terminates the current attempt
+ // earlier than DHCP timeout, then a later reconnect can succeed.
+ saved.mode="both";init(saved);assert(connecting());
+ WiFi.emit(ARDUINO_EVENT_WIFI_STA_DISCONNECTED,202);tick(1000);
+ assert(!connecting()&&lastReason==202&&failedCount>0);
+ tick(30000);assert(connecting());link();WiFi.emit(ARDUINO_EVENT_WIFI_STA_CONNECTED);WiFi.emit(ARDUINO_EVENT_WIFI_STA_GOT_IP);tick(1);
+ assert(linked()&&!connecting()&&connectedCount==1&&association);
+ WiFi.disconnect(false,false);WiFi.emit(ARDUINO_EVENT_WIFI_STA_DISCONNECTED,200);tick(15000);
+ assert(connecting()&&lastReason==200); // router-link loss, AP mode preserved
  // Feed/diagnosis arbitration takes exactly one owner.
  assert(network184::claimWorker());assert(!network184::claimWorker());network184::releaseWorker();assert(network184::claimWorker());network184::releaseWorker();
 }

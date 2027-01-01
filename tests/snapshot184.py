@@ -48,6 +48,7 @@ struct Preferences{
   if(fail())return 0;
   values[k]={PT_STR,{v.begin(),v.end()}};return v.size();
  }
+ uint8_t getUChar(const char*k,uint8_t def){return getType(k)==PT_U8?values[k].value[0]:def;}
  bool getBool(const char*k,bool def){return getType(k)==PT_U8?values[k].value[0]==1:def;}
  size_t putBool(const char*k,bool v){if(fail())return 0;values[k]={PT_U8,{(uint8_t)v}};return 1;}
  bool remove(const char*k){if(fail())return false;return values.erase(k)>0;}

@@ -1,6 +1,7 @@
 #pragma once
 #include "snapshot184_policy.h"
 #include <memory>
+#include <algorithm>
 #include <nvs.h>
 #include <esp_app_format.h>
 namespace snapshot184 {
@@ -75,7 +76,7 @@ struct Data {
      e.size=len;
     }else{
      if(prefs.getType(f.name)!=PT_U8||start>=MaxBytes)return false;
-     e.size=1;bytes()[start]=prefs.getBool(f.name,false)?1:0;
+     e.size=1;bytes()[start]=prefs.getUChar(f.name,2);if(bytes()[start]>1)return false;
     }
    }
    memcpy(bytes()+size,&e,sizeof e);size=start+e.size;
@@ -95,9 +96,9 @@ struct Data {
     if(prefs.isKey(f.name)&&!prefs.remove(f.name))return false;
    }else if(e.kind==Text){
     String v;if(!v.reserve(e.size+1)||!v.concat(reinterpret_cast<const char*>(bytes()+pos),e.size))return false;
-    if(prefs.getString(f.name,"")!=v||!prefs.isKey(f.name)){
+    if(prefs.getType(f.name)!=PT_STR||prefs.getString(f.name,"")!=v){
      size_t n=prefs.putString(f.name,v);
-     if(n!=v.length()||!prefs.isKey(f.name)||prefs.getString(f.name,"")!=v)return false;
+     if(n!=v.length()||prefs.getType(f.name)!=PT_STR||prefs.getString(f.name,"")!=v)return false;
     }
    }else if(e.kind==Blob){
     std::unique_ptr<uint8_t[]> old(new(std::nothrow) uint8_t[e.size]);
@@ -107,8 +108,8 @@ struct Data {
      if(prefs.putBytes(f.name,bytes()+pos,e.size)!=e.size||prefs.getBytes(f.name,old.get(),e.size)!=e.size||
         memcmp(old.get(),bytes()+pos,e.size))return false;
     }
-   }else if(!prefs.isKey(f.name)||prefs.getBool(f.name,false)!=(bytes()[pos]==1)){
-    if(!prefs.putBool(f.name,bytes()[pos]==1)||prefs.getBool(f.name,false)!=(bytes()[pos]==1))return false;
+   }else if(prefs.getType(f.name)!=PT_U8||prefs.getUChar(f.name,2)!=bytes()[pos]){
+    if(!prefs.putBool(f.name,bytes()[pos]==1)||prefs.getUChar(f.name,2)!=bytes()[pos])return false;
    }
    pos+=e.size;
   }

@@ -1412,8 +1412,17 @@ async function refreshSystem184(){
  }catch(e){msg('Systemstatus nicht verfügbar: '+e.message,true)}finally{button.disabled=false}
 }
 $('system184Refresh').onclick=refreshSystem184;$('reportLevel').onchange=refreshSystem184;
-$('saveDiagnosis').onclick=()=>{
- const link=document.createElement('a');link.href='/api/system/report?extended='+($('reportExtended').checked?'1':'0')+'&level='+$('reportLevel').value;link.download='';link.click()
+$('saveDiagnosis').onclick=async()=>{
+ const button=$('saveDiagnosis');button.disabled=true;
+ try{
+  const path='/api/system/report?extended='+($('reportExtended').checked?'1':'0')+'&level='+$('reportLevel').value;
+  const response=await fetch(path,{cache:'no-store'});
+  if(!response.ok)throw Error(await response.text());
+  const file=await response.blob(),header=response.headers.get('Content-Disposition')||'';
+  const name=header.match(/filename="([A-Za-z0-9._-]+)"/)?.[1]||'ThermoLogger_Diagnose.json';
+  const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  msg('Systembericht heruntergeladen')
+ }catch(e){msg('Systembericht: '+e.message,true)}finally{button.disabled=false}
 };
 
 
