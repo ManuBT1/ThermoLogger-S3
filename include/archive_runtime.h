@@ -176,6 +176,44 @@ struct Retention {
   finish(after<used?"Gelöscht · neu geprüft "+String(usedPct.load())+" %":"Entfernt · Belegung prüfen");
  }
 };
+// One archive reader, one web consumer. No SD access from public requests.
+Annual previewRow={};
+std::atomic<bool> previewReady{false};
+void restoreStep(uint32_t now){
+ static unsigned year=0,oldest=0;
+ static size_t cursor=0;
+ if(previewReady.load()||reading.load()||networkPaused())return;
+ if(!year){
+  year=dayKey(now).substring(0,4).toInt();
+  oldest=dayKey(now-604800).substring(0,4).toInt();
+ }
+ if(year<oldest)return;
+ Annual a={};
+ {
+  Lock guard(sdMu);
+  File f=storageFS().open(annualPath(year),FILE_READ);
+  if(!headerOK(f,year)){--year;cursor=0;return;}
+  if(!cursor)cursor=(f.size()-sizeof(Header))/sizeof(Annual);
+  for(unsigned k=0;k<12;k++){
+   if(!cursor){--year;return;}
+   --cursor;
+   if(!f.seek(sizeof(Header)+cursor*sizeof(Annual))||!get(f,a)){a.t=0;}
+   if(a.t&&a.t<now-604800){year=oldest-1;return;}
+   if(a.t&&a.t%3600==0&&a.t<now-now%3600)break;
+   a.t=0;
+  }
+ }
+ if(!cursor)--year;
+ if(!a.t)return;
+ float air=NAN,water=NAN;joinOnline(a.t,air,water);
+ for(int i=0;i<2;i++){
+  float v=i?water:air;
+  if(isfinite(v)&&!a.fields[N+i].count){
+   a.fields[N+i].mean=lroundf(v*1000);a.fields[N+i].count=1;
+  }
+ }
+ previewRow=a;previewReady.store(true);
+}
 void worker(void*){
  Retention retention;retention.latched=prefs.getBool("annualLatch",false);
  unsigned head=0,count=0;
@@ -209,6 +247,7 @@ void worker(void*){
    paused=!d.ready||!d.totalBytes||d.usedBytes>=d.totalBytes;
    usedPct=d.totalBytes?d.usedBytes*100/d.totalBytes:0;checked=millis();
   }
+  if(!paused.load()&&!scanYear.load()&&count<2)restoreStep(now);
   if(scanYear.load()&&!networkPaused()){Lock guard(sdMu);scanStep();}
   if(cleanup.load()&&!networkPaused()){
    String msg;

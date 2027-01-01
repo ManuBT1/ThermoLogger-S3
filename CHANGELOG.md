@@ -1,3 +1,7 @@
+## 1.8.3 · Testkandidat
+
+Manuelle WLAN-Suche und geschützter Update-Modus, Rückkehr zur gesicherten Konfiguration, Kiosk-Freigabe je Kanal, autonomer Wetter- und Gewässerabruf, Teilintervalle für Kalibrierungen sowie Jahresarchiv mit RAM-Puffer. [Einschränkungen und Teststand](docs/OTA-1.8.3.md)
+
 # ThermoLogger S3 – Änderungsprotokoll
 
 [Zur Startseite](README.md) · [Firmware 1.1.5 und Rückfallversion 1.1.4](https://github.com/ManuBT1/ThermoLogger-S3/releases/tag/v1.1.5)

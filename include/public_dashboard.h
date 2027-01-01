@@ -64,6 +64,18 @@ void sample(){
  if(!hours)return;
  time_t now=time(nullptr);
  if(!validTime(now))return;
+ if(journal::previewReady.load()){
+  const auto& a=journal::previewRow;
+  Hour& saved=hours[(a.t/3600)%169];
+  if(recent(a.t,now)&&saved.t<a.t){
+   saved.t=a.t;
+   for(int i=0;i<N;i++){
+    const auto& f=a.fields[i];
+    saved.values[i]=permitted(cfg.mask,i)&&f.count&&f.mean>-327000&&f.mean<327000?int16_t(lroundf(f.mean/10.f)):INT16_MIN;
+   }
+  }
+  journal::previewReady.store(false);
+ }
  Hour& row=hours[(now/3600)%169];
  if(row.t&&row.t/3600==now/3600)return;
  auto c=getCfg();auto s=getState();
@@ -130,7 +142,10 @@ void publicValues(){
   if(!kiosk::permitted(kiosk::cfg.mask,i))continue;
   auto r=rows.createNestedObject();r["id"]=i;r["label"]=kiosk::label(i,c);r["unit"]=kiosk::unit(i);r["color"]=kiosk::cfg.colors[i];
   float v=kiosk::readChannel(i,c,s);
-  if(isfinite(v))r["value"]=v;
+  if(isfinite(v)){
+   r["value"]=v;
+   if(i>=18)r["measured"]=onlineEpoch(i);
+  }
  }
  if(d.overflowed()){error(503,"Speicher knapp");return;}
  jsonResponse(d);
@@ -184,7 +199,9 @@ function paint(data){
   b.textContent=r.label;v.style.display='block';
   if(r.color)v.style.color='#'+(r.color-1).toString(16).padStart(6,'0');
   v.textContent=Number.isFinite(r.value)?r.value.toFixed(1).replace('.',',')+' '+r.unit:'–';
-  b.append(v);b.onclick=()=>drawHistory(r);groups[k].append(b);
+  b.append(v);
+  if(r.measured){const age=Math.max(0,Math.floor((data.epoch-r.measured)/60));b.append((age>90?'Veraltet · ':'')+'vor '+age+' min')}
+  b.onclick=()=>drawHistory(r);groups[k].append(b);
  }
  el('info').textContent=rows.length?(data.epoch?new Date(data.epoch*1000).toLocaleString('de-DE'):'Gerätezeit fehlt'):'Keine Messwerte freigegeben';
 }

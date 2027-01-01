@@ -41,10 +41,16 @@ with sync_playwright() as pw:
 # Exercise the real administrator form and the data sent to its protected endpoint.
 admin=Path('include/web_ui.h').read_text().split('R"TLHTML(')[1].split(')TLHTML"')[0]
 preferences=dict(combined=True,rows=[dict(name='',label='Messwert '+str(i),unit='°C',color=0,show=i<2) for i in range(20)])
+feed_changes=[]
 def mock_admin(route):
     url=route.request.url
     if url=='http://logger.test/admin':
         return route.fulfill(content_type='text/html;charset=utf-8',body=admin)
+    if url.endswith('/api/feeds'):
+        if route.request.method=='POST':
+            feed_changes.append(route.request.post_data_json)
+        return route.fulfill(json=dict(ready=True,station=0,lat=49.89746,lon=11.32889,
+            feeds=[dict(enabled=True,value=0,code=200,time=1700000000,success=1700000000),dict(enabled=False)]))
     if url.endswith('/api/kiosk'):
         if route.request.method=='POST':
             change=route.request.post_data_json
@@ -69,4 +75,9 @@ with sync_playwright() as pw:
     expect(p.locator('#channelNote')).to_contain_text('gespeichert')
     assert not preferences['combined'] and preferences['rows'][18]['show']
     assert preferences['rows'][11]['name']=='Raumfeuchte'
+    expect(p.locator('#feedRows')).to_contain_text('veraltet')
+    expect(p.locator('#feedRows')).to_contain_text('0 °C')
+    p.evaluate("document.getElementById('fRiver').click();document.getElementById('fSave').click()")
+    expect(p.locator('#fStatus')).to_have_text('Gespeichert')
+    assert feed_changes==[dict(weather=True,river=True,station=0,lat=49.89746,lon=11.32889)]
     browser.close()
