@@ -54,7 +54,7 @@ def features(df, ppd):
     return f
 
 
-def fit_model(df, f, cols, frozen, before):
+def fit_model(df, f, cols, frozen, before, sample_weight=None):
     data = f[cols].copy()
     for key in frozen:
         data[key] = data[key].shift(1)
@@ -63,7 +63,15 @@ def fit_model(df, f, cols, frozen, before):
     if good.sum() < max(30, 5*len(data.columns)):
         raise ValueError('Too few complete training observations')
     model = make_pipeline(StandardScaler(), Ridge(alpha=10.0))
-    model.fit(data.loc[good].to_numpy(), df.water_c.loc[good].to_numpy())
+    x, y = data.loc[good].to_numpy(), df.water_c.loc[good].to_numpy()
+    if sample_weight is None:
+        model.fit(x, y)
+    else:
+        w = np.asarray(sample_weight(y), dtype=float)
+        if w.shape != y.shape or not np.isfinite(w).all() or (w <= 0).any():
+            raise ValueError('Invalid sample weights')
+        w = w / w.mean()  # keep Ridge regularization comparable across candidates
+        model.fit(x, y, ridge__sample_weight=w)
     scale, ridge = model.steps[0][1], model.steps[1][1]
     weights = ridge.coef_/scale.scale_
     bias = ridge.intercept_-np.dot(weights, scale.mean_)

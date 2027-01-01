@@ -165,3 +165,9 @@ Keine ESP-Kompilierung, keine Hardwaretests, keine produktive Freigabe.
 3. Historische Wetterprognose-Ausgaben beschaffen oder mit aktuellen
    Ausgabezeitpunkten sammeln. Kälteerkennung und Unsicherheitsband prüfen,
    dann Modellgröße und Laufzeit auf tatsächlicher Hardware messen.
+
+**Ergänzung Kältefokus:** Temperaturabhängige Gewichtung, getrennte
+Tagesminimum-Prognose und Warnmargen-Sensitivität sind in
+[`forecast/KAELTEFOKUS.md`](forecast/KAELTEFOKUS.md) dokumentiert. Keine
+wesentliche robuste Verbesserung durch bloße Gewichtung; zusätzliche
+hochauflösende Kälteereignisse weiterhin erforderlich.
