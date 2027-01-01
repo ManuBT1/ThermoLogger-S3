@@ -62,6 +62,7 @@ with sync_playwright() as pw:
     assert dl.value.suggested_filename=='test-system.json'
     assert json.loads(Path(dl.value.path()).read_text())=={'firmware':'1.8.4','redacted':True}
     p.evaluate("showTab('settings')")
+    p.evaluate("openPanel('update')")
     p.locator('#otaMode').click()
     expect(p.locator('#otaMode')).to_contain_text('beenden')
     p.locator('#image').set_input_files({'name':'test.bin','mimeType':'application/octet-stream','buffer':bytes(9000)})

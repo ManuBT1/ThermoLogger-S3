@@ -1,3 +1,13 @@
+# 1.8.4 RC 1 – Stabilität und Systemdiagnose
+
+- WLAN: Ereignisverwaltung und begrenzte Wiederverbindung, DHCP oder validierte statische STA-IP, AP 192.168.4.1, 13-stufiger manueller Diagnose-Assistent.
+- Update: blockweiser 4-KiB-Transfer, Fortschritt, Zeitgrenzen, Abbruch, Schutz der tatsächlich genutzten Schnittstelle und Prüfung des bestehenden Bootloaders/Partitionslayouts.
+- Rückfall: SHA-256-gesicherter, versionsbezogener Konfigurationssnapshot einschließlich separater Einstellungen; Wiederherstellungsjournal und 24-h-Bewährungsphase mit eingefrorenen Einstellungen.
+- Diagnose: Hardware/Partition/Heap/Task-Reserven, DNS/HTTP/TLS-Statistik, RAM-Ereignisring, direkt gestreamter anonymisierter administrativer JSON-Bericht.
+- Offline: MQTT-Netzwerkoperationen in eigener Task; Quellenzugriff und Diagnose serialisiert; bestehende Datenformate unverändert.
+- Mobile UI: Netzwerk- und IP-Konfiguration, verständliche Statussymbole, einklappbare Diagnose, Systembericht und OTA-Fortschritt.
+- Release Candidate, keine Hardwarefreigabe. Details: [OTA-1.8.4](docs/OTA-1.8.4.md).
+
 ## 1.8.3 · Testkandidat
 
 RC 2 behebt die Zeitsteuerung beim Nachladen nach Internetausfall und schützt vorhandene Jahreswerte beim Zusammenführen mit dem Index.
