@@ -27,7 +27,11 @@
 #include "thermal.h"
 #include "web_ui.h"
 
-constexpr char VERSION[]="1.8.2";
+constexpr char VERSION[]="1.8.3";
+bool networkPaused();
+float onlineValue(int index);
+uint32_t onlineEpoch(int index);
+void joinOnline(uint32_t t,float& air,float& water);
 constexpr char TZ[]="CET-1CEST,M3.5.0,M10.5.0/3";
 constexpr time_t VALID_EPOCH=1704067200; // 2024-01-01
 constexpr time_t MAX_EPOCH=2145916799; // 2037; Arduino 2.x time_t compatibility
@@ -85,6 +89,8 @@ void event(const String& msg){
 }
 String password(){char b[20];snprintf(b,sizeof b,"TL-%08lx%04lx",(unsigned long)esp_random(),(unsigned long)(esp_random()&0xffff));return b;}
 bool configOK=false;
+extern bool checking;
+bool stagedConfig=false;
 long savedWifiProof=-1;
 // Empty NVS only. Never print generated or stored credentials to a log.
 String setupSecret(const char* label,unsigned minimum,unsigned maximum){
@@ -110,7 +116,7 @@ void loadConfig(){if(!prefs.begin("thermologger",false))return;cfg.apPass=passwo
 // Pending calibration records are committed atomically with configuration.
 bool saveConfig(const Config& c,int number=0,String from="",String to="",long wifiProof=-1){
  DynamicJsonDocument d(8192), previous(8192);
- String raw=prefs.getString("config","");
+ String raw=prefs.getString(stagedConfig?"otaStage":"config","");
  if(!configOK||deserializeJson(previous,raw))return false;
  configJson(d.to<JsonObject>(),c,true);
  if(wifiProof<0)wifiProof=previous["wifiProof"]|-1L;
@@ -140,12 +146,18 @@ bool saveConfig(const Config& c,int number=0,String from="",String to="",long wi
  }
  d["calSeq"]=seq;
  String out;serializeJson(d,out);
- if(!ok||d.overflowed()||out.length()!=measureJson(d)||out.length()>3999||!prefs.putString("config",out)||prefs.getString("config","")!=out)return false;
+ if(!ok||d.overflowed()||out.length()!=measureJson(d)||out.length()>3999)return false;
+ // Keep the known-good config readable even by an older bootloader fallback.
+ // Defer calibration edits: their sequence numbers must not be replayed.
+ if(checking){
+  if(seq!=(previous["calSeq"]|0UL)||!prefs.putString("otaStage",out)||prefs.getString("otaStage","")!=out)return false;
+  stagedConfig=true;
+ }else if(!prefs.putString("config",out)||prefs.getString("config","")!=out)return false;
  Lock g(stateMu);cfg=c;return true;
 }
 // Only the web loop accesses the persistent queue; SD operations use sdMu.
 void flushCalibration(){
- if(!configOK||!getState().sd)return;
+ if(checking||!configOK||!getState().sd)return;
  DynamicJsonDocument d(8192);
  if(deserializeJson(d,prefs.getString("config","")))return;
  JsonArray pending=d["calPending"].as<JsonArray>();
@@ -198,6 +210,7 @@ void enqueue(const Row& r){if(queue.size()>=QUEUE_LIMIT){queue.pop_front();logLi
 #include "sensor_runtime.h"
 #include "rtc_runtime.h"
 DHT insideProbe(15,DHT22),outsideProbe(16,DHT22);
+#include "segment_logger.h"
 void loggerTask(void*){
  Acc channels[14],rawTemps[10];
  Config initial=getCfg();
@@ -248,6 +261,7 @@ void loggerTask(void*){
  enqueue(r);}
  if(!slot||current!=slot||changed){slot=current;oldDhtT[0]=c.offInT;oldDhtT[1]=c.offOutT;oldDhtH[0]=c.offInH;oldDhtH[1]=c.offOutH;oldDhtGen[0]=c.dhtGenIn;oldDhtGen[1]=c.dhtGenOut;for(int i=0;i<6;i++)oldExtra[i]=c.extra[i];slotMinutes=c.interval;slotMeasure=c.measure;slotVolume=c.volume;oldOffW=c.offW;oldOffA=c.offA;oldOffH=c.offH;oldHumidity=c.humidity;oldWaterEnabled=c.waterEnabled;oldAirEnabled=c.airEnabled;oldWaterRom=effectiveRom(c,0);oldAirRom=effectiveRom(c,1);aw=Acc();aa=Acc();ah=Acc();ad=Acc();for(auto& x:channels)x=Acc();for(auto& x:rawTemps)x=Acc();}
  }else{slot=0;aw=Acc();aa=Acc();ah=Acc();ad=Acc();for(auto& x:channels)x=Acc();for(auto& x:rawTemps)x=Acc();}
+ segment183::drain();
  serviceSensorScan(converting);
  if(!converting&&ms-lastRequest>=uint32_t(c.measure)*1000){lastRequest=ms;dsW.requestTemperatures();dsA.requestTemperatures();conversion=millis();converting=true;}
  // Sample time after both requests. The loop timestamp may predate conversion.
@@ -269,6 +283,7 @@ void loggerTask(void*){
  if(slot)for(int i=0;i<14;i++)channels[i].add(ch[i]);
  if(isfinite(w))w+=c.offW;if(isfinite(a))a+=c.offA;if(c.humidity&&shtOK){rh=sht.readHumidity();rawH=rh;if(isfinite(rh))rh=constrain(rh+c.offH,0.0f,100.0f);else {shtOK=false;Lock g(stateMu);st.sht=false;}}if(slot){aw.add(w);aa.add(a);ah.add(rh);ad.add(therm::dew(a,rh));}int vw=c.waterEnabled?(isfinite(w)?1:0):2,va=c.airEnabled?(isfinite(a)?1:0):2;if(!known||vw!=lastW)event(vw==2?"Sensor Wasser deaktiviert":vw?"Sensor Wasser OK":"Sensor Wasser Fehler");if(!known||va!=lastA)event(va==2?"Sensor Luft deaktiviert":va?"Sensor Luft OK":"Sensor Luft Fehler");known=true;lastW=vw;lastA=va;
  if(slot)journal::capture(c,now,w,a,rh,rawH,ch,dhtRaw,ds);
+ if(slot)segment183::capture(c,now,w,a,rh,rawH,ch,dhtRaw,ds);
  float values[]={a,a,w,w,w};float thresholds[]={c.airWarn,c.airFrost,c.waterWarn,c.waterCritical,c.waterFrost};const char* names[]={"Luft Vorwarnung","Luft Frost","Wasser Vorwarnung","Wasser kritisch","Wasser Frostgefahr"};for(int i=0;i<5;i++)if(alarms[i].update(values[i],thresholds[i],i<2?c.airHyst:c.waterHyst,ms,c.alarmDelay*60000UL))event(String(names[i])+(alarms[i].active?" EIN":" AUS"));State prev=getState();double crossing=therm::crossing(w,a,prev.k,c.waterCritical);bool pred=c.waterEnabled&&c.airEnabled&&c.predAlarm&&prev.sd&&isfinite(prev.k)&&isfinite(w)&&isfinite(a)&&isfinite(crossing)&&crossing>0&&crossing<=72;if(pred!=lastPred){event(pred?"Prognosealarm EIN":"Prognosealarm AUS");lastPred=pred;}{Lock g(stateMu);memcpy(st.channels,ch,sizeof ch);memcpy(st.dhtRaw,dhtRaw,sizeof dhtRaw);st.w=w;st.a=a;st.rh=rh;st.lastSample=millis();for(int i=0;i<5;i++)st.alarms[i]=alarms[i].active;st.forecastAlarm=pred;}}
  if(getState().sd&&!queue.empty()){Row r=queue.front();if(appendRow(r)){queue.pop_front();{Lock g(stateMu);st.lastSaved=r.t;st.lastWrite=time(nullptr);st.pending=queue.size();}}else{{Lock g(sdMu);storage.fail("Messdaten nicht vollständig geschrieben oder rückgelesen");}sdRetry.failed(millis());event("SD Schreibfehler; Datensatz bleibt im RAM-Puffer");}}
  if(getState().sd&&validTime(now)&&queue.empty()&&ms-lastReport>=60000){lastReport=ms;String today=dayKey(now);if(previousDay!=today){if(previousDay.length())dayReport(previousDay,true);previousDay=today;backfill=1;}if(backfill<=31){time_t d=dayStart(today);for(int i=0;i<backfill;i++)d=dayStart(dayKey(d-1));String key=dayKey(d);bool exists;{Lock g(sdMu);exists=storageFS().exists(rawPath(key))&&!storageFS().exists(reportPath(key));}if(exists)dayReport(key,true);backfill++;}}
@@ -278,7 +293,7 @@ bool portalRedirect();
 bool auth(){if(adminCredentials())return true;web.requestAuthentication(BASIC_AUTH,"ThermoLogger");return false;}
 void jsonResponse(JsonDocument& doc){String out;serializeJson(doc,out);web.sendHeader("Cache-Control","no-store");web.send(200,"application/json",out);}
 void error(int code,const char* s){web.send(code,"text/plain; charset=utf-8",s);}
-void status(){if(!auth())return;Config c=getCfg();State s=getState();time_t now=time(nullptr);DynamicJsonDocument d(4096);JsonObject j=d.to<JsonObject>();j["version"]=VERSION;j["name"]=c.name;j["waterName"]=c.waterName;j["airName"]=c.airName;j["waterEnabled"]=c.waterEnabled;j["airEnabled"]=c.airEnabled;j["epoch"]=validTime(now)?(long)now:0;j["day"]=validTime(now)?dayKey(now):"";j["source"]=s.source;j["rtc"]=s.rtc;j["sd"]=s.sd;j["sht"]=s.sht;j["humidityEnabled"]=c.humidity;j["pending"]=s.pending;j["lost"]=s.lost;j["boots"]=s.restarts;j["uptime"]=millis()/1000;j["lastSaved"]=s.lastSaved;j["heap"]=ESP.getFreeHeap();j["flash"]=ESP.getFlashChipSize();j["psram"]=ESP.getPsramSize();j["apIP"]=WiFi.softAPIP().toString();j["staIP"]=WiFi.localIP().toString();j["mqtt"]=mqtt.connected();bool fresh=s.lastSample&&uint32_t(millis()-s.lastSample)<uint32_t(c.measure+15)*1000;j["fresh"]=fresh;j["wifiConnected"]=WiFi.status()==WL_CONNECTED;j["wifiChannel"]=WiFi.channel();if(WiFi.status()==WL_CONNECTED)j["wifiRssi"]=WiFi.RSSI();else j["wifiRssi"]=nullptr;StorageDiag sd=sdDiagnostic();if(sd.ready&&sd.totalBytes>0&&sd.usedBytes<=sd.totalBytes){j["sdTotalBytes"]=sd.totalBytes;j["sdFreeBytes"]=sd.totalBytes-sd.usedBytes;}else{j["sdTotalBytes"]=nullptr;j["sdFreeBytes"]=nullptr;}
+void status(){if(!auth())return;Config c=getCfg();State s=getState();time_t now=time(nullptr);DynamicJsonDocument d(4096);JsonObject j=d.to<JsonObject>();j["version"]=VERSION;j["name"]=c.name;j["waterName"]=c.waterName;j["airName"]=c.airName;j["waterEnabled"]=c.waterEnabled;j["airEnabled"]=c.airEnabled;j["epoch"]=validTime(now)?(long)now:0;j["day"]=validTime(now)?dayKey(now):"";j["source"]=s.source;j["rtc"]=s.rtc;j["sd"]=s.sd;j["sht"]=s.sht;j["humidityEnabled"]=c.humidity;j["pending"]=s.pending;j["lost"]=s.lost;j["boots"]=s.restarts;j["uptime"]=millis()/1000;j["lastSaved"]=s.lastSaved;j["heap"]=ESP.getFreeHeap();j["flash"]=ESP.getFlashChipSize();j["psram"]=ESP.getPsramSize();j["apIP"]=WiFi.softAPIP().toString();j["staIP"]=WiFi.localIP().toString();j["mqtt"]=mqtt.connected();bool fresh=s.lastSample&&uint32_t(millis()-s.lastSample)<uint32_t(c.measure+15)*1000;j["fresh"]=fresh;j["networkPaused"]=networkPaused();j["wifiConnected"]=WiFi.status()==WL_CONNECTED;j["wifiChannel"]=WiFi.channel();if(WiFi.status()==WL_CONNECTED)j["wifiRssi"]=WiFi.RSSI();else j["wifiRssi"]=nullptr;StorageDiag sd=sdDiagnostic();if(sd.ready&&sd.totalBytes>0&&sd.usedBytes<=sd.totalBytes){j["sdTotalBytes"]=sd.totalBytes;j["sdFreeBytes"]=sd.totalBytes-sd.usedBytes;}else{j["sdTotalBytes"]=nullptr;j["sdFreeBytes"]=nullptr;}
  colorJson(j,c);j["dashboard"]=c.dashboard;j["statistics"]=c.statistics;j["displayOrder"]=c.displayOrder;
  j["inside"]=c.inside;j["outside"]=c.outside;j["dhtIn"]=c.dhtIn;j["dhtOut"]=c.dhtOut;
  JsonArray draw=j.createNestedArray("dhtRaw");for(float x:s.dhtRaw){if(fresh&&isfinite(x))draw.add(x);else draw.add(nullptr);}
@@ -337,7 +352,7 @@ void fileList(){
  }
  web.sendContent("]");web.sendContent("");
 }
-void download(){if(!auth())return;String name=web.arg("date");bool events=name=="events";bool swaps=name=="replacements",changes=swaps||name=="calibration-history";if(!events&&!changes&&!dayStart(name)){error(400,"Ungültiges Datum");return;}if(!getState().sd){error(503,"SD nicht verfügbar");return;}String path=swaps?"/replacements.csv":changes?"/calibration-history.csv":events?"/events.log":web.arg("calibration")=="1"?calibrationPath(name):web.arg("extra")=="1"?extraPath(name):rawPath(name);size_t size=0;uint32_t generation=0;{Lock g(sdMu);generation=storage.generation();File f=storageFS().open(path);if(f){size=f.size();f.close();}}if(!size){error(404,"Keine Datei");return;}web.sendHeader("Content-Disposition","attachment; filename=\""+name+(changes?".csv":events?".log":web.arg("calibration")=="1"?"-calibration.csv":web.arg("extra")=="1"?"-extra.csv":".csv")+"\"");web.setContentLength(size);web.send(200,events?"text/plain":"text/csv","");size_t pos=0;uint8_t buf[2048];WiFiClient client=web.client();client.setTimeout(2);while(pos<size&&client.connected()){size_t got=0;{Lock g(sdMu);if(generation!=storage.generation())break;File f=storageFS().open(path);if(f&&f.seek(pos)){int k=f.read(buf,std::min(sizeof buf,size-pos));if(k>0)got=k;}f.close();}if(!got||client.write(buf,got)!=got)break;pos+=got;delay(1);}}
+void download(){if(!auth())return;String name=web.arg("date");bool events=name=="events";bool swaps=name=="replacements",changes=swaps||name=="calibration-history";if(!events&&!changes&&!dayStart(name)){error(400,"Ungültiges Datum");return;}if(!getState().sd){error(503,"SD nicht verfügbar");return;}String path=swaps?"/replacements.csv":changes?"/calibration-history.csv":events?"/events.log":web.arg("segments")=="1"?"/segments-"+name+".csv":web.arg("calibration")=="1"?calibrationPath(name):web.arg("extra")=="1"?extraPath(name):rawPath(name);size_t size=0;uint32_t generation=0;{Lock g(sdMu);generation=storage.generation();File f=storageFS().open(path);if(f){size=f.size();f.close();}}if(!size){error(404,"Keine Datei");return;}web.sendHeader("Content-Disposition","attachment; filename=\""+name+(changes?".csv":events?".log":web.arg("segments")=="1"?"-segments.csv":web.arg("calibration")=="1"?"-calibration.csv":web.arg("extra")=="1"?"-extra.csv":".csv")+"\"");web.setContentLength(size);web.send(200,events?"text/plain":"text/csv","");size_t pos=0;uint8_t buf[2048];WiFiClient client=web.client();client.setTimeout(2);while(pos<size&&client.connected()){size_t got=0;{Lock g(sdMu);if(generation!=storage.generation())break;File f=storageFS().open(path);if(f&&f.seek(pos)){int k=f.read(buf,std::min(sizeof buf,size-pos));if(k>0)got=k;}f.close();}if(!got||client.write(buf,got)!=got)break;pos+=got;delay(1);}}
 void configGet(){if(!auth())return;DynamicJsonDocument d(8192);configJson(d.to<JsonObject>(),getCfg(),false);jsonResponse(d);}
 extern bool discover;
 String boundRom(const Config& c,int i){
@@ -347,7 +362,7 @@ String boundRom(const Config& c,int i){
 }
 namespace wifiTrial { static bool pending(); static void disable(); }
 void configPost(){if(!auth())return;
- if(wifiTrial::pending()){error(409,"WLAN-Prüfung läuft");return;}
+ if(networkPaused()||wifiTrial::pending()){error(409,"WLAN-Prüfung oder Update läuft");return;}
  if(!web.hasHeader("Content-Type")||!web.header("Content-Type").startsWith("application/json")){error(415,"JSON erforderlich");return;}
  if(web.arg("plain").isEmpty()){error(400,"JSON erforderlich");return;}if(web.arg("plain").length()>8192){error(413,"Zu groß");return;}DynamicJsonDocument d(8192);if(deserializeJson(d,web.arg("plain"))||!d.is<JsonObject>()){error(400,"Ungültiges JSON");return;}Config old=getCfg(),c=old;if(!updateConfig(d.as<JsonObjectConst>(),c)){error(400,"Einstellungen außerhalb des zulässigen Bereichs");return;}if(c.dhtGenIn!=old.dhtGenIn||c.dhtGenOut!=old.dhtGenOut){error(409,"Wechselnummer nur durch Fühlertausch ändern");return;}if(c.ssid!=old.ssid||c.wifiPass!=old.wifiPass||(old.mode=="ap"&&c.mode!="ap")){
   error(409,"Zuerst WLAN-Verbindung prüfen");return;
@@ -355,6 +370,7 @@ void configPost(){if(!auth())return;
  bool reboot=c.dhtIn!=old.dhtIn||c.dhtOut!=old.dhtOut||c.haControl!=old.haControl||c.name!=old.name||c.apPass!=old.apPass||c.adminPass!=old.adminPass||c.ntp!=old.ntp||c.ota!=old.ota||c.mqtt!=old.mqtt||c.broker!=old.broker||c.port!=old.port||c.mqttUser!=old.mqttUser||c.mqttPass!=old.mqttPass||c.topic!=old.topic;bool hardware=c.sdMode!=old.sdMode||c.sdProfile!=old.sdProfile||c.sdMHz!=old.sdMHz||c.spiClk!=old.spiClk||c.spiMiso!=old.spiMiso||c.spiMosi!=old.spiMosi||c.spiCs!=old.spiCs;
 
  
+ if(checking&&reboot){error(409,"Neustart erst nach der Firmwareprüfung möglich");return;}
  if(hardware){bool busy;{Lock g(stateMu);busy=jobs.sdBusy||jobs.sdPending;}if(busy){error(409,"SD-Auftrag läuft; Hardwareeinstellungen danach speichern");return;}}
  // A stale settings form must never undo a recorded replacement.
  for(int i=0;i<8;i++){
@@ -364,7 +380,7 @@ void configPost(){if(!auth())return;
    error(409,"Adresse bereits vergeben");return;
   }
  }
- if(!saveConfig(c)){error(500,"Speichern fehlgeschlagen. Bitte Uhrzeit, freien Speicher und SD-Karte für die Kalibrierungshistorie prüfen.");return;}
+ if(!saveConfig(c)){error(500,"Speichern fehlgeschlagen. Während der Firmwareprüfung ist die Kalibrierung gesperrt. Uhrzeit und Speicher prüfen.");return;}
  discover=true;if(hardware&&!reboot){Lock g(stateMu);jobs.sdPending=1;jobs.sdBusy=true;jobs.sdId++;jobs.sdState="Konfiguration gespeichert; Neuinitialisierung wartet";}web.send(200,"application/json",reboot?"{\"restart\":true}":"{\"restart\":false}");if(c.mode=="ap"&&old.mode!="ap")wifiTrial::disable();if(reboot){restartRequested=true;restartAt=millis()+2000;}}
 // DHT22 has no readable unique serial number. Register a physical replacement
 // explicitly with an optimistic generation check. Names and CSV slots stay stable.
@@ -454,9 +470,10 @@ void liveData(){
  web.send(200,"text/plain; charset=utf-8",out);
 }
 #include "wifi_trial.h"
-void setup(){startTrial();logMutex=xSemaphoreCreateMutex();Serial.begin(115200);delay(300);stateMu=xSemaphoreCreateMutex();sdMu=xSemaphoreCreateMutex();esp_task_wdt_init(30,true);storage.onChange(storageChanged);loadConfig();setenv("TZ",TZ,1);tzset();Serial.printf("ThermoLogger %s flash=%u psram=%u\n",VERSION,ESP.getFlashChipSize(),ESP.getPsramSize());WiFi.persistent(false);WiFi.mode(cfg.mode=="ap"?WIFI_AP:WIFI_AP_STA);startAP(cfg);WiFi.setSleep(false);WiFi.setAutoReconnect(false);wifiTrial::proof=savedWifiProof;if(cfg.mode!="ap"&&cfg.ssid.length())WiFi.begin(cfg.ssid.c_str(),cfg.wifiPass.c_str());if(cfg.ntp&&cfg.mode!="ap"){sntp_set_time_sync_notification_cb(ntpCB);configTzTime(TZ,"pool.ntp.org","time.cloudflare.com");}mqtt.setCallback(haCommand);mqtt.setSocketTimeout(2);mqtt.setBufferSize(2048);registerPortal();web.on("/api/wifi",HTTP_GET,wifiTrial::get);web.on("/api/wifi",HTTP_POST,wifiTrial::post);web.on("/api/live",HTTP_GET,liveData);web.on("/healthz",HTTP_GET,[]{web.send(200,"text/plain","ok");});web.on("/admin",HTTP_GET,[]{if(!portalRedirect()&&auth()){web.sendHeader("Cache-Control","no-store, max-age=0");web.send_P(200,"text/html; charset=utf-8",WEB_UI);}});web.on("/api/status",HTTP_GET,status);web.on("/api/restart",HTTP_POST,[]{if(!auth())return;if(web.header("X-Thermo")!="restart"){error(400,"Bestätigung erforderlich");return;}bool busy;{Lock g(stateMu);busy=jobs.sdBusy||jobs.sdPending||jobs.ledBusy;}if(wifiTrial::pending()||trial||update.active||restartRequested||busy){error(409,"Neustart derzeit nicht möglich");return;}web.send(202,"application/json","{\"restart\":true}");restartRequested=true;restartAt=millis()+2000;});web.on("/api/ota/readiness",HTTP_GET,otaReadinessGet);web.on("/api/ota/upload",HTTP_POST,otaWebUploadResult,otaWebUpload);journal::routes();web.on("/api/history",HTTP_GET,history);web.on("/api/day",HTTP_GET,report);web.on("/api/files",HTTP_GET,fileList);web.on("/api/download",HTTP_GET,download);web.on("/api/config",HTTP_GET,configGet);web.on("/api/config",HTTP_POST,configPost);web.on("/api/curves",HTTP_GET,curvesGet);web.on("/api/curves",HTTP_POST,curvesPost);web.on("/api/time",HTTP_POST,timePost);web.on("/api/rtc",HTTP_GET,rtcGet);web.on("/api/rtc/test",HTTP_POST,rtcTestPost);web.on("/api/sensors",HTTP_GET,sensorsGet);web.on("/api/sensors/replace",HTTP_POST,replaceSensor);web.on("/api/dht-replace",HTTP_POST,dhtReplace);web.on("/api/sensors/scan",HTTP_POST,sensorsScanPost);web.on("/api/hardware",HTTP_GET,hardwareGet);web.on("/api/sd/reinit",HTTP_POST,[]{requestSD(1);});web.on("/api/sd/test",HTTP_POST,[]{requestSD(2);});web.on("/api/led/test",HTTP_POST,ledTestPost);web.onNotFound([](){if(!portalRedirect())error(404,"Nicht gefunden");});const char* headers[]={"X-Thermo","X-SHA256","Content-Type"};web.collectHeaders(headers,3);web.on("/api/ota/confirm",HTTP_POST,confirmTrial);web.begin();xTaskCreate(monitorHTTP,"httpcheck",5120,nullptr,1,nullptr);journal::start();xTaskCreatePinnedToCore(loggerTask,"logger",16384,nullptr,2,nullptr,1);xTaskCreatePinnedToCore(modelTask,"model",8192,nullptr,1,nullptr,0);}
-void loop(){pollPortal();serviceLocalName();handleWeb();static uint32_t lastCalFlush=0;if(!trial&&!update.active&&!restartRequested&&millis()-lastCalFlush>=5000){lastCalFlush=millis();flushCalibration();}serviceTrial();if(restartRequested){
+#include "feed_runtime.h"
+void setup(){startTrial();logMutex=xSemaphoreCreateMutex();Serial.begin(115200);delay(300);stateMu=xSemaphoreCreateMutex();sdMu=xSemaphoreCreateMutex();esp_task_wdt_init(30,true);storage.onChange(storageChanged);loadConfig();setenv("TZ",TZ,1);tzset();Serial.printf("ThermoLogger %s flash=%u psram=%u\n",VERSION,ESP.getFlashChipSize(),ESP.getPsramSize());WiFi.persistent(false);WiFi.mode(cfg.mode=="ap"?WIFI_AP:WIFI_AP_STA);startAP(cfg);WiFi.setSleep(false);WiFi.setAutoReconnect(false);wifiTrial::proof=savedWifiProof;if(cfg.mode!="ap"&&cfg.ssid.length())WiFi.begin(cfg.ssid.c_str(),cfg.wifiPass.c_str());if(cfg.ntp&&cfg.mode!="ap"){sntp_set_time_sync_notification_cb(ntpCB);configTzTime(TZ,"pool.ntp.org","time.cloudflare.com");}mqtt.setCallback(haCommand);mqtt.setSocketTimeout(2);mqtt.setBufferSize(2048);registerPortal();net183::routes();web.on("/api/wifi",HTTP_GET,wifiTrial::get);web.on("/api/wifi",HTTP_POST,wifiTrial::post);web.on("/api/live",HTTP_GET,liveData);web.on("/healthz",HTTP_GET,[]{web.send(200,"text/plain","ok");});web.on("/admin",HTTP_GET,[]{if(!portalRedirect()&&auth()){web.sendHeader("Cache-Control","no-store, max-age=0");web.send_P(200,"text/html; charset=utf-8",WEB_UI);}});web.on("/api/status",HTTP_GET,status);web.on("/api/restart",HTTP_POST,[]{if(!auth())return;if(web.header("X-Thermo")!="restart"){error(400,"Bestätigung erforderlich");return;}bool busy;{Lock g(stateMu);busy=jobs.sdBusy||jobs.sdPending||jobs.ledBusy;}if(wifiTrial::pending()||checking||networkPaused()||update.active||restartRequested||busy){error(409,"Neustart derzeit nicht möglich");return;}web.send(202,"application/json","{\"restart\":true}");restartRequested=true;restartAt=millis()+2000;});web.on("/api/ota/readiness",HTTP_GET,otaReadinessGet);web.on("/api/ota/upload",HTTP_POST,otaWebUploadResult,otaWebUpload);journal::routes();web.on("/api/history",HTTP_GET,history);web.on("/api/day",HTTP_GET,report);web.on("/api/files",HTTP_GET,fileList);web.on("/api/download",HTTP_GET,download);web.on("/api/config",HTTP_GET,configGet);web.on("/api/config",HTTP_POST,configPost);web.on("/api/curves",HTTP_GET,curvesGet);web.on("/api/curves",HTTP_POST,curvesPost);web.on("/api/time",HTTP_POST,timePost);web.on("/api/rtc",HTTP_GET,rtcGet);web.on("/api/rtc/test",HTTP_POST,rtcTestPost);web.on("/api/sensors",HTTP_GET,sensorsGet);web.on("/api/sensors/replace",HTTP_POST,replaceSensor);web.on("/api/dht-replace",HTTP_POST,dhtReplace);web.on("/api/sensors/scan",HTTP_POST,sensorsScanPost);web.on("/api/hardware",HTTP_GET,hardwareGet);web.on("/api/sd/reinit",HTTP_POST,[]{requestSD(1);});web.on("/api/sd/test",HTTP_POST,[]{requestSD(2);});web.on("/api/led/test",HTTP_POST,ledTestPost);web.onNotFound([](){if(!portalRedirect())error(404,"Nicht gefunden");});const char* headers[]={"X-Thermo","X-SHA256","Content-Type"};web.collectHeaders(headers,3);web.on("/api/ota/confirm",HTTP_POST,confirmTrial);feeds::init();web.begin();xTaskCreate(monitorHTTP,"httpcheck",5120,nullptr,1,nullptr);journal::start();xTaskCreatePinnedToCore(loggerTask,"logger",16384,nullptr,2,nullptr,1);xTaskCreatePinnedToCore(modelTask,"model",8192,nullptr,1,nullptr,0);}
+void loop(){pollPortal();kiosk::sample();serviceLocalName();handleWeb();net183::service();static uint32_t lastCalFlush=0;if(!trial&&!update.active&&!restartRequested&&millis()-lastCalFlush>=5000){lastCalFlush=millis();flushCalibration();}serviceTrial();if(restartRequested){
  journal::drain=true;
  int32_t overdue=int32_t(millis()-restartAt);
  if(overdue>=0&&(!journal::queued()||overdue>=3000))ESP.restart();
-}wifiTrial::service(getCfg());if(!trial&&!restartRequested&&!wifiTrial::pending())serviceMqtt(getCfg());delay(5);}
+}if(!networkPaused()&&!net183::scanning)wifiTrial::service(getCfg());if(!networkPaused()&&!trial&&!restartRequested&&!wifiTrial::pending())serviceMqtt(getCfg());delay(5);}

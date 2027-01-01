@@ -5,6 +5,8 @@ import subprocess
 src=(Path(__file__).resolve().parents[1]/'include/ota_runtime.h').read_text()
 sim=r'''
 #include <cassert>
+bool networkPaused(){return true;}
+namespace net183 {int started=0;bool expired(int,int,bool){return false;}bool backup(){return true;}void record(const char*){}}
 #include <cstdio>
 #include <string>
 #include <cstring>

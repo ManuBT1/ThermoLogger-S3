@@ -1,7 +1,7 @@
-"""Compile the production journal against a fault-injectable memory filesystem."""
+"""Regression of the legacy 1.8.2 journal against a fault-injectable memory filesystem."""
 from pathlib import Path
 import subprocess,tempfile
-src=Path('include/archive_runtime.h').read_text()
+src=Path('tests/legacy182_fixture.h').read_text()+'void worker('
 body=src[src.index('// Every committed'):src.index('void worker(')]
 stub=r'''
 #include "archive_core.h"
@@ -77,5 +77,38 @@ int main(){
 with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/'test.cpp'
     path.write_text(stub+body+test)
+    subprocess.run(['g++','-std=c++11','-Wall','-Werror','-Iinclude',str(path),'-o',tmp+'/test'],check=True)
+    subprocess.run([tmp+'/test'],check=True)
+
+# Exercise the active annual writer with exactly the same memory-only filesystem.
+runtime=Path('include/archive_runtime.h').read_text()
+writer=runtime[runtime.index('template<class T> bool get'):runtime.index('void worker(void*);')]
+writer+=runtime[runtime.index('bool headerOK('):runtime.index('void scanStep(')]
+stubs=stub.replace('"archive_core.h"','"annual183.h"').replace(' bool exists(', ' bool mkdir(String){return true;}\n bool exists(')
+stubs+='String annualPath(int year){return std::to_string(year);}\n'
+test183=r'''
+}
+using namespace journal;
+int main(){
+ Annual rows[2]={};
+ for(int i=0;i<2;i++){
+  rows[i].t=1800000000+300*i;rows[i].crc=checksum(rows[i]);
+ }
+ assert(appendAnnual(rows,2,2027));
+ auto& b=fs.files["2027"];
+ assert(b.size()==sizeof(Header)+2*sizeof(Annual));
+ assert(appendAnnual(rows,2,2027)); // retry a verified write
+ b.resize(sizeof(Header)+sizeof(Annual)+19);
+ assert(appendAnnual(rows,2,2027)); // recover torn tail
+ assert(b.size()==sizeof(Header)+2*sizeof(Annual));
+ b[2]^=1;auto saved=b;
+ assert(!appendAnnual(rows,2,2027)&&saved==b);
+ b[2]^=1;b.back()^=1;saved=b;
+ assert(!appendAnnual(rows,2,2027)&&saved==b);
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    path=Path(tmp)/'test.cpp'
+    path.write_text(stubs+writer+test183)
     subprocess.run(['g++','-std=c++11','-Wall','-Werror','-Iinclude',str(path),'-o',tmp+'/test'],check=True)
     subprocess.run([tmp+'/test'],check=True)

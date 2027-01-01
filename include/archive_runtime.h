@@ -1,5 +1,6 @@
 #pragma once
-#include "archive_core.h"
+#include "annual183.h"
+#include <esp_heap_caps.h>
 #include <atomic>
 namespace journal {
 QueueHandle_t inbox=nullptr;
@@ -10,7 +11,7 @@ std::atomic<uint32_t> lost{0},errors{0},usedPct{0};
 std::atomic<bool> paused{true},cleanup{false},reading{false};
 void capture(const Config& c,time_t now,float w,float a,float rh,float rawH,const float* ch,const float* dht,const float* ds){
  if(!validTime(now))return;
- flushSeconds=c.interval<5?60*c.interval:300;
+
  Sample s={};s.t=now;s.step=c.measure;
  s.enabled=(c.waterEnabled?1:0)|(c.airEnabled?2:0)|(c.humidity?4:0)|(c.airEnabled&&c.humidity?8:0);
  s.value[0]=w;s.value[1]=a;s.value[2]=rh;s.value[3]=therm::dew(a,rh);
@@ -29,210 +30,212 @@ void capture(const Config& c,time_t now,float w,float a,float rh,float rawH,cons
 }
 String path(const String& d,char kind){return "/arc1/"+d+"."+String(kind);}
 int dateNum(String d){d.replace("-","");return d.toInt();}
-// Every committed record is checked after close. A torn tail is overwritten in place.
-template<class T> bool put(const String& p,size_t index,T& r){
- r.crc=checksum(r);
- auto& fs=storageFS();
- File f=fs.open(p,fs.exists(p)?"r+":"w+");
- size_t pos=index*sizeof(T);
- if(!f||f.size()<pos||f.size()>pos+sizeof(T)||!f.seek(pos))return false;
- if(f.write((uint8_t*)&r,sizeof r)!=sizeof r)return false;
- f.close();f=fs.open(p,FILE_READ);T v;
- return f&&f.seek(pos)&&f.read((uint8_t*)&v,sizeof v)==sizeof v&&!memcmp(&r,&v,sizeof r);
-}
 template<class T> bool get(File& f,T& r){
  return f.read((uint8_t*)&r,sizeof r)==sizeof r&&valid(r);
 }
-struct Writer {
- String day;size_t rows=0;uint32_t last=0;
- bool append(Sample& s){return appendBatch(&s,1);}
- // Replay a verified prefix after a short write. Never replace an unrelated row.
- bool appendBatch(Sample* batch,size_t count){
-  if(!count)return true;
-  Sample& s=batch[0];
-  String d=dayKey(s.t),p=path(d,'r');
-  if(day!=d){
-   if(storageFS().exists(path(d,'d')))return false;
-   File f=storageFS().open(p,FILE_READ);rows=f?f.size()/sizeof s:0;last=0;
-   if(rows){Sample prev;if(!f.seek((rows-1)*sizeof s)||!get(f,prev))return false;last=prev.t;}
-   day=d;
+void worker(void*);
+Annual *ring=nullptr;
+Annual fallback[2],recent={};
+unsigned capacity=2;
+std::atomic<uint32_t> overflow{0},scanYear{0},scanBad{0},scanGaps{0},scanDup{0},scanTorn{0},probeUs{0};
+uint32_t onlineTime[2]={};float onlineReading[2]={};
+void insertOnline(uint32_t t,float air,float water){
+ Lock guard(stateMu);
+ float v[]={air,water};
+ for(int i=0;i<2;i++)if(t>onlineTime[i]&&isfinite(v[i])){onlineTime[i]=t;onlineReading[i]=v[i];}
+}
+bool latest(int slot,float& value,uint32_t& epoch){
+ Lock guard(stateMu);
+ if(slot<0||slot>=Slots||!recent.fields[slot].count)return false;
+ value=recent.fields[slot].mean/1000.f;epoch=recent.t;return true;
+}
+String annualPath(int year){return "/annual/"+String(year)+".bin";}
+bool headerOK(File& f,int y){
+ Header actual,h=header(y);
+ return f&&get(f,actual)&&!memcmp(&actual,&h,sizeof h);
+}
+// Caller holds sdMu. Reopen after close and verify every byte, including replayed rows.
+bool appendAnnual(Annual* rows,unsigned count,int year){
+ auto& fs=storageFS();String path=annualPath(year);
+ if(!fs.exists("/annual")&&!fs.mkdir("/annual"))return false;
+ bool exists=fs.exists(path);
+ File f=fs.open(path,exists?"r+":"w+");
+ if(!f)return false;
+ if(!exists){
+  Header h=header(year);
+  if(f.write((uint8_t*)&h,sizeof h)!=sizeof h)return false;
+ }else if(!headerOK(f,year))return false;
+ const size_t n=exists?(f.size()-sizeof(Header))/sizeof(Annual):0;
+ size_t pos=sizeof(Header)+n*sizeof(Annual);
+ unsigned skip=0;
+ if(n){
+  Annual last;
+  if(!f.seek(pos-sizeof last)||!get(f,last))return false;
+  while(skip<count&&rows[skip].t<=last.t)++skip;
+  if(skip>n)return false;
+  for(unsigned i=0;i<skip;i++){
+   if(!f.seek(pos-(skip-i)*sizeof last)||!get(f,last)||memcmp(&last,rows+i,sizeof last))return false;
   }
-  size_t skip=0;
-  for(size_t i=0;i<count;i++){
-   if(dayKey(batch[i].t)!=d||(i&&batch[i].t<=batch[i-1].t))return false;
-   batch[i].crc=checksum(batch[i]);
-   if(batch[i].t<=last)++skip;
-  }
-  if(skip>rows)return false;
-  auto& fs=storageFS();
-  File f=fs.open(p,fs.exists(p)?"r+":"w+");
-  if(!f||f.size()<rows*sizeof s||f.size()>=(rows+1)*sizeof s)return false;
-  if(skip){
-   if(!f.seek((rows-skip)*sizeof s))return false;
-   for(size_t i=0;i<skip;i++){
-    Sample v;if(!get(f,v)||memcmp(&v,batch+i,sizeof v))return false;
+ }
+ if(skip<count){
+  size_t bytes=(count-skip)*sizeof(Annual);
+  if(!f.seek(pos)||f.write((uint8_t*)(rows+skip),bytes)!=bytes)return false;
+ }
+ f.close();f=fs.open(path,FILE_READ);
+ if(!headerOK(f,year)||!f.seek(pos-skip*sizeof(Annual)))return false;
+ for(unsigned i=0;i<count;i++){
+  Annual verify;
+  if(!get(f,verify)||memcmp(&verify,rows+i,sizeof verify))return false;
+ }
+ return true;
+}
+void scanStep(){
+ static AnnualScan scan={};static size_t pos=0,end=0;static uint32_t generation=0;
+ unsigned y=scanYear.load();
+ if(!y)return;
+ if(y==1){
+  scan={};pos=0;generation=storage.generation();
+  uint32_t start=micros();bool ok=storage.test();
+  probeUs=micros()-start;
+  if(!ok){scanBad=1;scanYear=0;return;}
+  scanYear=2024;return;
+ }
+ if(generation!=storage.generation()){++scanBad;scanYear=0;pos=0;return;}
+ String p=annualPath(y);
+ auto& fs=storageFS();
+ if(fs.exists(p)){
+  File f=fs.open(p,FILE_READ);
+  if(!headerOK(f,y))++scan.bad;
+  else{
+   if(!pos){
+    end=f.size();pos=sizeof(Header);
+    if((end-pos)%sizeof(Annual))++scan.incomplete;
+   }
+   if(!f.seek(pos))++scan.bad;
+   else{
+    for(int i=0;i<32&&pos+sizeof(Annual)<=end;i++){
+     Annual r;
+     if(f.read((uint8_t*)&r,sizeof r)!=sizeof r){++scan.bad;pos=end;break;}
+     scan.inspect(r);pos+=sizeof r;
+    }
+    if(pos+sizeof(Annual)<=end)return;
    }
   }
-  if(skip==count)return true;
-  size_t bytes=(count-skip)*sizeof s;
-  if(!f.seek(rows*sizeof s))return false;
-  day="";
-  if(f.write(reinterpret_cast<uint8_t*>(batch+skip),bytes)!=bytes)return false;
-  f.close();f=fs.open(p,FILE_READ);
-  if(!f||!f.seek(rows*sizeof s))return false;
-  for(size_t i=skip;i<count;i++){
-   Sample v;if(!get(f,v)||memcmp(&v,batch+i,sizeof v))return false;
-  }
-  day=d;rows+=count-skip;last=batch[count-1].t;return true;
  }
-};
-// Incremental replay. A ten-minute record commits its raw cursor and rolling checksum.
-struct Fold {
- String day;Block bucket={},daily={};uint32_t pos=0,chain=0,blocks=0,tenHash=0,last=0;
- bool commit(){
-  if(!bucket.count)return true;
-  bucket.source=pos;bucket.chain=chain;
-  if(!put(path(day,'t'),blocks,bucket))return false;
-  tenHash=hash(&bucket,sizeof bucket,tenHash);daily.merge(bucket);++blocks;bucket={};return true;
+ pos=0;scan.last=0;scanBad=scan.bad;scanTorn=scan.incomplete;scanGaps=scan.gaps;scanDup=scan.duplicates;
+ scanYear=y<2037?y+1:0;
+}
+String action183;
+struct Retention {
+ unsigned year=0,current=0;uint32_t generation=0;size_t pos=0,end=0;
+ AnnualScan scan={};uint32_t tick=0;
+ bool latched=false;
+ void finish(String reason){
+  action183=String((long)time(nullptr))+" · Jahr "+String(year)+" · "+String(end)+" B · "+reason;
+  year=0;latched=true;
  }
- bool openDay(const String& d){
-  *this=Fold();day=d;
-  File f=storageFS().open(path(d,'t'),FILE_READ);
-  while(f&&f.available()>=int(sizeof(Block))){
-   Block b;if(!get(f,b)||b.source!=pos+b.count||dayKey(b.t)!=d||b.t<=last)return false;
-   pos=b.source;chain=b.chain;last=b.t+599;daily.merge(b);++blocks;tenHash=hash(&b,sizeof b,tenHash);
+ void step(time_t now){
+  if(!cleanup.load()||reading.load()||scanYear.load()||networkPaused())return;
+  if(!year&&tick&&millis()-tick<60000)return;
+  auto d=sdDiagnostic();auto& fs=storageFS();
+  if(!d.ready||!d.readWriteOK||!d.totalBytes||d.usedBytes>d.totalBytes)return;
+  unsigned today=dayKey(now).substring(0,4).toInt();
+  if(!year){
+   tick=millis();
+   if(d.usedBytes<d.totalBytes-d.totalBytes/10){
+    if(latched&&d.usedBytes<d.totalBytes*89/100&&prefs.putBool("annualLatch",false))latched=false;
+    return;
+   }
+   if(latched)return;
+   if(getState().source!="NTP"){action183="Zeit nicht per NTP bestätigt · Löschung gesperrt";return;}
+   generation=storage.generation();current=today;end=0;pos=sizeof(Header);scan={};
+   for(unsigned y=2024;y<today;y++)if(fs.exists(annualPath(y))){year=y;break;}
+   if(!year){finish("Kein abgeschlossenes Loggerjahr verfügbar");return;}
   }
-  return true;
- }
- bool run(time_t now){
-  File f=storageFS().open(path(day,'r'),FILE_READ);
-  if(!f||pos*sizeof(Sample)>f.size()||!f.seek(pos*sizeof(Sample)))return false;
-  for(int i=0;i<32&&f.available()>=int(sizeof(Sample));i++){
-   Sample s;if(!get(f,s)||s.t<=last||dayKey(s.t)!=day)return false;
-   if(bucket.count&&s.t>=bucket.t+600&&!commit())return false;
-   bucket.add(s);chain=hash(&s,sizeof s,chain);++pos;last=s.t;
+  if(generation!=storage.generation()||current!=today||getState().source!="NTP"){finish("Medium oder Zeit geändert");return;}
+  String p=annualPath(year);
+  File f=fs.open(p,FILE_READ);
+  if(!headerOK(f,year)){finish("Fremde oder ungültige Datei geschützt");return;}
+  if(!end)end=f.size();
+  if(end<=sizeof(Header)||f.size()!=end||(end-sizeof(Header))%sizeof(Annual)||!f.seek(pos)){finish("Unvollständig oder verändert");return;}
+  for(int i=0;i<32&&pos<end;i++){
+   Annual a;
+   if(!get(f,a)||dayKey(a.t).substring(0,4).toInt()!=int(year)){finish("Prüfung fehlgeschlagen");return;}
+   scan.inspect(a);pos+=sizeof a;
   }
-  if(f.available()>=int(sizeof(Sample)))return true;
-  if(day<dayKey(now)){
-   if(f.available()||!commit()||!daily.count)return false;
-   daily.t=dayStart(day);daily.source=blocks;daily.chain=tenHash;
-   if(!put(path(day,'d'),0,daily))return false;
-   day="";
-  }
-  return true;
- }
-};
-// Verify the complete source in bounded chunks before expiring either tier.
-struct Verify {
- String day;uint32_t pos=0,chain=0;bool raw=false;
- bool run(int today){
-  auto& fs=storageFS();String p=path(day,raw?'r':'t');
-  File f=fs.open(p,FILE_READ);size_t size=raw?sizeof(Sample):sizeof(Block);
-  if(!f||!f.size()||f.size()%size||!f.seek(pos*size))return false;
-  for(int i=0;i<32&&f.available();i++){
-   if(raw){Sample s;if(!get(f,s))return false;chain=hash(&s,sizeof s,chain);}
-   else{Block b;if(!get(f,b))return false;chain=hash(&b,sizeof b,chain);}
-   ++pos;
-  }
-  if(f.available())return true;
+  if(pos<end)return;
   f.close();
-  File summary=fs.open(path(day,'d'),FILE_READ);Block d;
-  if(!summary||!get(summary,d)||summary.available()||dayKey(d.t)!=day)return false;
-  if(raw){
-   File ten=fs.open(path(day,'t'),FILE_READ);Block b={};uint32_t h=0,n=0;
-   if(!ten)return false;
-   while(ten.available()){if(!get(ten,b)||++n>150)return false;h=hash(&b,sizeof b,h);}
-   if(n!=d.source||h!=d.chain||pos!=b.source||chain!=b.chain||pos!=d.count)return false;
-  }else if(pos!=d.source||chain!=d.chain||fs.exists(path(day,'r')))return false;
-  if(cleanup&&!reading&&expired(dateNum(day),today,raw?2:10)&&!fs.remove(p))return false;
-  day="";return true;
+  bool mmc=d.mode=="sdmmc";
+  uint64_t total=mmc?SD_MMC.totalBytes():SD.totalBytes(),used=mmc?SD_MMC.usedBytes():SD.usedBytes();
+  if(!candidate183(year,current,used,total,total==d.totalBytes&&!scan.bad&&!scan.duplicates)||!cleanup.load()||reading.load()||networkPaused()||!prefs.putBool("annualLatch",true)){
+   finish("Keine sichere Freigabe");return;
+  }
+  if(!fs.remove(p)){finish("Löschen fehlgeschlagen");return;}
+  uint64_t after=mmc?SD_MMC.usedBytes():SD.usedBytes();
+  usedPct=after*100/total;
+  finish(after<used?"Gelöscht · neu geprüft "+String(usedPct.load())+" %":"Entfernt · Belegung prüfen");
  }
 };
 void worker(void*){
- static Writer writer;static Fold live,old;static Verify verify;
- // Allocate once. On small heaps fall back to verified single-record writes.
- Sample single;
- Sample* batch=static_cast<Sample*>(malloc(60*sizeof(Sample)));
- const unsigned capacity=batch?60:1;
- if(!batch)batch=&single;
- unsigned count=0;uint32_t first=0,retry=0;
- uint32_t generation=~0u,checked=0,scan=0;time_t cursor=VALID_EPOCH;
+ Retention retention;retention.latched=prefs.getBool("annualLatch",false);
+ unsigned head=0,count=0;
+ Bucket bucket={};uint32_t retry=0;
  for(;;){
   vTaskDelay(pdMS_TO_TICKS(40));
-  time_t now=time(nullptr);
-  Sample next;
-  while(count<capacity&&xQueuePeek(inbox,&next,0)==pdTRUE){
-   if(count&&dayKey(batch[0].t)!=dayKey(next.t))break;
-   xQueueReceive(inbox,&next,0);
-   if(count&&next.t<=batch[count-1].t){++lost;continue;}
-   if(!count)first=millis();
-   batch[count++]=next;buffered=count;
+  Sample s;
+  while(xQueueReceive(inbox,&s,0)==pdTRUE){
+   if(s.t<bucket.t){++lost;continue;}
+   if(bucket.t&&s.t>=bucket.t+300){
+    {
+     Lock guard(stateMu);
+     for(int i=0;i<2;i++)if(onlineTime[i]>=bucket.t&&onlineTime[i]<bucket.t+300){
+      bucket.enabled|=1u<<(N+i);bucket.stats[N+i].add(onlineReading[i]);
+     }
+    }
+    if(count==capacity){head=(head+1)%capacity;--count;++overflow;++lost;}
+    Annual& out=ring[(head+count)%capacity];out=bucket.finish();
+    {Lock g(stateMu);recent=out;}
+    buffered=++count;bucket={};
+   }
+   bucket.add(s);
   }
-  if(!validTime(now)||!getState().sd){paused=true;continue;}
+  time_t now=time(nullptr);
+  if(!validTime(now)||!getState().sd){
+   paused=true;if(scanYear.load()){++scanBad;scanYear=0;}continue;
+  }
+  static uint32_t checked=0;
+  if(!checked||millis()-checked>=10000||paused.load()){
+   StorageDiag d=sdDiagnostic();
+   paused=!d.ready||!d.totalBytes||d.usedBytes>=d.totalBytes;
+   usedPct=d.totalBytes?d.usedBytes*100/d.totalBytes:0;checked=millis();
+  }
+  if(scanYear.load()&&!networkPaused()){Lock guard(sdMu);scanStep();}
+  if(cleanup.load()&&!networkPaused()){
+   String msg;
+   {Lock guard(sdMu);String before=action183;retention.step(now);if(before!=action183)msg=action183;}
+   if(msg.length())event("Jahresarchiv "+msg);
+  }
+  if(paused.load()||!count||(count<2&&!drain.load())||(retry&&millis()-retry<15000))continue;
+  Annual pair[]={ring[head],ring[(head+1)%capacity]};
+  int year=dayKey(pair[0].t).substring(0,4).toInt();
+  unsigned take=count>1&&dayKey(pair[1].t).substring(0,4).toInt()==year?2:1;
   Lock guard(sdMu);
   if(!getState().sd)continue;
-  auto& fs=storageFS();
-  if(generation!=storage.generation()){
-   writer=Writer();live=Fold();old=Fold();verify=Verify();cursor=VALID_EPOCH;
-   if(!fs.exists("/arc1")&&!fs.mkdir("/arc1")){paused=true;++errors;continue;}
-   generation=storage.generation();checked=0;
-  }
-  if(!checked||uint32_t(millis()-checked)>60000){
-   bool mmc=sdDiagnostic().mode=="sdmmc";
-   uint64_t total=mmc?SD_MMC.totalBytes():SD.totalBytes(),used=mmc?SD_MMC.usedBytes():SD.usedBytes();
-   paused=full(used,total);usedPct=total?used*100/total:100;checked=millis();
-  }
-  String today=dayKey(now);
-  if(!paused){
-   bool wrote=false;
-   if(count&&(drain.load()||count==capacity||dayKey(batch[0].t)!=today||
-     uint32_t(millis()-first)>=flushSeconds.load()*1000u)){
-    if(retry&&uint32_t(millis()-retry)<15000)continue;
-    if(!writer.appendBatch(batch,count)){
-     ++errors;retry=millis();
-     if(writer.day==dayKey(batch[0].t)&&writer.last>=batch[0].t){
-      // A backward clock correction can overlap existing records. Preserve newer rows.
-      unsigned stale=0;
-      while(stale<count&&batch[stale].t<=writer.last)++stale;
-      lost+=stale;count-=stale;buffered=count;
-      memmove(batch,batch+stale,count*sizeof(Sample));
-     }
-     continue;
-    }
-    wrote=true;retry=0;lastWrite=now;count=0;buffered=0;
-    if(uxQueueMessagesWaiting(inbox))continue;
-   }
-   if(live.day.length()&&live.day!=today){
-    if(!live.run(now)){++errors;live.day="";}
-   }else if(writer.day==today&&(wrote||!live.day.length())){
-    if((live.day.isEmpty()&&!live.openDay(today))||!live.run(now)){++errors;live.day="";}
-   }else if(live.day.length()&&live.last<writer.last){
-    if(!live.run(now)){++errors;live.day="";}
-   }
-   if(old.day.length()){if(!old.run(now)){++errors;old.day="";}continue;}
-  }
-  if(verify.day.length()){
-   if(!cleanup||reading)verify=Verify();
-   else if(!verify.run(dateNum(today))){++errors;verify=Verify();}
-   continue;
-  }
-  if(uint32_t(millis()-scan)<250)continue;
-  scan=millis();String d=dayKey(cursor);
-  if(d>=today){cursor=VALID_EPOCH;continue;}
-  cursor=nextDay(cursor);
-  if(d==live.day||(d==writer.day&&d==today))continue;
-  bool raw=fs.exists(path(d,'r'));
-  File check=fs.open(path(d,'d'),FILE_READ);
-  bool done=check&&check.size()==sizeof(Block);check.close();
-  if(!done){
-   if(raw&&!paused&&!old.openDay(d)){++errors;old.day="";}
-  }else if(cleanup&&!reading&&expired(dateNum(d),dateNum(today),raw?2:10)&&(raw||fs.exists(path(d,'t')))){
-   verify=Verify();verify.day=d;verify.raw=raw;
-  }
+  if(!appendAnnual(pair,take,year)){++errors;retry=millis();continue;}
+  head=(head+take)%capacity;count-=take;buffered=count;retry=0;lastWrite=now;
  }
 }
 void start(){
- cleanup=prefs.getBool("arcClean",false);
+ cleanup=prefs.getBool("annualClean",false);
+ const bool ps=psramFound();
+ const uint32_t flags=ps?MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT:MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;
+ unsigned n=capacity183(heap_caps_get_free_size(flags),ps?131072:122880);
+ while(n>2&&!ring){
+  ring=(Annual*)heap_caps_calloc(n,sizeof(Annual),flags);
+  if(ring)capacity=n;
+  n/=2;
+ }
+ if(!ring)ring=fallback;
  inbox=xQueueCreate(12,sizeof(Sample));
  if(!inbox||xTaskCreatePinnedToCore(worker,"archive",12288,nullptr,1,nullptr,0)!=pdPASS){
   if(inbox)vQueueDelete(inbox);

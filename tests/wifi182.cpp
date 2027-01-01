@@ -9,6 +9,8 @@ struct Config{String mode="both",ssid="old",wifiPass="abcdefgh";bool ntp=false;}
 Config getCfg(){return saved;}
 bool authenticated=true,restartRequested=false,apStarted=true,failNvs=false;
 struct {bool active=false;} update;
+bool networkPaused(){return false;}
+namespace net183 {bool scanning=false;}
 bool auth(){return authenticated;}
 uint32_t ms=100;
 uint32_t millis(){return ms;}

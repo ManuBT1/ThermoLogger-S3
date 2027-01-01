@@ -17,6 +17,7 @@ bool trial=false,knownLoader=false,apStarted=false;
 Probation probation;
 bool checking=false;
 volatile uint32_t lastWebOK=0;
+#include "net183.h"
 void monitorHTTP(void*){
  unsigned failures=0;
  Preferences count;
@@ -25,6 +26,7 @@ void monitorHTTP(void*){
  uint32_t recovered=millis();
  for(;;){
   delay(20000);
+  if(networkPaused()){failures=0;continue;}
   WiFiClient probe;
   bool ok=false;
   if(probe.connect(WiFi.softAPIP(),80,3000)){
@@ -38,6 +40,7 @@ void monitorHTTP(void*){
    }
   }
   probe.stop();
+  if(networkPaused()){failures=0;continue;}
   if(ok){
    lastWebOK=millis();failures=0;
    if(attempts&&millis()-recovered>=300000&&saved&&count.putUChar("attempts",0))attempts=0;
@@ -89,9 +92,9 @@ void startTrial(){
 }
 bool healthy(){
  State s=getState();
- Config c=getCfg();
- bool measured=(!c.waterEnabled||isfinite(s.w))&&(!c.airEnabled||isfinite(s.a));
- return measured&&knownLoader&&apStarted&&s.sd&&s.lastSample&&millis()-s.lastSample<45000&&configOK;
+ bool reachable=(apStarted&&uint32_t(WiFi.softAPIP())!=0)||
+    (net183::paused&&net183::path==net183::ViaLAN&&WiFi.status()==WL_CONNECTED);
+ return net183::coreHealthy(knownLoader,reachable,configOK&&net183::internalOK,s.lastSample,millis());
 }
 // Device-side confirmation: do not depend on the browser retaining the tab,
 // Wi-Fi reconnection or the user staying logged in after an OTA reboot.
@@ -100,10 +103,20 @@ void serviceTrial(){
  if(!checking)return;
  uint32_t now=millis(),webOK=lastWebOK;
  bool ok=healthy()&&webOK&&now-webOK<45000;
- if(trial&&now>=120000&&!ok)esp_restart();
+ static uint32_t lastGood=0;
+ if(ok)lastGood=now;
+ if(!ok&&now-lastGood>=120000){net183::record("Selbsttest fehlgeschlagen");esp_restart();}
  if(ok)trial=false;
  if(probation.sample(now,ok)&&esp_ota_mark_app_valid_cancel_rollback()==ESP_OK){
   esp_timer_stop(deadline);checking=false;
+  if(stagedConfig){
+   String stage=prefs.getString("otaStage","");
+   if(!net183::validConfig(stage)||!prefs.putString("config",stage)||prefs.getString("config","")!=stage){
+    net183::record("Einstellungen nicht übernommen");esp_restart();
+   }
+   stagedConfig=false;prefs.remove("otaStage");
+  }
+  net183::record("Bestätigt");
   event(String("OTA nach 24 Stunden bestätigt: ")+VERSION);
  }
 }
@@ -117,12 +130,18 @@ void confirmTrial(){
 bool canUpdate(){
  auto next=esp_ota_get_next_update_partition(nullptr);
  auto here=esp_ota_get_running_partition();
- return !wifiTrial::pending()&&next&&here&&next->address!=here->address&&next->size==0x330000&&here->size==next->size
+ return !net183::scanning&&!wifiTrial::pending()&&next&&here&&next->address!=here->address&&next->size==0x330000&&here->size==next->size
         &&getCfg().webOta&&!checking&&!restartRequested&&healthy();
 }
 void otaReadinessGet(){
  if(!auth())return;
- StaticJsonDocument<768> d;
+ DynamicJsonDocument d(2304);
+ d["paused"]=networkPaused();
+ d["via"]=net183::path==net183::ViaLAN?"Haus-WLAN":net183::path==net183::ViaAP?"Access Point":"beide Wege aktiv";
+ d["rollbackVersion"]=net183::target();
+ auto rows=d.createNestedArray("history");
+ unsigned count=prefs.getUInt("otaN",0);
+ for(unsigned i=0;i<4&&i<count;i++)rows.add(prefs.getString(net183::historyKey(count-1-i).c_str(),""));
  d["secondsLeft"]=checking?probation.remaining(millis()):0;
  d["fallback"]=esp_ota_check_rollback_is_possible();
  d["lan"]=WiFi.status()==WL_CONNECTED?WiFi.localIP().toString():String("");
@@ -134,6 +153,7 @@ void otaReadinessGet(){
 }
 #endif
 struct Upload {
+ uint32_t progressAt=0;
  bool seen=false,active=false,complete=false;
  esp_ota_handle_t handle=0;
  const esp_partition_t* dest=nullptr;
@@ -158,10 +178,16 @@ void otaWebUpload(){
   String bytes=web.header("X-Thermo");
   f.size=bytes.toInt();f.dest=esp_ota_get_next_update_partition(nullptr);
   if(!f.dest||f.sha.length()!=64||String(f.size)!=bytes||f.size<65536||f.size>f.dest->size)return;
+#ifndef TL_RESCUE
+  if(!networkPaused()||net183::expired(millis(),net183::started,false)||!net183::backup())return;
+#endif
+  f.progressAt=millis();
   mbedtls_sha256_init(&f.hash);
   f.active=!mbedtls_sha256_starts_ret(&f.hash,0)&&esp_ota_begin(f.dest,f.size,&f.handle)==ESP_OK;
  }else if(part.status==UPLOAD_FILE_ABORTED)f.stop();
  else if(f.active&&part.status==UPLOAD_FILE_WRITE){
+  if(millis()-f.progressAt>=15000){f.stop();return;}
+  f.progressAt=millis();
   if(part.currentSize>f.size-f.count||mbedtls_sha256_update_ret(&f.hash,part.buf,part.currentSize)||
      esp_ota_write(f.handle,part.buf,part.currentSize)!=ESP_OK){f.stop();return;}
   for(size_t i=0;!f.compatible&&i<part.currentSize;i++){
@@ -172,7 +198,7 @@ void otaWebUpload(){
   f.count+=part.currentSize;
  }else if(f.active&&part.status==UPLOAD_FILE_END){
   uint8_t digest[32];
-  if(!f.compatible||f.count!=f.size||mbedtls_sha256_finish_ret(&f.hash,digest)||hexDigest(digest)!=f.sha){f.stop();return;}
+  if(millis()-f.progressAt>=15000||!f.compatible||f.count!=f.size||mbedtls_sha256_finish_ret(&f.hash,digest)||hexDigest(digest)!=f.sha){f.stop();return;}
   f.active=false;
   f.complete=esp_ota_end(f.handle)==ESP_OK;
  }
@@ -180,9 +206,15 @@ void otaWebUpload(){
 void otaWebUploadResult(){
  if(!auth())return;
  if(!update.complete||!canUpdate()||esp_ota_set_boot_partition(update.dest)!=ESP_OK){
+#ifndef TL_RESCUE
+  if(networkPaused())net183::record("Update abgelehnt");
+#endif
   event("OTA Update abgelehnt");
-  error(400,"Update abgelehnt. Freigabe, SD, Bootloader, BIN und SHA-256 prüfen.");return;
+  error(400,"Update abgelehnt. Modus, Sicherung, Bootloader, BIN und SHA-256 prüfen.");return;
  }
+#ifndef TL_RESCUE
+ net183::record("Übertragen. Neustart");
+#endif
  event(String("OTA Update angenommen; Zielslot=")+update.dest->label);
  restartRequested=true;restartAt=millis()+1500;
  web.send(200,"application/json",String("{\"slot\":\"")+update.dest->label+"\"}");
@@ -190,5 +222,10 @@ void otaWebUploadResult(){
 void handleWeb(){
  web.handleClient();
  // WebServer parses the entire multipart request synchronously.
- if(update.seen){update.stop();update=Upload();}
+ if(update.seen){
+#ifndef TL_RESCUE
+  if(!restartRequested)net183::resume();
+#endif
+  update.stop();update=Upload();
+ }
 }

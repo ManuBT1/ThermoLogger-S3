@@ -201,7 +201,7 @@ footer span:first-child{margin-right:auto}
 <div class="tools"><button id="helpOpen" aria-haspopup="dialog">Hilfe</button><button id="themeSwitch" type="button" role="switch" aria-label="Dunkelmodus" aria-checked="true">Dunkel</button></div>
 </header><nav id="nav"><button data-tab="dash" class="active">Übersicht</button><button data-tab="analysis">Auswertung</button><button data-tab="reports">Tagesberichte</button><button data-tab="files">Messdaten</button><button data-tab="sensors">Sensoren</button><button data-tab="settings">Einstellungen</button><button data-tab="system">System</button></nav><main>
 <div id="alarms" class="notice" hidden></div><div id="message" role="status"></div>
-<section id="dash"><article id="weatherPanel">
+<section id="dash"><button hidden id="annualWarning" class="bad" onclick="showTab('files')">SD-Karte ab 75 % belegt · Daten sichern und automatische Löschung prüfen</button><article id="weatherPanel">
 <div class="row"><div style="margin-right:auto"><div class="eyebrow">Digitale Fühler</div><h2>Online-Werte</h2></div>
 <button id="editOnline">Standort und Fluss ändern</button></div>
 <p id="onlineNetwork" class="muted"></p><div class="row"><h3 id="weatherTitle" style="margin-right:auto">Standortwetter</h3><a id="wo" target="_blank" rel="noopener noreferrer">WetterOnline ↗</a></div><div class="onlineGrid"><div class="onlineCard"><span>Außentemperatur</span><strong><b id="airOnline">—</b> <small>°C</small></strong><small id="airOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Luftfeuchte</span><strong><b id="humOnline">—</b> <small>%</small></strong><small id="humOnlineTime">Wird abgerufen …</small></div><div class="onlineCard"><span>Wind</span><strong><b id="windOnline">—</b> <small>km/h</small></strong><small id="windOnlineTime">Wird abgerufen …</small></div></div>
@@ -264,7 +264,16 @@ footer span:first-child{margin-right:auto}
 <section id="reports" hidden><article><h2>Statistischer Tagesbericht</h2><div class="row"><input type="date" id="reportDate"><label>Von <select id="reportStart"></select></label><label>Bis <select id="reportStop"></select></label><button id="loadReport">Anzeigen</button><button id="reportCsv">CSV exportieren</button></div><div id="reportBody"></div><div id="probeReport"></div></article><article><h2>Monats- und Jahresvergleich</h2><div class="row"><label>Von <input type="date" id="reportFrom"></label><label>Bis <input type="date" id="reportTo"></label><button id="compare">Vergleichen / CSV</button></div><div id="compareBody"></div><small>Es werden vorhandene Tagesberichte einzeln geladen. Maximal 366 Tage.</small></article></section>
 <section id="files" hidden>
 <article>
-<h2>Langzeitarchiv</h2>
+<h2>Jahresarchiv · fünf Minuten</h2>
+<p>Je zwei Zeitfenster werden gemeinsam auf microSD gespeichert. Fehlende Werte bleiben leer. UTC-Zeit und Ortszeit mit Zeitversatz stehen in jeder CSV.</p>
+<form action="/api/annual" method="get" class="row">
+<label>Von<input type="date" name="from" required></label><label>Bis<input type="date" name="to" required></label>
+<button class="primary">CSV · bis zu zwei Jahre</button></form>
+<p id="annualYears" class="row"></p>
+<div style="position:relative;background:var(--alt);border-radius:8px;overflow:hidden;height:14px"><div id="annualBar" style="height:100%"></div><span style="position:absolute;inset:0 auto 0 90%;border-left:2px solid currentColor"></span></div>
+<p id="annualSpace"></p><p id="annualResult" role="status"></p><button id="annualCheck" type="button">SD-Karte prüfen</button>
+<p id="annualAction"></p>
+<h3>Altarchiv bis 1.8.2 · nur lesen</h3>
 <form action="/api/archive" method="get" class="row">
 <label>Zeitraum<select id="archiveYear" name="year" required></select></label>
 <label>Auflösung<select name="level">
@@ -276,10 +285,12 @@ footer span:first-child{margin-right:auto}
 <div class="row"><strong id="archiveStatus" role="status"></strong><button id="archiveRefresh" type="button">Status aktualisieren</button></div>
 <details><summary>Speicher und Aufbewahrung</summary>
 <p id="archiveMemory"></p>
-<p>Bei aktiver Bereinigung werden geprüfte Einzelmessungen nach zwei Jahren und 10-Minuten-Werte nach zehn Jahren gelöscht. Tages-, Monats- und Jahreswerte bleiben dauerhaft erhalten. Ohne Bereinigung kann die SD-Karte volllaufen.</p>
+<p>Keine Altersgrenze. Optionale Bereinigung ab 90 % nach NTP-Zeitprüfung. Pro Überschreitung wird höchstens eine verifizierte Jahresdatei dieses Geräts entfernt, das älteste abgeschlossene Jahr zuerst. Details im Ereignisprotokoll.</p>
 <button type="button" disabled id="archiveCleanup">Bereinigung prüfen</button>
 </details></article>
-<article><h2>Rohdaten / CSV</h2><div class="row"><button id="refreshFiles">Dateiliste laden</button><a href="/api/download?date=events">Ereignisprotokoll</a><a href="/api/download?date=calibration-history">Offsetänderungen (CSV)</a><a href="/api/download?date=replacements">Fühlertausch (CSV)</a></div><div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
+<article><h2>Rohdaten / CSV</h2><div class="row"><button id="refreshFiles">Dateiliste laden</button><a href="/api/download?date=events">Ereignisprotokoll</a><a href="/api/download?date=calibration-history">Offsetänderungen (CSV)</a><a href="/api/download?date=replacements">Fühlertausch (CSV)</a></div><form action="/api/download" method="get" class="row"><label>Teilintervalle ab Version 1.8.3<input type="date" name="date" required></label><input type="hidden" name="segments" value="1"><button>Teilintervalle (CSV)</button></form>
+<p class="muted">UTC-Sekunden · gültige Messungen · Rohmittel · Offset in K oder Prozentpunkten (pp) · korrigiertes Mittel. Der Wechsel markiert die erste Messung mit neuer Zuordnung. Ohne gültige Messung bleibt der Wert leer.</p>
+<div id="fileList"></div><hr><h2>Excel-Export</h2><div class="row"><label>Von <input id="exportFrom" type="date"></label><label>Bis <input id="exportTo" type="date"></label><button id="export">Zeitraum exportieren</button></div><p class="muted">Bis 93 Tage pro Export. Deutsche Dezimaltrennzeichen, UTC-ISO und Ortszeit mit Zeitzonenabkürzung. Rohdatei bleibt unverändert.</p></article></section>
 <section id="settings" hidden><article id="onlineSettings"><div class="eyebrow">Digitale Fühler</div><h2>Standort und Fluss</h2>
 <h3>Wetterstandort</h3><form id="locationForm" class="row"><select aria-label="Wetterstandort" id="locationPick"></select>
 <input type="search" required minlength="2" placeholder="Ort oder PLZ" aria-label="Ort oder PLZ" id="placeQuery"><button>Ort suchen</button><button type="button" id="retryWeather">Aktualisieren</button></form>
@@ -288,7 +299,11 @@ footer span:first-child{margin-right:auto}
 <h3>Fluss und Messstelle</h3><label class="field">Optionaler GKD-Datenserver (HTTPS)<input type="url" id="riverGateway" placeholder="https://…"><small>Nur erforderlich, wenn der Datenabruf im Browser blockiert wird. Die Adresse bleibt lokal gespeichert.</small></label><select aria-label="Fluss und Messstelle" id="riverPick"></select>
 <p class="muted">Die Messstelle ist unabhängig vom Wetterstandort. Alle drei Flusswerte stammen vom gewählten Pegel. Deine Auswahl wird sofort in diesem Browser gespeichert. Das Messarchiv bleibt unverändert.</p>
 <button class="primary" id="backOnline">Online-Werte anzeigen</button></article><article><h2>Konfiguration</h2><p class="muted">Die Geräteeinstellungen werden dauerhaft gespeichert. „Verbindung prüfen“ speichert das Haus-WLAN bei Erfolg sofort. Leere Passwortfelder behalten das bisherige Passwort.</p><div class="configTools"><label class="field">Direkt zum Abschnitt<select id="sectionJump"><option value="">Abschnitt auswählen …</option></select></label><label class="check"><input type="checkbox" checked id="tipsOn">Erklärungen anzeigen</label></div><div id="fields"></div><form id="configForm"><h2>Messwerte und Reihenfolge</h2><p>Mit den Pfeilen verschiebst du einen Messwert nach oben oder unten. „Übersicht“ zeigt seine Kachel, „Statistik“ nimmt ihn in die Standardauswahl für den Verlauf auf. Ausblenden beendet die Aufzeichnung nicht.</p><div id="layout"></div></form></article><article><h2>Firmware aktualisieren</h2>
-<p>Die Firmware ist die Gerätesoftware des ESP32. Nur die passende App-BIN installieren. Am Gerät zuerst unter „Firmware und Updates“ Updates erlauben und speichern. Nur im vertrauenswürdigen Netz oder über VPN aktualisieren. Kopiere die Prüfsumme der gewählten Datei aus SHA256SUMS.txt ins zweite Feld. Die SD-Karte und alle aktiven Hauptfühler müssen funktionieren. Nur die App-BIN verwenden. Den Tab nach dem Upload geöffnet lassen. Ohne Bestätigung nach dem Selbsttest startet nach zwei Minuten die vorherige Firmware.</p>
+<p>Die Firmware ist die Gerätesoftware des ESP32. Nur die passende App-BIN installieren. Am Gerät zuerst unter „Firmware und Updates“ Updates erlauben und speichern. Nur im vertrauenswürdigen Netz oder über VPN aktualisieren. Kopiere die Prüfsumme der gewählten Datei aus SHA256SUMS.txt ins zweite Feld. Einzelne fehlende Sensoren und SD-Ausfall verhindern die Prüfung nicht. Bei fehlender SD ist der RAM-Puffer begrenzt. Nur die App-BIN verwenden. Selbsttest und 24-Stunden-Bewährung laufen auch bei geschlossenem Tab weiter. Bis zur Bestätigung bleiben Änderungen an der Konfiguration vorläufig. Kalibrierung und Neustart sind gesperrt.</p>
+<p>Für eine zuverlässige Firmware-Übertragung pausiert der ThermoLogger vorübergehend ungenutzte Netzwerkverbindungen und Hintergrunddienste. Dadurch stehen mehr Ressourcen zur Verfügung und das Risiko eines Übertragungsabbruchs sinkt. Anschließend wird der vorherige Betriebszustand wiederhergestellt.</p>
+<button type="button" id="otaMode">Update-Modus aktivieren</button><span id="modeStatus" role="status"></span>
+<details><summary>Installationsverlauf und Rückfall</summary><div id="otaHistory"></div>
+<div id="rollbackBox" hidden><p id="rollbackTarget"></p><label>Admin-Passwort erneut eingeben<input id="rollbackPass" type="password" autocomplete="off"></label><button type="button" id="rollbackGo">Rückfall bestätigen</button></div></details>
 <div class="row"><input type="file" id="image" accept=".bin"><input id="checksum" placeholder="SHA-256 aus SHA256SUMS.txt" maxlength="64"><button id="install">Update installieren</button></div><p role="status" id="otaInfo"></p></article><article><h2>Sensoren und Anschlüsse</h2><p>Temperaturfühler ein-/ausschalten, Namen vergeben und ihre erkannten Anschlüsse prüfen.</p><button id="manageSensors">Sensorverwaltung öffnen</button></article><article><h2>Gerät neu starten</h2><p>Die Messung wird kurz unterbrochen. Gespeicherte Messdaten und Einstellungen werden nicht gelöscht.</p><button id="restartDevice" type="button">Gerät neu starten</button><p id="restartInfo" role="status"></p></article><article><h2>Einstellungen sichern und wiederherstellen</h2><p>Lade vor größeren Änderungen deine Einstellungen als JSON-Datei herunter. Mit „Konfiguration importieren“ spielst du sie wieder ein. Passwörter und Messdaten sind in der Sicherung nicht enthalten und bleiben beim Import unverändert.</p><div class="row"><button id="backupConfig" type="button">Konfiguration herunterladen</button><input id="restoreConfigFile" type="file" accept=".json,application/json"><button id="restoreConfig" type="button">Konfiguration importieren</button></div><p id="backupInfo" role="status"></p></article>
 <article id="settingsActions">
 <button type="submit" form="configForm" id="settingsSave" class="primary" disabled>Speichern</button>
@@ -301,7 +316,16 @@ footer span:first-child{margin-right:auto}
 <article><h2>RGB-LED prüfen</h2><div id="ledHardware"></div><button id="ledTest">LED-Farbtest starten</button><p>Je 0,8 Sekunden: Rot → Grün → Blau → Weiß → Aus, anschließend wieder die Statusanzeige. Der Test funktioniert auch bei abgeschalteter Status-LED. Bitte die Farben am Gerät beobachten; die LED besitzt keinen Rückkanal.</p></article>
 <article><h2>Sensoranschlüsse</h2><p>Die Sensorverwaltung zeigt jede erkannte ROM-Adresse mit IO4 oder IO5 und aktuellem Rohwert.</p><button id="systemSensors">Sensorverwaltung öffnen</button></article>
 <article><h2>RTC DS3231 prüfen</h2><p id="rtcState">Noch nicht geprüft</p><div id="rtcDetails"></div><div class="row"><button id="rtcTest">RTC prüfen</button><button id="rtcSync">RTC auf Browserzeit stellen</button></div><p class="muted">SDA an IO6, SCL an IO7, Versorgung und Pull-ups nach 3V3. Ein gesetztes OSF zeigt eine frühere Taktunterbrechung; die Batteriespannung kann diese Hardware nicht messen.</p></article></section>
-<section id="sensors" hidden><article><h2>Temperatursensoren</h2><p>Die Suche erkennt DS18B20 an IO4 und IO5. Der DHT22 hat eine eigene Karte. Für eine neue Messreihe den vorgeschlagenen Fühler aktivieren, benennen und speichern. Für einen Austausch am bisherigen Kanal „Fühler ersetzen“ wählen.</p><div class="row"><button id="scanSensors">Fühler suchen</button><button id="reloadSensors">Einstellungen neu laden</button><strong id="sensorSummary"></strong></div><details><summary>Erkannte Fühler und Anschlüsse</summary><div id="sensorDiscovery"></div></details></article><form id="sensorForm">
+<section id="sensors" hidden><article><details><summary>Kiosk · Namen, Farben und öffentliche Freigaben</summary>
+<p>Nur angehakte Messgrößen sind ohne Anmeldung sichtbar, einschließlich bis zu sieben Tagen Stundenverlauf seit dem Start. Leere Namen folgen dem Sensor. Die Diagrammauswahl findest du unter Einstellungen → Sensoren.</p>
+<form id="channelPrefs"><label><input type="checkbox" id="combinedChannels"> DHT22 je Fühler gruppieren</label>
+<div id="channelRows"></div><button class="primary">Freigaben speichern</button><span id="channelNote" role="status"></span></form></details></article><article><h2>Temperatursensoren</h2><p>Die Suche erkennt DS18B20 an IO4 und IO5. Der DHT22 hat eine eigene Karte. Für eine neue Messreihe den vorgeschlagenen Fühler aktivieren, benennen und speichern. Für einen Austausch am bisherigen Kanal „Fühler ersetzen“ wählen.</p><div class="row"><button id="scanSensors">Fühler suchen</button><button id="reloadSensors">Einstellungen neu laden</button><strong id="sensorSummary"></strong></div><details><summary>Erkannte Fühler und Anschlüsse</summary><div id="sensorDiscovery"></div></details></article><form id="sensorForm">
+<article class="sensor-card"><details><summary>DHT22 außen · Fühler 10 · IO16</summary>
+<p id="outsideStatus"></p><div class="row">
+<label>Temperaturkorrektur (K)<input id="outsideT" type="number" step="0.01" min="-15" max="15"></label>
+<label>Feuchtekorrektur (Prozentpunkte)<input id="outsideRH" type="number" step="0.01" min="-15" max="15"></label>
+<button type="button" id="outsideApply">Korrekturen speichern</button>
+<button type="button" id="outsideSwap">DHT22 außen ersetzen</button></div><p id="outsideNote" role="status"></p></details></article>
 <article class="sensor-card" id="comboCard">
 <div class="eyebrow">Kombifühler · DHT22 · IO15</div>
 <h2 id="comboTitle">Innen</h2>
@@ -471,17 +495,50 @@ const dt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',year:'numeric
 const keyDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format;
 const dateFmt=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function shift(d,n){let t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}function msg(t,bad=false){$('message').textContent=t;$('message').className=bad?'bad':'good'}async function api(url,body){let r=await fetch(url,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(await r.text());return r.json()}function tile(label,v,unit,klass=''){let d=document.createElement('button');d.type='button';d.className='tile';let a=document.createElement('small');a.textContent=label;let b=document.createElement('span');b.className='value '+klass;b.textContent=fmt(v)+' '+unit;d.append(a,b);return d}function table(el,rows){el.replaceChildren();let t=document.createElement('table');for(let [k,v] of rows){let r=t.insertRow();r.insertCell().textContent=k;let cell=r.insertCell();if(v instanceof Node)cell.append(v);else cell.textContent=v}el.append(t)}function wifiIndicator(s){const connected=s.wifiConnected&&Number.isFinite(s.wifiRssi),v=s.wifiRssi;const level=connected?(v>=-55?4:v>=-67?3:v>=-75?2:1):0;const labels=['Nicht verbunden','Schwach','Mäßig','Gut','Sehr gut'];const wrap=document.createElement('span');wrap.style.cssText='display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap';const bars=document.createElement('span');bars.setAttribute('aria-hidden','true');bars.style.cssText='display:inline-flex;align-items:flex-end;gap:3px;height:20px';for(let i=1;i<=4;i++){const b=document.createElement('span');b.style.cssText='display:inline-block;width:5px;border-radius:2px;height:'+ (4+i*4)+'px;background:currentColor;opacity:'+(i<=level?1:0.2);bars.append(b)}wrap.append(bars,document.createTextNode(labels[level]+(connected?' ('+v+' dBm)':'')));return wrap}function currentDay(){return state.day||keyDate(new Date())}function dates(d){for(let id of ['from','to','reportDate','reportFrom','reportTo','exportFrom','exportTo'])if(!$(id).value)$(id).value=d}const orderDefault='ABCDEFGHIJKLMNOPQRSTUVWXY';
+let kioskPrefs=null;
+async function kioskLoad(){
+ try{
+  const data=await api('/api/kiosk');
+  if(!Array.isArray(data.rows))return;
+  kioskPrefs=data;
+  const root=$('channelRows');root.replaceChildren();
+  $('combinedChannels').checked=data.combined;
+  data.rows.forEach((v,i)=>{
+   const row=document.createElement('div');row.className='row';row.style.marginBottom='12px';
+   row.innerHTML='<label class="field"><span></span><input type="text" maxlength="32"></label><label>Farbe <input type="color"></label><label><input type="checkbox"> Kiosk</label>';
+   row.querySelector('span').textContent=(i<2?'Fühler '+(i+1):i<4?'SHT31':i<10?'Fühler '+(i-1):i<14?'DHT22 innen':i<18?'DHT22 außen':'Online')+' · '+v.label+' ('+v.unit+')';
+   const [name,color,share]=row.querySelectorAll('input');
+   name.placeholder=v.label;name.value=v.name;
+   color.value=v.color?rgbHex(v.color-1):lineColor(i);
+   color.oninput=()=>{color.dataset.edited='1'};
+   share.checked=v.show;root.append(row);
+  });
+  displayTiles();if(series)redrawCurves();
+ }catch(e){$('channelNote').textContent='Freigaben nicht verfügbar'}
+}
+$('channelPrefs').onsubmit=async e=>{
+ e.preventDefault();if(!kioskPrefs)return;
+ const rows=Array.from($('channelRows').children,(row,i)=>{
+  const [name,color,share]=row.querySelectorAll('input');
+  return {name:name.value,color:color.dataset.edited?parseInt(color.value.slice(1),16)+1:kioskPrefs.rows[i].color,show:share.checked};
+ });
+ try{
+  await api('/api/kiosk',{rows,combined:$('combinedChannels').checked});
+  await kioskLoad();$('channelNote').textContent='Freigaben gespeichert';
+ }catch(e){$('channelNote').textContent=e.message}
+};
 function metricsFor(c){
  let rows=[[c.waterName||'Fühler 1','°C',c.water,c.waterEnabled!==false],[c.airName||'Fühler 2','°C',c.air,c.airEnabled!==false],['Luftfeuchte','%',c.rh,c.humidityEnabled],['Taupunkt','°C',c.dew,c.humidityEnabled]];
  for(let i=0;i<6;i++)rows.push([c.probes?.[i]||'Fühler '+(i+3),'°C',c.channels?.[i],!!c.probes?.[i]]);
  for(let b=0;b<2;b++)for(let k=0;k<4;k++)rows.push([(b?c.outside:c.inside)+' · '+['Temperatur','Luftfeuchte','Taupunkt','Absolute Feuchte'][k],['°C','%','°C','g/m³'][k],c.channels?.[6+4*b+k],b?c.dhtOut:c.dhtIn]);
  rows.push(['Differenz','K',c.difference,true],['Wärmekapazität','kWh/K',c.heatCapacity,true],['Trend Wasser 6 h','K/h',c.trend6,true],['Trend Wasser 24 h','K/h',c.trend24,true],['Absolute Feuchte','g/m³',c.absHumidity,c.humidityEnabled],['Reifpunkt','°C',c.frostPoint,c.humidityEnabled],['Dampfdruckdifferenz','hPa',c.vaporDeficit,c.humidityEnabled]);
+ if(kioskPrefs)for(let i=0;i<18;i++)if(kioskPrefs.rows[i]?.name)rows[i][0]=kioskPrefs.rows[i].name;
  return rows;
 }
 function ordered(c){return [...(c.displayOrder||orderDefault)].map(x=>orderDefault.indexOf(x))}
 function displayTiles(){
  let rows=metricsFor(state),root=$('tiles'),focused=document.activeElement?.dataset?.tile;
- root.replaceChildren();
+ root.replaceChildren();const groups={};
  for(let i of ordered(state)){
   let [label,u,v,on]=rows[i];
   if(on&&((state.dashboard??33554431)&1<<i)){
@@ -499,7 +556,11 @@ function displayTiles(){
     note.textContent='⚠ '+active.join(' · ');
     card.append(note);
    }
-   root.append(card);if(String(i)===focused)card.focus({preventScroll:true});
+   if(kioskPrefs?.combined&&i>=10&&i<18){
+    const b=i<14?0:1;
+    if(!groups[b]){groups[b]=document.createElement('div');groups[b].className='grid';groups[b].style.cssText='grid-column:1/-1;border-left:3px solid var(--accent);padding-left:10px';root.append(groups[b])}
+    groups[b].append(card);
+   }else root.append(card);if(String(i)===focused)card.focus({preventScroll:true});
   }
  }
 }
@@ -549,6 +610,7 @@ let palette=darkPalette;
 function probeIndex(i){return i<2?i:i>=4&&i<10?i-2:-1}
 function rgbHex(n){return '#'+n.toString(16).padStart(6,'0')}
 function lineColor(i){
+ if(i<18&&kioskPrefs?.rows[i]?.color)return rgbHex(kioskPrefs.rows[i].color-1);
  const n=state.probeColors?.[probeIndex(i)];
  return Number.isInteger(n)&&n>=0&&n<=0xffffff?rgbHex(n):palette[i];
 }
@@ -765,19 +827,45 @@ async function additional(s,ids,job){
 }
 $('reportStart').innerHTML=$('fromTime').innerHTML;
 $('reportStop').innerHTML=$('toTime').innerHTML;
+let otaActive=false,otaSending=false,otaAbort=null,otaPrevious='';
+function otaView(r){
+ otaActive=!!r.paused;otaPrevious=r.rollbackVersion||'';
+ $('otaMode').textContent=otaActive?'Update-Modus beenden':'Update-Modus aktivieren';
+ $('modeStatus').textContent=otaActive?' · '+r.via+' · ohne Upload nach 120 s beendet':'';
+ $('rollbackBox').hidden=!otaPrevious||!r.safeWebOtaReady||otaActive;
+ $('rollbackTarget').textContent='Zielversion '+otaPrevious+' mit gesicherter Konfiguration. Die Messhistorie bleibt erhalten.';
+ $('otaHistory').replaceChildren(...(r.history||[]).map(line=>{
+  const p=document.createElement('p');p.textContent=line.replace(/ · ([0-9]{10}) · /,(_,n)=>' · '+new Date(+n*1000).toLocaleString('de-DE')+' · ');return p
+ }));
+}
+$('otaMode').onclick=async()=>{
+ if(otaSending){otaAbort?.abort();return}
+ try{
+  await api('/api/ota/mode',{enable:!otaActive});
+  nextReadiness=0;await refreshReadiness()
+ }catch(e){$('otaInfo').textContent=e.message}
+};
+$('rollbackGo').onclick=async()=>{
+ const password=$('rollbackPass').value;$('rollbackPass').value='';
+ if(!password||!confirm('Gesicherte Einstellungen und Firmware '+otaPrevious+' wiederherstellen?'))return;
+ try{await api('/api/ota/rollback',{password,version:otaPrevious});$('otaInfo').textContent='Rückfall angefordert. Nach dem Neustart neu verbinden.'}
+ catch(e){$('otaInfo').textContent=e.message}
+};
 $('install').onclick=async()=>{
  const file=$('image').files[0],sha=$('checksum').value.trim(),out=$('otaInfo');
  if(!file||!file.name.endsWith('.bin')||!/^[a-f0-9]{64}$/i.test(sha)){out.textContent='App-BIN und 64-stelligen SHA-256-Wert angeben.';return}
  $('install').disabled=true;
  try{
   let before=await api('/api/ota/readiness');
-  if(before.pending)throw Error('24-Stunden-Prüfung läuft. Die Rückfallversion bleibt geschützt.');if(!before.safeWebOtaReady)throw Error(before.knownLoader?'Web-Update aktivieren, SD und Messbetrieb prüfen.':'USB-Installation mit passendem Bootloader erforderlich.');
+  if(!before.paused)throw Error('Zuerst Update-Modus aktivieren.');
+  if(before.pending)throw Error('24-Stunden-Prüfung läuft. Die Rückfallversion bleibt geschützt.');if(!before.safeWebOtaReady)throw Error(before.knownLoader?'Web-Update aktivieren, internen Speicher und Messbetrieb prüfen.':'USB-Installation mit passendem Bootloader erforderlich.');
   if(!confirm('Firmware installieren? Diesen Tab bis zur Bestätigung geöffnet lassen.'))return;
   let form=new FormData();form.append('firmware',file);
   out.textContent='Übertrage und prüfe Firmware …';
-  let res=await fetch('/api/ota/upload',{method:'POST',headers:{'X-SHA256':sha,'X-Thermo':String(file.size)},body:form});
+  otaSending=true;otaAbort=new AbortController();$('otaMode').textContent='Übertragung abbrechen';
+  let res=await fetch('/api/ota/upload',{signal:otaAbort.signal,method:'POST',headers:{'X-SHA256':sha,'X-Thermo':String(file.size)},body:form});
   if(!res.ok)throw Error(await res.text());
-  let target=await res.json();
+  let target=await res.json();otaSending=false;otaAbort=null;
   out.textContent='Neustart und Selbsttest. Tab geöffnet lassen und ggf. WLAN neu verbinden.';
   let end=Date.now()+150000;
   while(Date.now()<end){
@@ -788,7 +876,7 @@ $('install').onclick=async()=>{
    out.textContent=(data.slot===target.slot?'Update bestätigt. ':'Rückkehr zur vorherigen Version. ')+'Firmware '+data.firmware+' · Seite neu laden.';return;
   }
   throw Error('Keine Bestätigung erhalten. WLAN und aktive Version prüfen.');
- }catch(e){out.textContent=e.message}finally{$('install').disabled=false}
+ }catch(e){out.textContent=e.message}finally{otaSending=false;otaAbort=null;nextReadiness=0;$('install').disabled=false}
 };
 
 let refreshing=false;
@@ -798,12 +886,13 @@ async function refreshReadiness(){
  nextReadiness=Date.now()+60000;
  try{
  const r=await api('/api/ota/readiness');
+ if(!otaSending)otaView(r);
  const minutes=Math.ceil(r.secondsLeft/60);
  $('trialInfo').textContent='Firmware '+r.firmware+' · '+(r.pending?'Prüfung läuft, noch '+Math.floor(minutes/60)+' h '+minutes%60+' min':'Kein Update in Prüfung')+' · Rückfall '+(r.fallback?'verfügbar':'nicht bestätigt');
  $('lanIP').textContent=r.lan?'http://'+r.lan:'kein Haus-WLAN verbunden';
  }catch{$('trialInfo').textContent='Update-Status derzeit nicht verfügbar';}
 }
-async function refresh(){if(refreshing)return;refreshing=true;try{const oldColors=state.probeColors;state=await api('/api/status');panelStatus();onlineSummary();refreshReadiness();if(JSON.stringify(oldColors)!==JSON.stringify(state.probeColors)&&series){renderLegend();redrawCurves()}if(!curvesLoaded){try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();updateLegend();$('dataOpen').textContent=dateText(state.epoch);try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(7)}if(!$('analysis').hidden)window.redrawHeat?.();}catch(e){updateLegend(false);$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}finally{refreshing=false}}
+async function refresh(){if(refreshing)return;refreshing=true;try{const oldColors=state.probeColors;state=await api('/api/status');$('annualWarning').hidden=!(state.sdTotalBytes>0&&state.sdFreeBytes<=state.sdTotalBytes/4);panelStatus();onlineSummary();refreshReadiness();if(JSON.stringify(oldColors)!==JSON.stringify(state.probeColors)&&series){renderLegend();redrawCurves()}if(!curvesLoaded){if(!kioskPrefs)kioskLoad();try{await loadSavedCurves()}catch(e){$('curveNote').textContent='Kurvenauswahl vom Gerät nicht verfügbar: '+e.message}}$('footerVersion').textContent=state.version||'unbekannt';$('device').textContent=state.name;$('connection').textContent=(state.sd?'SD bereit':'SD gestört')+' · '+(state.epoch?dateText(state.epoch):'Uhr ungültig');$('connection').className=state.sd&&state.epoch?'good':'bad';dates(currentDay());displayTiles();updateLegend();$('dataOpen').textContent=dateText(state.epoch);try{await refreshSensors()}catch(e){sensorState={};$('sensorOverview').textContent='Sensorstatus nicht erreichbar'}try{await refreshRTC()}catch(e){$('rtcBadge').textContent='RTC-Status nicht erreichbar'}let notes=[];if(!state.sd)notes.push('SD nicht verfügbar; RAM-Puffer '+state.pending);if(!state.epoch)notes.push('Uhrzeit einstellen');if((state.waterEnabled!==false&&!Number.isFinite(state.water))||(state.airEnabled!==false&&!Number.isFinite(state.air)))notes.push('Aktivierten Temperatursensor prüfen');if(state.humidityEnabled&&!state.sht)notes.push('SHT31 nicht verfügbar');let names=['Luft Vorwarnung','Luft Frost','Wasser Vorwarnung','Wasser kritisch','Wasser Frostgefahr'];(state.alarms||[]).forEach((a,i)=>{if(a)notes.push(names[i])});if(state.forecastAlarm)notes.push('Prognose: kritischer Wassergrenzwert in ≤72 h');$('alarms').hidden=!notes.length;$('alarms').textContent=notes.join(' · ');table($('diagnostics'),[['Firmware',state.version],['Uhrzeit',dateText(state.epoch)],['Zeitquelle',state.source],['RTC erkannt',state.rtc?'Ja':'Nein'],['Letzte Speicherung',dateText(state.lastSaved)],['RAM-Puffer / verworfen seit Start',state.pending+' / '+state.lost],['Starts',state.boots],['Betriebszeit',fmt(state.uptime/3600,1)+' h'],['Freier Heap',state.heap+' Bytes'],['Flash / PSRAM',fmt(state.flash/1048576,0)+' / '+fmt(state.psram/1048576,0)+' MB'],['AP-IP',state.apIP],['WLAN-IP',state.staIP],['WLAN-Kanal (Funkmodul)',state.wifiChannel>0?state.wifiChannel:'Nicht verfügbar'],['WLAN-Signal',wifiIndicator(state)],['SD frei / gesamt',Number.isFinite(state.sdFreeBytes)&&Number.isFinite(state.sdTotalBytes)?fmt(state.sdFreeBytes/1073741824,2)+' / '+fmt(state.sdTotalBytes/1073741824,2)+' GiB':'Nicht verfügbar'],['Messwerte aktuell',state.fresh?'Ja':'Nein'],['Temperaturfühler',Array.isArray(sensorState.channels)?sensorState.channels.filter(x=>x.enabled).map(x=>x.name+': '+(x.online?'OK':(x.error||'Fehler'))).join(' · ')||'Keine aktiviert':'Nicht verfügbar'],['MQTT',state.mqtt?'Verbunden':'Nicht verbunden']]);if(!lastDay&&state.epoch&&state.sd){lastDay=state.day;setPeriod(7)}if(!$('analysis').hidden)window.redrawHeat?.();}catch(e){updateLegend(false);$('connection').textContent='Verbindung unterbrochen';$('connection').className='bad'}finally{refreshing=false}}
 // Only drawing uses the reduced series. Keep extrema in time order and
 // separate contiguous runs so an outage never becomes a connecting line.
 function dashboardTrace(rows,col,from,to,width){
@@ -1029,6 +1118,34 @@ function setupWifi(data){
  row.className='wifiActions';
  row.innerHTML='<button type="button" class="primary" id="checkWifi">Verbindung prüfen</button><span id="wifiResult" role="status"></span><small id="wifiVerified"></small>';
  pass.closest('.formgrid').after(row);
+ const scan=document.createElement('div');
+ scan.innerHTML='<small>Der ThermoLogger unterstützt ausschließlich 2,4-GHz-WLAN. Ohne kompatibles WLAN mit Internetzugang sind keine Online-Daten verfügbar. Die lokale Messwerterfassung läuft weiter.</small><p><button type="button">WLAN suchen · max. 10 s</button></p><div role="status"></div>';
+ row.after(scan);
+ const launch=scan.querySelector('button'),list=scan.lastElementChild;
+ launch.onclick=async()=>{
+  launch.disabled=true;list.replaceChildren();
+  try{
+   await api('/api/wifi/scan',{});
+   for(let i=0;i<12;i++){
+    list.textContent='WLAN-Suche … '+Math.max(0,10-i)+' s';
+    await new Promise(resolve=>setTimeout(resolve,1000));
+    if(!scan.isConnected)return;
+    const data=await api('/api/wifi/scan');
+    if(data.busy)continue;
+    if(data.failed)throw Error('Suche abgebrochen. Bitte erneut versuchen.');
+    list.textContent=data.nets?.length?'':'Keine Netze gefunden. SSID manuell eingeben.';
+    for(const net of data.nets||[]){
+     const b=document.createElement('button');b.type='button';b.disabled=!net.ssid;
+     b.style.cssText='display:block;width:100%;white-space:normal;overflow-wrap:anywhere;margin-bottom:8px';
+     b.append(document.createTextNode((net.ssid||'Verborgen')+' · '+(net.linked?'Verbunden':'Verfügbar')+' · '),wifiIndicator({wifiConnected:true,wifiRssi:net.db}),document.createTextNode(' · '+net.security+' · Kanal '+net.ch+' · 2,4 GHz'));
+     b.onclick=()=>{if(wifiBusy)return;ssid.value=net.ssid;pass.value='';ssid.dispatchEvent(new Event('input',{bubbles:true}));pass.focus()};
+     list.append(b)
+    }
+    return
+   }
+   throw Error('Zeitlimit der WLAN-Suche erreicht.')
+  }catch(e){list.textContent=e.message}finally{launch.disabled=false}
+ };
  const show=document.createElement('button');
  show.type='button';show.className='showWifi';show.title='Passwort anzeigen';show.setAttribute('aria-label',show.title);
  show.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -1215,7 +1332,7 @@ async function archiveStatus(change=false){
  const status=$('archiveStatus'),toggle=$('archiveCleanup'),refreshButton=$('archiveRefresh');
  if(refreshButton.disabled)return;
  const enable=toggle.dataset.active!=='true';
- if(change&&enable&&!confirm('Automatische Bereinigung einschalten? Einzelmessungen über zwei Jahre und 10-Minuten-Werte über zehn Jahre können unwiderruflich gelöscht werden.'))return;
+ if(change&&enable&&!confirm('Automatische Bereinigung einschalten? Ab 90 % wird die älteste abgeschlossene BIN-Jahresdatei dieses Geräts unwiderruflich gelöscht. Vorher sichern.'))return;
  refreshButton.disabled=toggle.disabled=true;
  status.textContent='Archiv wird geprüft …';
  $('archiveMemory').textContent='';
@@ -1230,6 +1347,27 @@ async function archiveStatus(change=false){
   status.textContent=(s.paused?'Archiv pausiert · ':'')+'SD-Karte '+usage+' · Bereinigung '+(s.cleanup?'aktiv':'aus');
   status.className=s.paused||s.usedPct>=90?'bad':'';
   $('archiveMemory').textContent='Freier RAM '+Math.floor(s.freeHeap/1024)+' KiB · Größter freier Block '+Math.floor(s.largest/1024)+' KiB · Verlorene Messungen '+s.lost+' · Fehler '+s.errors;
+  if($('annualSpace')){
+   const mb=x=>(x/1e6).toFixed(1)+' MB',pct=s.usedPct;
+   $('annualSpace').textContent=(s.ready&&s.total?mb(s.used)+' belegt · '+mb(s.total-s.used)+' frei von '+mb(s.total)+' · Marke 90 %':'Karte nicht bereit oder Kapazität unbekannt')+
+    ' · RAM '+s.buffer+'/'+s.slots+' Blöcke · '+5*(s.slots-s.buffer)+' min Reserve · '+s.overflow+' Überläufe · Letzter Schreibvorgang '+dateText(s.last);
+   Object.assign($('annualBar').style,{width:(s.ready?pct:0)+'%',background:pct>=75?'#cc4242':pct>=50?'#dca51a':'#27996c'});
+   $('annualAction').textContent=s.action||'Noch keine Bereinigung in dieser Sitzung';
+   $('annualYears').replaceChildren();
+   for(const f of s.years||[]){
+    const a=document.createElement('a');
+    a.href='/api/annual?from='+f.year+'-01-01&to='+f.year+'-12-31';
+    a.textContent=f.year+'.bin · '+mb(f.size)+' · CSV';$('annualYears').append(a);
+   }
+   const result=$('annualResult'),check=$('annualCheck');
+   check.disabled=!!s.scan||!s.ready;
+   if(s.scan){result.textContent='Prüfung läuft · '+(s.scan===1?'Testdatei':s.scan);setTimeout(()=>archiveStatus(),2000)}
+   else if(s.probe||s.bad){
+    result.className=s.bad||s.torn||s.dup?'bad':s.gaps?'muted':'good';
+    result.textContent=(s.bad||s.torn||s.dup?'🔴 Fehler':s.gaps?'🟡 Messlücken':'🟢 OK')+' · Defekte '+s.bad+' · unvollständig '+s.torn+' · doppelt '+s.dup+' · fehlende Fenster '+s.gaps+' · Testdatei 512 B schreiben und lesen '+s.probe+' µs';
+   }
+   check.onclick=async()=>{try{check.disabled=true;await api('/api/annual/check',{});await archiveStatus()}catch(e){result.textContent=e.message;check.disabled=false}};
+  }
   toggle.dataset.active=String(s.cleanup);
   toggle.textContent=s.cleanup?'Bereinigung ausschalten':'Bereinigung einschalten';
   toggle.disabled=false;
@@ -1246,7 +1384,7 @@ function openArchive(){
  }
  return archiveStatus();
 }
-function showTab(tab){changeGuide(tab);if(tab==='files')openArchive();for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab!=='settings'&&$('cfg_wifiPass')){$('cfg_wifiPass').type='password';document.querySelector('.showWifi').setAttribute('aria-pressed','false')}if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors')loadSensorManager();if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
+function showTab(tab){changeGuide(tab);if(tab==='files')openArchive();for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==tab;for(let b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.dataset.tab===tab);if(tab!=='settings'&&$('cfg_wifiPass')){$('cfg_wifiPass').type='password';document.querySelector('.showWifi').setAttribute('aria-pressed','false')}if(tab==='settings'&&!settingsLoaded)loadSettings();if(tab==='sensors'){loadSensorManager();if(!kioskPrefs)kioskLoad()}if(tab==='analysis')predict();if(tab==='system'){refreshHardware().catch(e=>msg(e.message,true));refreshRTC().catch(e=>msg(e.message,true))}if(tab==='dash'&&series)redrawCurves()}
 function sensorRows(config,s){
  let rows=[{key:'water',name:config.waterName||'Fühler 1',enabled:config.waterEnabled!==false,bus:0,rom:config.waterRom||'',effectiveRom:s.waterRom||'',offset:config.offW||0,primary:true},{key:'air',name:config.airName||'Fühler 2',enabled:config.airEnabled!==false,bus:1,rom:config.airRom||'',effectiveRom:s.airRom||'',offset:config.offA||0,primary:true}];
  for(let i=0;i<6;i++)rows.push({key:'extra'+i,index:i,...(config.extraSensors?.[i]||{enabled:false,bus:0,rom:'',name:'',offset:0}),primary:false});
@@ -1270,8 +1408,31 @@ function roomEdit(){
  };
  return {temp:read('roomTemp'),rh:read('roomRh')};
 }
+let outsideGeneration=0;
+async function outsideApply(swap){
+ const note=$('outsideNote');
+ if(sensorManagerDirty){note.textContent='Bitte zuerst übrige Sensoränderungen speichern.';return}
+ try{
+  if(swap){
+   if(!confirm('Physisch ersetzten Außenfühler registrieren und beide Korrekturen zurücksetzen?'))return;
+   await api('/api/dht-replace',{channel:1,generation:outsideGeneration});
+  }else{
+   const t=$('outsideT').valueAsNumber,h=$('outsideRH').valueAsNumber;
+   if(!Number.isFinite(t)||!Number.isFinite(h)||Math.abs(t)>15||Math.abs(h)>15)throw Error('Korrekturen zwischen −15 und +15 eingeben.');
+   await api('/api/config',{offOutT:t,offOutH:h,dhtGenOut:outsideGeneration});
+  }
+  await loadSensorManager(true);await refresh();
+  note.textContent=swap?'Fühlertausch gespeichert. Historie bleibt erhalten.':'Korrekturen gespeichert.';
+ }catch(e){note.textContent=e.message}
+}
+$('outsideApply').onclick=()=>outsideApply(false);
+$('outsideSwap').onclick=()=>outsideApply(true);
 let roomGeneration=0;
 function renderRoom(config){
+ outsideGeneration=config.dhtGenOut||0;
+ $('outsideT').value=config.offOutT??0;$('outsideRH').value=config.offOutH??0;
+ $('outsideSwap').disabled=!config.dhtOut;
+ $('outsideStatus').textContent='Wechselnummer '+outsideGeneration+' · '+(!config.dhtOut?'deaktiviert':Number.isFinite(state.dhtRaw?.[2])?'verbunden':'Keine frische Messung');
  roomGeneration=config.dhtGenIn||0;
  $('roomName').value=config.inside||'Innen';
  $('roomId').textContent='IO15 · Wechselnummer '+roomGeneration;

@@ -52,6 +52,10 @@ bool portalRedirect(){
  web.send(302,"text/plain","ThermoLogger");return true;
 }
 void registerPortal(){
+ kiosk::init();
+ web.on("/api/public/history",HTTP_GET,kiosk::history);
+ web.on("/api/kiosk",HTTP_GET,kiosk::settings);
+ web.on("/api/kiosk",HTTP_POST,kiosk::settings);
  web.on("/",HTTP_GET,publicDashboard);
  web.on("/anmelden",HTTP_GET,publicDashboard);
  web.on("/api/public",HTTP_GET,publicValues);

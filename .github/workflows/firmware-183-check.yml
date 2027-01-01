@@ -1,0 +1,104 @@
+name: Firmware 1.8.3 OTA candidate
+on:
+  push:
+    branches: ['feature/1.8.3-reliability']
+    paths: ['src/**','include/**','tests/**','platformio.ini']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: g++ -std=c++11 -Wall -Werror tests/archive.cpp -o /tmp/archive && /tmp/archive
+      - run: python tests/archive_storage.py
+      - run: python tests/net183.py
+      - run: for name in feed183 annual183 kiosk183; do g++ -std=c++11 -Iinclude tests/$name.cpp -o /tmp/$name && /tmp/$name || exit 1; done
+      - run: node tests/archive_ui.cjs
+      - run: python tests/conversion116.py
+      - run: python tests/replace117.py
+      - run: g++ -std=c++11 -Wall -Werror tests/portal181.cpp -o /tmp/p && /tmp/p
+      - run: python tests/ota_test.py
+      - run: node tests/patch_1_1_3_test.cjs
+      - run: node tests/patch_1_1_4_test.cjs
+      - run: g++ -std=c++11 -Wall -Werror tests/cal115.cpp -o /tmp/cal115 && /tmp/cal115
+      - run: node tests/export115.js
+      - run: node tests/channels117.cjs
+      - run: node tests/dashboard118.cjs
+      - run: node tests/heating118.mjs
+      - run: node tests/online182.cjs
+      - run: node tests/public182.cjs
+      - run: node --check gateway/server.mjs
+      - run: pip install platformio==6.1.18
+      - run: pio run -e s3_cam -e rescue_lab
+      - run: g++ -std=c++11 -Itests/stubs -Iinclude -I.pio/libdeps/s3_cam/ArduinoJson/src tests/sensor_test.cpp -o /tmp/probes && /tmp/probes
+      - run: g++ -std=c++11 -I.pio/libdeps/s3_cam/ArduinoJson/src tests/wifi182.cpp -o /tmp/wifi && /tmp/wifi
+      - name: Simulate NVS with the firmware persistence functions
+        run: |
+          sed -n '/^bool saveConfig(/,/^struct Acc /p' src/main.cpp | sed '$d;s/String(i+1)/std::to_string(i+1)/g' > /tmp/config_functions.inc
+          g++ -std=c++11 -I/tmp -I.pio/libdeps/s3_cam/ArduinoJson/src tests/nvs115.cpp -o /tmp/nvs115
+          /tmp/nvs115
+      - name: Additional host tests
+        run: |
+          for test in storage thermal config rtc; do
+            g++ -std=c++11 -Itests/stubs -Iinclude -I.pio/libdeps/s3_cam/ArduinoJson/src tests/${test}_test.cpp -o /tmp/${test}
+            /tmp/${test}
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThermoLogger-1.8.3-lab
+          path: .pio/build/s3_cam/firmware.bin
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install browser test runner
+        run: |
+          pip install playwright==1.51.0
+          if command -v google-chrome >/dev/null; then
+            echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Touch and desktop tests against firmware UI
+        run: python tests/curves_browser.py
+      - run: python tests/settings182.py
+      - run: python tests/kiosk183.py
+      - run: python tests/online_browser182.py
+  candidate:
+    needs: [build, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/1.8.3-reliability' && contains(github.event.head_commit.message, '[rc.1]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ThermoLogger-1.8.3-lab
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mv firmware.bin ThermoLogger-S3-1.8.3.bin
+          python - <<'PY'
+          import hashlib
+          b=open('ThermoLogger-S3-1.8.3.bin','rb').read()
+          assert 65536<len(b)<=0x330000 and b[0]==233 and b[12:14]==bytes([9,0])
+          assert b[23]==1 and hashlib.sha256(b[:-32]).digest()==b[-32:]
+          assert b'1.8.3\0' in b and b'ThermoLogger-S3/rollback-v1/8MB' in b
+          PY
+          sha256sum *.bin | tee SHA256SUMS.txt
+          zip ThermoLogger-1.8.3-OTA.zip *.bin SHA256SUMS.txt
+          gh release create v1.8.3-rc.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ThermoLogger 1.8.3 RC 1" --notes "Testversion für s3_cam. Hardwareprüfung offen. Nur für kompatible OTA-Partitionierung mit Rollback." *.bin *.zip SHA256SUMS.txt
+

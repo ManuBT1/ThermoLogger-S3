@@ -15,13 +15,14 @@ void configJson(JsonObject j,const Config& c,bool){
  j["offInT"]=c.offInT;j["offInH"]=c.offInH;j["offOutT"]=c.offOutT;j["offOutH"]=c.offOutH;j["offW"]=c.offW;j["offA"]=c.offA;j["offH"]=c.offH;
  for(auto& x:c.extra)j["ds"+std::to_string(&x-c.extra)]=x.offset;
 }
-bool configOK=true,clockOK=true;
+bool configOK=true,clockOK=true,checking=false,stagedConfig=false;
 bool validTime(time_t){return clockOK;}
 struct Pref {
  String value="{}";
  bool fail=false;
- String getString(const char*,const char*){return value;}
- size_t putString(const char*,const String& v){if(fail)return 0;value=v;return v.size();}
+ String stage;
+ String getString(const char* key,const char*){return String(key)=="otaStage"?stage:value;}
+ size_t putString(const char* key,const String& v){if(fail)return 0;(String(key)=="otaStage"?stage:value)=v;return v.size();}
 } prefs;
 struct Lock{explicit Lock(int){}};
 int stateMu,sdMu;
@@ -32,6 +33,11 @@ State getState(){return {disk.ready};}
 #include "config_functions.inc"
 int main(){
  Config c;
+ checking=true;
+ assert(saveConfig(c)&&stagedConfig&&prefs.value=="{}"&&!prefs.stage.empty());
+ String prior=prefs.stage;
+ c.offA=1;assert(!saveConfig(c)&&prefs.stage==prior&&prefs.value=="{}");
+ c.offA=0;checking=stagedConfig=false;
  clockOK=false;assert(!saveConfig(c,2,"old","new"));clockOK=true;
  prefs.fail=true;assert(!saveConfig(c,2,"old","new"));prefs.fail=false;
  assert(saveConfig(c,2,"old","new"));assert(saveConfig(c));

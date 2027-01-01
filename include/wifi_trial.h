@@ -23,7 +23,7 @@ static void get(){
 }
 static void post(){
  if(!auth())return;
- if(pending()||update.active||restartRequested){error(409,"Vorgang läuft");return;}
+ if(networkPaused()||net183::scanning||pending()||update.active||restartRequested){error(409,"Vorgang läuft");return;}
  if(!web.header("Content-Type").startsWith("application/json")){error(415,"JSON erforderlich");return;}
  DynamicJsonDocument d(768);
  if(web.arg("plain").length()>512||deserializeJson(d,web.arg("plain"))||

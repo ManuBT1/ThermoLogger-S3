@@ -8,7 +8,7 @@ assert(js,'Embedded web UI script missing');
 new vm.Script(js,{filename:'web_ui.js'});
 const cpp=fs.readFileSync('src/main.cpp','utf8');
 const cfg=fs.readFileSync('include/config.h','utf8');
-assert(cpp.includes('VERSION[]="1.8.2"'));
+assert(cpp.includes('VERSION[]="1.8.3"'));
 assert(html.includes('Firmware <span id="footerVersion">–</span>'));
 assert(js.includes("$('footerVersion').textContent=state.version||'unbekannt'"));
 assert(cfg.includes('abs(c.offW)<=15&&abs(c.offA)<=15'));
